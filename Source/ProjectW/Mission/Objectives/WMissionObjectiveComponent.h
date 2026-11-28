@@ -15,6 +15,8 @@ public:
 	UWMissionObjectiveComponent();
 	/** 정의값이며 실행 상태와 별개다. 등록 후 ID를 바꾸면 기존 등록과 불일치하여 보고가 거부된다. */
 	UPROPERTY(EditAnywhere, Category = "Mission") FName ObjectiveId = NAME_None;
+	/** 이 시도에서 먼저 끝나야 하는 목표 정의. 현재 배치·중복·시도 검증에 더해 검사한다. */
+	UPROPERTY(EditAnywhere, Category = "Mission") TArray<FName> PrerequisiteObjectiveIds;
 	UFUNCTION(BlueprintPure, Category = "Mission") FName GetObjectiveId() const { return ObjectiveId; }
 	UFUNCTION(BlueprintPure, Category = "Mission") bool IsCompleted() const { return bCompleted; }
 	/** 현재 시도에서 아직 수락하지 않은 등록 대상인지 조회한다. */

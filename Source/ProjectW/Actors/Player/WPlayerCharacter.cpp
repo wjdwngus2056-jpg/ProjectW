@@ -4,6 +4,7 @@
 #include "WPlayerCharacter.h"
 
 #include "EnhancedInputComponent.h"
+#include "Engine/Engine.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -227,6 +228,12 @@ void AWPlayerCharacter::OnSpecialAttackAction()
 	if (Request.AimDirection.IsNearlyZero()) Request.AimDirection = GetActorForwardVector();
 	const auto Result = SkillComponent->TryActivateSlot(EWAbilitySlot::SpecialAttack, Request);
 	if (Result.IsAccepted()) SpecialAttackExecutionId = Result.ExecutionId;
+	else if (GEngine)
+	{
+		// 테스트용 임시 실패 피드백. 정식 UI는 같은 요청 결과를 상태 안내로 표현한다.
+		GEngine->AddOnScreenDebugMessage(714, 1.2f, FColor::Yellow,
+			Result.Status == EWAbilityRequestStatus::Cooldown ? TEXT("[TEST] 특수공격 재사용 대기 중") : TEXT("[TEST] 특수공격 불가: 거리 또는 벽을 확인하세요."));
+	}
 }
 
 void AWPlayerCharacter::OnSpecialAttackReleased()

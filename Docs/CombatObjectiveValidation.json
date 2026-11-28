@@ -1,0 +1,19 @@
+{
+  "baseline": "7e1e3c1",
+  "branch": "feature/CombatObjective",
+  "engine": "5.8.3",
+  "editorBuild": "passed",
+  "assetConfiguration": "passed",
+  "savedAssetReload": "passed",
+  "uniqueObjectives": 4,
+  "sharedControllerAgents": 4,
+  "rightClickMappings": 1,
+  "savedObstaclePathPoints": 4,
+  "commandletSummaryErrors": 0,
+  "commandletSummaryWarnings": 0,
+  "knownTeardownWarning": "UCrowdManager cannot find RecastNavMesh during editor world teardown",
+  "manualPlay": "pending user result in one play window",
+  "automationExecuted": false,
+  "cookingPackagingExecuted": false,
+  "mergeAuthorized": false
+}

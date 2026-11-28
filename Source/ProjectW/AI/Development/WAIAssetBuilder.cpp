@@ -10,6 +10,7 @@
 #include "Builders/CubeBuilder.h"
 #include "Components/BrushComponent.h"
 #include "Model.h"
+#include "UObject/UObjectGlobals.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationData.h"
 #include "NavigationPath.h"
@@ -81,12 +82,23 @@ bool UWAIAssetBuilder::BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FV
 	Bounds->PostEditChange();
 	auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	if (!Nav) return false;
+	if (IsRunningCommandlet())
+	{
+		// 화면 없는 구성은 에디터 프레임이 없으므로 로딩 완료 후 해당 로딩 잠금만 해제한다.
+		FlushAsyncLoading();
+		Nav->RemoveNavigationBuildLock(ENavigationBuildLock::AsyncLoadLock, UNavigationSystemV1::ELockRemovalRebuildAction::NoRebuild);
+	}
 	Nav->OnNavigationBoundsUpdated(Bounds);
+	// 새 볼륨/기하의 대기 등록을 반영한 뒤 빌드한다. 게임 월드 플레이를 실행하는 호출은 아니다.
+	Nav->Tick(0.1f);
 	Nav->Build();
+	UE_LOG(LogTemp, Log, TEXT("Combat NavMesh bounds=%s data=%d"), *Bounds->GetComponentsBoundingBox().ToString(), Nav->NavDataSet.Num());
 	for (ANavigationData* Data : Nav->NavDataSet) if (Data) Data->EnsureBuildCompletion();
 	// 자동 플레이 대신 저장할 콘텐츠의 실제 경로 생성만 확인한다.
 	UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(World, PathStart, PathEnd);
-	return Path && Path->IsValid() && !Path->IsPartial() && Path->PathPoints.Num() >= 2;
+	UE_LOG(LogTemp, Log, TEXT("Combat NavMesh path valid=%d partial=%d points=%d length=%.1f"),
+		Path && Path->IsValid(), Path && Path->IsPartial(), Path ? Path->PathPoints.Num() : 0, Path ? Path->GetPathLength() : 0);
+	return Path && Path->IsValid() && !Path->IsPartial() && Path->PathPoints.Num() >= 3;
 #else
 	return false;
 #endif

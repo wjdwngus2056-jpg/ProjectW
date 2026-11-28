@@ -20,6 +20,7 @@ public:
 	UFUNCTION(BlueprintPure) int32 GetRequiredObjectives() const { return RequiredObjectives; }
 	UFUNCTION(BlueprintPure) bool AreRequiredObjectivesComplete() const { return RequiredObjectives > 0 && GetCompletedObjectives() == RequiredObjectives; }
 	UFUNCTION(BlueprintPure) bool HasResult() const { return bHasResult; }
+	UFUNCTION(BlueprintPure) bool IsObjectiveCompleted(FName Id) const { return CompletedObjectiveIds.Contains(Id); }
 	UFUNCTION(BlueprintPure) FWMissionResult GetResult() const { return Result; }
 	UFUNCTION(BlueprintPure) FText GetTravelError() const { return TravelError; }
 private:

@@ -52,6 +52,8 @@ private:
 	bool FinalizeResult(bool bSucceeded, const FText& Message);
 	/** 결과 이후 플레이를 중단하되 HUD의 복귀 요청 경로는 남긴다. */
 	void StopMissionGameplay();
+	/** 같은 미션의 현재 플레이어 사망 알림만 실패로 확정한다. HUD 입력은 유지한다. */
+	void HandlePlayerDeath(TWeakObjectPtr<APawn> Player);
 	/** 복귀 이동에 실패하면 결과를 유지한 채 재요청을 허용한다. */
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type Type, const FString& Error);
 	FString RequestedMissionId;
