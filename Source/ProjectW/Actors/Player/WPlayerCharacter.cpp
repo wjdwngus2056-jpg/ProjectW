@@ -13,12 +13,16 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 
 AWPlayerCharacter::AWPlayerCharacter()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
+	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
+	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
 
 	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);
@@ -46,6 +50,12 @@ AWPlayerCharacter::AWPlayerCharacter()
 void AWPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	// 사망은 캐릭터 조작만 닫는다. 실패 결과와 복귀는 미션 소유자가 별도로 처리한다.
+	HealthComponent->OnDied.AddWeakLambda(this, [this]()
+	{
+		GetCharacterMovement()->DisableMovement();
+		if (auto* PC = Cast<APlayerController>(GetController())) DisableInput(PC);
+	});
 }
 
 void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -92,6 +102,7 @@ void AWPlayerCharacter::UnPossessed()
 
 AActor* AWPlayerCharacter::FindInteractionTarget() const
 {
+	if (HealthComponent->IsDead()) return nullptr;
 	const TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes =
 	{
 		UEngineTypes::ConvertToObjectType(ECC_WorldStatic),
@@ -151,7 +162,7 @@ void AWPlayerCharacter::SetMovementReferenceYaw(float NewYaw)
 
 void AWPlayerCharacter::OnMoveAction(const FInputActionValue& value)
 {
-	if (!Controller)
+	if (!Controller || HealthComponent->IsDead())
 	{
 		return;
 	}

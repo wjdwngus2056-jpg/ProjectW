@@ -1,0 +1,51 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#include "WHealthComponent.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
+#include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+
+UWHealthComponent::UWHealthComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UWHealthComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	// 현재값은 새 Actor 수명에서 초기화하고 설정 오류로 시작부터 사망하지 않게 한다.
+	Health = FMath::IsFinite(MaxHealth) ? FMath::Max(1.0f, MaxHealth) : 100.0f;
+	GetOwner()->OnTakeAnyDamage.AddDynamic(this, &ThisClass::HandleDamage);
+}
+
+void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const UDamageType* Type,
+	AController* Instigator, AActor* Causer)
+{
+	// 투사체는 소유자, 직접 공격은 가해 Actor를 근거로 한다. AI 판단만으로 피해를 승인하지 않는다.
+	AActor* Source = IsValid(Causer) && Causer->FindComponentByClass<UWCombatTeamComponent>() ? Causer :
+		(IsValid(Causer) ? Causer->GetOwner() : nullptr);
+	if (!Source && IsValid(Instigator)) Source = Instigator->GetPawn();
+	if (!bDamageEnabled || bDead || !FMath::IsFinite(Damage) || Damage <= 0 ||
+		!UWCombatTeamComponent::AreHostile(Source, GetOwner())) return;
+	const float Applied = FMath::Min(Health, Damage);
+	Health -= Applied;
+	// 사망 플래그와 실행 차단을 먼저 확정하여 알림 중 재진입 피해를 막는다.
+	bDead = Health <= 0;
+	if (bDead)
+	{
+		if (auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>()) Skills->SetSkillsEnabled(false);
+	}
+	UE_LOG(LogTemp, Log, TEXT("Combat Damage Target=%s Damage=%.1f Health=%.1f Dead=%d"), *GetNameSafe(GetOwner()), Applied, Health, bDead);
+	OnDamaged.Broadcast(Applied, Source);
+	if (bDead) OnDied.Broadcast();
+}
+
+void UWHealthComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// 월드 제거 이후 이전 체력 알림이 남지 않게 정리한다.
+	GetOwner()->OnTakeAnyDamage.RemoveDynamic(this, &ThisClass::HandleDamage);
+	OnDamaged.Clear();
+	OnDied.Clear();
+	Super::EndPlay(Reason);
+}
