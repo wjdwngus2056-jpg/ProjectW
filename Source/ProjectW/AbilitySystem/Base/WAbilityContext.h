@@ -49,4 +49,8 @@ struct FWAbilityContext
 {
 	uint64 ExecutionId = 0;
 	FVector AimDirection = FVector::ZeroVector;
+	// 위치/대상은 요청 문맥이며 실제 사거리·피아·시야는 각 Ability가 검증한다.
+	FVector AimLocation = FVector::ZeroVector;
+	bool bHasAimLocation = false;
+	TWeakObjectPtr<AActor> TargetActor;
 };

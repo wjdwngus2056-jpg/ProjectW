@@ -62,6 +62,13 @@ UWAbility* UWSkillComponent::GetEquippedAbility(EWAbilitySlot Slot) const
 
 FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, const FVector& AimDirection)
 {
+	FWAbilityContext Request;
+	Request.AimDirection = AimDirection;
+	return TryActivateSlot(Slot, Request);
+}
+
+FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, const FWAbilityContext& Request)
+{
 	if (!bSkillsEnabled || bCancelling || bEndingPlay || !HasBegunPlay() ||
 		!IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed())
 	{
@@ -72,11 +79,11 @@ FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, con
 	{
 		return { EWAbilityRequestStatus::EmptySlot, 0 };
 	}
-	if (AimDirection.ContainsNaN())
+	if (Request.AimDirection.ContainsNaN() || (Request.bHasAimLocation && Request.AimLocation.ContainsNaN()))
 	{
 		return { EWAbilityRequestStatus::InvalidAim, 0 };
 	}
-	const FVector Direction = AimDirection.GetSafeNormal();
+	const FVector Direction = Request.AimDirection.GetSafeNormal();
 	if (Direction.ContainsNaN() || Direction.IsNearlyZero())
 	{
 		return { EWAbilityRequestStatus::InvalidAim, 0 };
@@ -86,7 +93,9 @@ FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, con
 	{
 		++LastExecutionId;
 	}
-	const FWAbilityContext Context{ LastExecutionId, Direction };
+	FWAbilityContext Context = Request;
+	Context.ExecutionId = LastExecutionId;
+	Context.AimDirection = Direction;
 	const EWAbilityRequestStatus Status = Ability->TryActivate(Context);
 	UE_LOG(LogWSkills, Verbose, TEXT("Slot=%d ability=%s execution=%llu result=%d"),
 		static_cast<int32>(Slot), *Ability->GetAbilityId().ToString(), Context.ExecutionId, static_cast<int32>(Status));

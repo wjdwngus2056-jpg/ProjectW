@@ -22,6 +22,12 @@
 
 ## 검증 정책과 후속 범위
 
+`AI/Data/UWAIAgentProfile`은 관계·시야·속도·트리 정의를 보관한다. `AWAIController`는 현재 시야의 살아 있는 적을 Blackboard에 기록하고 공통 이동/스킬 사용을 요청한다. 역할별 트리의 Selector 우선순위는 몬스터 `EngageHostile → Idle`, 테스트 NPC `FollowLeader → Idle`다. 같은 `UBTTask_WAction`과 Controller를 재사용하며, NPC가 전투도 돕는 후속 구성에서는 동일 EngageHostile Task를 트리에 배치할 수 있다. 현재 테스트 NPC는 따라가기만 실행한다.
+
+근접 공격은 예고 0.8초 뒤 고정 방향 120도·180cm 안의 지정 적을 한 번 검사한다. 우클릭은 캐릭터 높이의 커서 위치에 반경 200cm·최대 거리 850cm·피해 35·쿨다운 3초인 범위 공격이다. Bolt 피해 10, 근접 피해 20과 함께 정식 밸런스가 아닌 검증값이다. 벽 너머 배치/피해와 같은 공격의 대상 중복을 차단한다. 마나·새 자원 규칙은 추가하지 않는다.
+
+`Scripts/ConfigureCombatAI.py`는 일반 `.uasset`인 Blackboard, 역할별 Behavior Tree/프로필, Ability BP, 우클릭 InputAction을 생성한다. 기존 기본공격과 HUD 설정을 보존한다. BT 그래프는 로컬 UE 5.8의 BehaviorTreeEditor API로 저장한다. 화면 없는 commandlet에서는 Slate 위젯이 필요한 `AutoArrange`를 사용하지 않는다. 에디터 의존성은 Editor 빌드에만 추가하며 게임 실행 중 Python을 사용하지 않는다.
+
 `D:/MyProject/ProjectW/AGENTS.md`의 2026-11-25 결정을 따른다. 에디터 빌드·필요한 콘텐츠 구성 확인 후 사용자용 플레이 창 하나를 열고 결과를 기다린다. 새 자동화 묶음·반복 플레이·쿠킹·패키징은 실행하지 않는다. 실제 구조·전투·진압 한 판이 아직 완료되지 않았으므로 조기 패키징 기준을 충족하지 않는다.
 
 박스 몬스터, NPC, 체력·예고·스킬/목표 표시와 기존 결과 확정·즉시 복귀는 **테스트용 임시 표현/UI**다. 정식 모델·애니메이션·상태 피드백·UI로 교체한다. 정식 합류·명령·자율 구조, 몬스터 룬/스캔·보스, 진압·실제 탈출·시퀀스·콘텐츠 밸런스는 후속 범위다.
@@ -31,3 +37,4 @@
 ## 검증 기록
 
 - 공통 체력 단위: `ProjectWEditor Win64 Development` 빌드 통과. 직접 플레이는 최종 연결 후 한 창에서 확인한다.
+- 공용 AI·근접/범위 스킬: 에디터 빌드 통과. 실제 AI/스킬/우클릭 에셋 구성 commandlet 종료 코드 0, 오류/경고 0. `Saved/Logs/CombatAIConfigure.log`. 초기 구성 중 확인한 화면 의존 자동 정렬과 Python API 차이를 수정했다.

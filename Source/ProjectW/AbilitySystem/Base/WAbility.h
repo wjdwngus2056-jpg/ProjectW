@@ -30,6 +30,8 @@ public:
 	FGameplayTagContainer GetAbilityTags() const { return AbilityTags; }
 
 	uint64 GetActiveExecutionId() const { return ActiveContext.ExecutionId; }
+	// AI가 사용할 접근 거리 힌트다. 최종 사거리 승인은 자식 Ability가 다시 수행한다.
+	virtual float GetAIUseRange() const { return 0; }
 
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const { return true; }

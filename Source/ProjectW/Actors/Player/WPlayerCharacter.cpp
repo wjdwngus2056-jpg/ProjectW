@@ -89,6 +89,12 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 				IC->BindAction(PC->BasicAttackAction, ETriggerEvent::Completed, this, &AWPlayerCharacter::OnBasicAttackReleased);
 				IC->BindAction(PC->BasicAttackAction, ETriggerEvent::Canceled, this, &AWPlayerCharacter::OnBasicAttackReleased);
 			}
+			if (PC->SpecialAttackAction)
+			{
+				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Started, this, &ThisClass::OnSpecialAttackAction);
+				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Completed, this, &ThisClass::OnSpecialAttackReleased);
+				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Canceled, this, &ThisClass::OnSpecialAttackReleased);
+			}
 		}
 	}
 }
@@ -96,6 +102,7 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 void AWPlayerCharacter::UnPossessed()
 {
 	BasicAttackExecutionId = 0;
+	SpecialAttackExecutionId = 0;
 	SkillComponent->CancelAllAbilities();
 	Super::UnPossessed();
 }
@@ -208,4 +215,22 @@ void AWPlayerCharacter::OnBasicAttackReleased()
 {
 	SkillComponent->ReleaseSlot(EWAbilitySlot::BasicAttack, BasicAttackExecutionId);
 	BasicAttackExecutionId = 0;
+}
+
+void AWPlayerCharacter::OnSpecialAttackAction()
+{
+	const auto* PC = Cast<AWPlayerController>(GetController());
+	FWAbilityContext Request;
+	if (!PC || !PC->TryGetCursorAimLocation(Request.AimLocation)) return;
+	Request.bHasAimLocation = true;
+	Request.AimDirection = (Request.AimLocation - GetActorLocation()).GetSafeNormal2D();
+	if (Request.AimDirection.IsNearlyZero()) Request.AimDirection = GetActorForwardVector();
+	const auto Result = SkillComponent->TryActivateSlot(EWAbilitySlot::SpecialAttack, Request);
+	if (Result.IsAccepted()) SpecialAttackExecutionId = Result.ExecutionId;
+}
+
+void AWPlayerCharacter::OnSpecialAttackReleased()
+{
+	SkillComponent->ReleaseSlot(EWAbilitySlot::SpecialAttack, SpecialAttackExecutionId);
+	SpecialAttackExecutionId = 0;
 }

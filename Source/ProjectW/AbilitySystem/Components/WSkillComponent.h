@@ -20,6 +20,8 @@ class PROJECTW_API UWSkillComponent : public UActorComponent
 public:
 	UWSkillComponent();
 	FWAbilityRequestResult TryActivateSlot(EWAbilitySlot Slot, const FVector& AimDirection);
+	// 플레이어 위치 조준과 AI 대상 선택 모두 같은 검증·실행 ID 발급을 사용한다.
+	FWAbilityRequestResult TryActivateSlot(EWAbilitySlot Slot, const FWAbilityContext& Request);
 	void ReleaseSlot(EWAbilitySlot Slot, uint64 ExecutionId);
 	void CancelAllAbilities();
 	// 사망/미션 종료 담당 객체가 새 요청을 막고 현재 실행을 정리할 때 사용합니다.

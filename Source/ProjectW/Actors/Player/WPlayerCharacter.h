@@ -40,7 +40,10 @@ private:
 
 	void OnBasicAttackAction();
 	void OnBasicAttackReleased();
+	void OnSpecialAttackAction();
+	void OnSpecialAttackReleased();
 	uint64 BasicAttackExecutionId = 0;
+	uint64 SpecialAttackExecutionId = 0;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ability")
 	TObjectPtr<UWSkillComponent> SkillComponent;
