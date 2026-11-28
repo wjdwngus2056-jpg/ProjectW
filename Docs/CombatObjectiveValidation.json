@@ -12,7 +12,21 @@
   "commandletSummaryErrors": 0,
   "commandletSummaryWarnings": 0,
   "knownTeardownWarning": "UCrowdManager cannot find RecastNavMesh during editor world teardown",
-  "manualPlay": "pending user result in one play window",
+  "manualPlay": "passed; user confirmed intended behavior on 2026-11-29",
+  "manualPlaySource": "user report and the existing single-window CombatObjectiveUserPlay.log",
+  "followOnlyPolicy": "explicitly confirmed by user; follows without attacking",
+  "playEvidence": {
+    "freshAttempts": 3,
+    "successfulFourObjectiveResults": 2,
+    "playerDeathFailures": 1,
+    "returnRequestsAfterResult": 3,
+    "damageValuesObserved": [10, 20, 35],
+    "attemptIds": [
+      "0A79250B4E0C8B7ABE4CF08D23F4325E",
+      "A1D7A9A942EAD5875F68B890F0054459",
+      "5C9B4AC241D83ED63160F4BC3DE85CF9"
+    ]
+  },
   "automationExecuted": false,
   "cookingPackagingExecuted": false,
   "mergeAuthorized": false
