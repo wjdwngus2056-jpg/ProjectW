@@ -15,6 +15,10 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WFireEmitterComponent.h"
+#include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
+#include "ProjectW/Mission/Cinematics/WMissionSequenceComponent.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
 #include "ProjectW/Mission/Data/WMissionDefinition.h"
@@ -26,6 +30,7 @@
 AWMissionGameMode::AWMissionGameMode()
 {
 	GameStateClass = AWMissionGameState::StaticClass();
+	SequencePlayer = CreateDefaultSubobject<UWMissionSequenceComponent>(TEXT("MissionSequencePlayer"));
 	// 테스트용 임시 UI의 기본값이다. BP 등에서 지정한 교체 HUD는 InitGame에서 유지한다.
 	HUDClass = AWMissionLoopHUD::StaticClass();
 	static ConstructorHelpers::FObjectFinder<UDataTable> Table(TEXT("/Game/Mission/Data/DT_MissionDefinition"));
@@ -63,8 +68,12 @@ void AWMissionGameMode::StartPlay()
 			if (Health->IsDead()) HandlePlayerDeath(WeakPlayer);
 		}
 	}
-	if (GetGameState<AWMissionGameState>()->HasResult()) StopMissionGameplay();
 	TravelFailureHandle = GEngine->OnTravelFailure().AddUObject(this, &ThisClass::HandleTravelFailure);
+
+	if (GetGameState<AWMissionGameState>()->HasResult())
+		StopMissionGameplay();
+	else
+		BeginEntrySequence();
 }
 
 void AWMissionGameMode::InitializeMission()
@@ -162,11 +171,79 @@ void AWMissionGameMode::InitializeMission()
 			return;
 		}
 	}
-	for (const auto& Entry : RegisteredObjectives) Entry.Value->BeginAttempt(State->AttemptId);
+	// 탈출 지점도 정의와 배치를 함께 고정한다. 잘못된 지점/누락으로 성공이 열리지 않게 한다.
+	for (TActorIterator<AWMissionExtractionPoint> It(GetWorld()); It; ++It)
+	{
+		if (Definition->ExtractionPointId.IsNone() || It->ExtractionId != Definition->ExtractionPointId ||
+			RegisteredExtraction.IsValid() || !FMath::IsFinite(It->InteractionDistance) || It->InteractionDistance <= 0)
+		{
+			Fail(TEXT("탈출 지점 ID·배치·거리가 올바르지 않습니다."));
+			return;
+		}
+		RegisteredExtraction = *It;
+	}
+	if (!RegisteredExtraction.IsValid())
+	{
+		Fail(TEXT("지정 탈출 지점이 배치되지 않았습니다."));
+		return;
+	}
+	RegisteredExtractionId = Definition->ExtractionPointId;
+	EntrySequence = Definition->EntrySequence;
+	ReturnSequence = Definition->ReturnSequence;
+
+	for (const auto& Entry : RegisteredObjectives)
+		Entry.Value->BeginAttempt(State->AttemptId);
+
 	State->RequiredObjectives = ExpectedIds.Num();
-	State->Phase = EWMissionPhase::InProgress;
-	UE_LOG(LogTemp, Log, TEXT("MissionLoop Started Mission=%s Attempt=%s Progress=0/%d"),
+	UE_LOG(LogTemp, Log, TEXT("MissionLoop Prepared Mission=%s Attempt=%s Progress=0/%d"),
 		*State->MissionId.ToString(), *State->AttemptId.ToString(), State->RequiredObjectives);
+}
+
+void AWMissionGameMode::BeginEntrySequence()
+{
+	auto* State = GetGameState<AWMissionGameState>();
+	if (!State || State->Phase != EWMissionPhase::Preparing || State->HasResult())
+		return;
+
+	State->Phase = EWMissionPhase::EntrySequence;
+	StopMissionGameplay();
+	const FGuid Attempt = State->AttemptId;
+	const auto Completion = FWMissionSequenceEnded::CreateWeakLambda(this, [this, Attempt]() { OpenMissionGameplay(Attempt); });
+	if (!SequencePlayer->TryPlay(EntrySequence, Completion))
+		OpenMissionGameplay(Attempt);
+}
+
+void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
+{
+	auto* State = GetGameState<AWMissionGameState>();
+	if (!State || State->AttemptId != AttemptId || State->Phase != EWMissionPhase::EntrySequence || State->HasResult())
+		return;
+
+	// 먼저 단계를 전환하여 중복 콜백을 닫는다. 대기 적은 기존 선행 목표 검사에서 열린다.
+	State->Phase = EWMissionPhase::InProgress;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+			Fire->SetSimulationEnabled(true);
+
+		if (auto* Agent = Cast<AWAICharacter>(*It))
+		{
+			Agent->SetAgentEnabled(!Agent->bStartsDormant);
+			continue;
+		}
+		if (auto* Health = It->FindComponentByClass<UWHealthComponent>())
+			Health->SetDamageEnabled(true);
+
+		if (auto* Skills = It->FindComponentByClass<UWSkillComponent>())
+			Skills->SetSkillsEnabled(true);
+	}
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+		if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+			Pawn->EnableInput(PC);
+	}
+	UE_LOG(LogTemp, Log, TEXT("MissionLoop Started Attempt=%s"), *AttemptId.ToString());
 }
 
 bool AWMissionGameMode::CanAcceptObjectiveReport(const UWMissionObjectiveComponent* Source, const FGuid& AttemptId) const
@@ -193,34 +270,67 @@ bool AWMissionGameMode::TryReportObjectiveCompleted(UWMissionObjectiveComponent*
 	// 완료는 진행만 바꾼다. 다른 필수 목표와 실제 탈출 수락을 여기서 결과 확정과 결합하지 않는다.
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Objective Attempt=%s Objective=%s Progress=%d/%d"),
 		*AttemptId.ToString(), *Source->GetObjectiveId().ToString(), State->GetCompletedObjectives(), State->RequiredObjectives);
+	if (State->AreRequiredObjectivesComplete())
+	{
+		State->Phase = EWMissionPhase::ExtractionAvailable;
+		UE_LOG(LogTemp, Log, TEXT("MissionLoop ExtractionAvailable Attempt=%s"), *AttemptId.ToString());
+	}
+	return true;
+}
+
+bool AWMissionGameMode::CanExtract(const AWMissionExtractionPoint* Source, const APawn* Player) const
+{
+	const auto* State = GetGameState<AWMissionGameState>();
+	const auto* PC = IsValid(Player) ? Cast<APlayerController>(Player->GetController()) : nullptr;
+	const auto* Health = IsValid(Player) ? Player->FindComponentByClass<UWHealthComponent>() : nullptr;
+	if (!State || !State->IsExtractionAvailable() || State->HasResult() || !State->AreRequiredObjectivesComplete() ||
+		!IsValid(Source) || RegisteredExtraction.Get() != Source || Source->ExtractionId != RegisteredExtractionId ||
+		Source->GetWorld() != GetWorld() || !IsValid(Player) || Player->GetWorld() != GetWorld() ||
+		!PC || PC->GetWorld() != GetWorld() || !PC->IsLocalController() || PC->GetPawn() != Player ||
+		!Player->IsPlayerControlled() || !Health || Health->IsDead() ||
+		!FMath::IsFinite(Source->InteractionDistance) || Source->InteractionDistance <= 0 ||
+		FVector::DistSquared(Player->GetActorLocation(), Source->GetActorLocation()) > FMath::Square(Source->InteractionDistance))
+		return false;
+
+	// 후보 탐색과 별개로 벽 뒤 요청을 거부한다. 현재 플레이어 높이에서 탈출 지점까지 검사한다.
+	FVector End = Source->GetActorLocation();
+	End.Z = Player->GetActorLocation().Z;
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(MissionExtraction), false, Player);
+	Query.AddIgnoredActor(Source);
+	return !GetWorld()->LineTraceTestByChannel(Player->GetActorLocation(), End, ECC_Visibility, Query);
+}
+
+bool AWMissionGameMode::TryExtract(AWMissionExtractionPoint* Source, APawn* Player)
+{
+	if (!CanExtract(Source, Player))
+		return false;
+
+	if (!FinalizeResult(true, NSLOCTEXT("Mission", "Extracted", "필수 목표를 마치고 지정 지점에서 탈출했습니다.")))
+		return false;
+
+	UE_LOG(LogTemp, Log, TEXT("MissionLoop ExtractionAccepted Attempt=%s Point=%s"),
+		*GetGameState<AWMissionGameState>()->AttemptId.ToString(), *Source->ExtractionId.ToString());
+	BeginReturnSequence();
 	return true;
 }
 
 bool AWMissionGameMode::CanFinishDevelopmentMission() const
 {
-#if UE_BUILD_SHIPPING
+	// 이전 HUD/BP/테스트 호출이 남아도 실제 탈출을 우회할 수 없다.
 	return false;
-#else
-	const AWMissionGameState* State = GetGameState<AWMissionGameState>();
-	return State && State->Phase == EWMissionPhase::InProgress && State->AreRequiredObjectivesComplete();
-#endif
 }
 
 bool AWMissionGameMode::TryFinishDevelopmentMission(APlayerController* Requester)
 {
-	// 테스트용 결과 확정도 목표 보고와 별도 요청이다. 정식 탈출 조건을 구현한 것으로 취급하지 않는다.
-	if (!CanFinishDevelopmentMission() || !IsValid(Requester) || Requester->GetWorld() != GetWorld() ||
-		!Requester->IsLocalController() || !IsValid(Requester->GetPawn())) return false;
-	if (const auto* Health = Requester->GetPawn()->FindComponentByClass<UWHealthComponent>(); Health && Health->IsDead())
-		return false;
-
-	return FinalizeResult(true, NSLOCTEXT("Mission", "DevelopmentResult", "[테스트] 필수 목표 확인 후 결과를 확정했습니다. 실제 탈출은 후속 작업입니다."));
+	return false;
 }
 
 bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message)
 {
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
-	if (!State || State->bHasResult || (State->Phase != EWMissionPhase::Preparing && State->Phase != EWMissionPhase::InProgress)) return false;
+	if (!State || State->bHasResult || (State->Phase != EWMissionPhase::Preparing &&
+		State->Phase != EWMissionPhase::InProgress && State->Phase != EWMissionPhase::ExtractionAvailable))
+		return false;
 	// 먼저 결과를 확정한 뒤 실행을 중단하여 중복 보고나 정리 중 재진입이 결과를 바꾸지 못하게 한다.
 	State->Phase = bSucceeded ? EWMissionPhase::Succeeded : EWMissionPhase::Failed;
 	State->bHasResult = true;
@@ -246,6 +356,13 @@ void AWMissionGameMode::StopMissionGameplay()
 
 		if (auto* Skills = It->FindComponentByClass<UWSkillComponent>())
 			Skills->SetSkillsEnabled(false);
+
+		// 결과/연출 동안 확산·연소·환경 진압도 함께 정지한다. 다음 출동은 새 월드에서 초기화한다.
+		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+			Fire->SetSimulationEnabled(false);
+
+		if (auto* Emitter = It->FindComponentByClass<UWFireEmitterComponent>())
+			Emitter->SetEmissionEnabled(false);
 
 		if (auto* Agent = Cast<AWAICharacter>(*It))
 			Agent->SetAgentEnabled(false);
@@ -274,20 +391,56 @@ void AWMissionGameMode::HandlePlayerDeath(TWeakObjectPtr<APawn> Player)
 	const auto* State = GetGameState<AWMissionGameState>();
 	// 이전/다른 월드 또는 NPC의 사망이 현재 시도의 실패를 결정하지 못하게 한다.
 	if (!IsValid(Pawn) || Pawn->GetWorld() != GetWorld() || !Pawn->IsPlayerControlled() ||
-		!Health || !Health->IsDead() || !State || State->GetPhase() != EWMissionPhase::InProgress) return;
+		!Health || !Health->IsDead() || !State ||
+		(State->GetPhase() != EWMissionPhase::InProgress && !State->IsExtractionAvailable()))
+		return;
 	FinalizeResult(false, NSLOCTEXT("Mission", "PlayerDied", "플레이어 사망으로 미션에 실패했습니다. 소방서로 복귀해 새 시도로 출동할 수 있습니다."));
 }
 
 bool AWMissionGameMode::CanReturnToStation() const
 {
 	const AWMissionGameState* State = GetGameState<AWMissionGameState>();
-	return State && State->bHasResult && (State->Phase == EWMissionPhase::Succeeded || State->Phase == EWMissionPhase::Failed);
+	return State && State->bHasResult && (State->Phase == EWMissionPhase::Failed ||
+		(State->Phase == EWMissionPhase::Succeeded && bReturnSequenceCompleted));
 }
 
 bool AWMissionGameMode::TryReturnToStation(APlayerController* Requester)
 {
 	if (!CanReturnToStation() || !IsValid(Requester) || Requester->GetWorld() != GetWorld() || !Requester->IsLocalController()) return false;
-	// 테스트용 즉시 복귀도 결과 확정과 분리한다. 목적지를 확인하기 전에는 이동 잠금을 걸지 않는다.
+	return RequestStationTravel();
+}
+
+void AWMissionGameMode::BeginReturnSequence()
+{
+	auto* State = GetGameState<AWMissionGameState>();
+	if (!State || State->Phase != EWMissionPhase::Succeeded || !State->HasResult() || bReturnSequenceCompleted)
+		return;
+
+	State->Phase = EWMissionPhase::ReturnSequence;
+	const FGuid Attempt = State->AttemptId;
+	const auto Completion = FWMissionSequenceEnded::CreateWeakLambda(this, [this, Attempt]() { FinishReturnSequence(Attempt); });
+	if (!SequencePlayer->TryPlay(ReturnSequence, Completion))
+		FinishReturnSequence(Attempt);
+}
+
+void AWMissionGameMode::FinishReturnSequence(const FGuid& AttemptId)
+{
+	auto* State = GetGameState<AWMissionGameState>();
+	if (!State || State->AttemptId != AttemptId || State->Phase != EWMissionPhase::ReturnSequence || bReturnSequenceCompleted)
+		return;
+
+	// 완료·중단 뒤 한 번만 이동한다. 이동 실패 재요청도 연출을 다시 재생하지 않는다.
+	bReturnSequenceCompleted = true;
+	State->Phase = EWMissionPhase::Succeeded;
+	RequestStationTravel();
+}
+
+bool AWMissionGameMode::RequestStationTravel()
+{
+	if (!CanReturnToStation())
+		return false;
+
+	// 실패의 수동 복귀와 성공 연출 후 자동 복귀가 같은 이동 잠금·오류 복구 경로를 사용한다.
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
 	if (FireStationLevel.IsNull() || !FPackageName::DoesPackageExist(FireStationLevel.ToSoftObjectPath().GetLongPackageName()))
 	{
@@ -316,6 +469,8 @@ void AWMissionGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::Type 
 
 void AWMissionGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	SequencePlayer->CancelWithoutContinuation();
+
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
 	{
 		if (auto* Health = It->FindComponentByClass<UWHealthComponent>())

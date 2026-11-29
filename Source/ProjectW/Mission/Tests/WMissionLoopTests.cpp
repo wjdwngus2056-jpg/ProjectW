@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/AutomationTest.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
+#include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
@@ -27,6 +28,7 @@ namespace
 		AWRescueTarget* Target = nullptr;
 		AWPlayerCharacter* Player;
 		APlayerController* Controller;
+		AWMissionExtractionPoint* Extraction;
 		FMissionTestWorld(const FString& MissionId = TEXT("Mission_Test"), int32 Targets = 1, bool bMissingTable = false, bool bWrongMap = false)
 		{
 			Instance = NewObject<UGameInstance>(GEngine);
@@ -41,6 +43,10 @@ namespace
 			Definition.MissionLevel = bWrongMap ? TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/Wrong.Wrong"))) : TSoftObjectPtr<UWorld>(World);
 			Table->AddRow(TEXT("Mission_Test"), Definition);
 			FindFProperty<FObjectProperty>(Mode->GetClass(), TEXT("MissionDataTable"))->SetObjectPropertyValue_InContainer(Mode, bMissingTable ? nullptr : Table);
+			// 기존 단위 검증 월드에서는 자동 맵 이동만 막고 실제 탈출 검증과 결과 확정을 사용한다.
+			FindFProperty<FSoftObjectProperty>(Mode->GetClass(), TEXT("FireStationLevel"))->SetPropertyValue_InContainer(Mode,
+				FSoftObjectPtr(FSoftObjectPath(TEXT("/Game/Level/MissingTestStation.MissingTestStation"))));
+			Extraction = World->SpawnActor<AWMissionExtractionPoint>(FVector(-100, 0, 100), FRotator::ZeroRotator);
 			for (int32 Index = 0; Index < Targets; ++Index) Target = World->SpawnActor<AWRescueTarget>(FVector(100, 0, 100), FRotator::ZeroRotator);
 			Controller = World->SpawnActor<APlayerController>();
 			Player = World->SpawnActor<AWPlayerCharacter>(FVector(0, 0, 100), FRotator::ZeroRotator);
@@ -84,10 +90,12 @@ bool FWMissionResultTest::RunTest(const FString& Parameters)
 		AWRescueTarget* Rogue = TestWorld.World->SpawnActor<AWRescueTarget>();
 		TestFalse(TEXT("Unregistered target rejected"), Rogue->TryInteract(TestWorld.Player));
 		TestTrue(TEXT("Registered interaction completes"), TestWorld.Target->TryInteract(TestWorld.Player));
-		// 시민 구조는 목표만 완료한다. 왕복 결과는 별도 테스트 요청으로 확정한다.
+		// 기존 테스트도 마지막 목표와 지정 지점의 성공 수락을 따로 확인한다.
 		TestTrue(TEXT("Citizen owns rescued state"), TestWorld.Target->IsRescued());
 		TestFalse(TEXT("Rescue alone does not finalize result"), State->HasResult());
-		TestTrue(TEXT("Development finish requested separately"), TestWorld.Mode->TryFinishDevelopmentMission(TestWorld.Controller));
+		TestTrue(TEXT("Required objectives open extraction"), State->IsExtractionAvailable());
+		TestFalse(TEXT("Development finish cannot bypass extraction"), TestWorld.Mode->TryFinishDevelopmentMission(TestWorld.Controller));
+		TestTrue(TEXT("Registered extraction requested separately"), TestWorld.Extraction->TryInteract(TestWorld.Player));
 		const FWMissionResult Result = State->GetResult();
 		TestTrue(TEXT("Success result fixed"), Result.bSucceeded && Result.AttemptId == Previous);
 		TestEqual(TEXT("One completed target"), Result.CompletedObjectives, 1);

@@ -32,6 +32,10 @@ public:
 	UFUNCTION(BlueprintPure)
 	bool AreRequiredObjectivesComplete() const { return RequiredObjectives > 0 && GetCompletedObjectives() == RequiredObjectives; }
 
+	/** 마지막 목표는 성공 대신 탈출 대기를 연다. 연출·결과 동안에는 플레이가 닫힌다. */
+	UFUNCTION(BlueprintPure, Category = "Mission")
+	bool IsExtractionAvailable() const { return Phase == EWMissionPhase::ExtractionAvailable; }
+
 	UFUNCTION(BlueprintPure)
 	bool HasResult() const { return bHasResult; }
 

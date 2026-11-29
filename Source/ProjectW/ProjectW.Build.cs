@@ -9,6 +9,8 @@ public class ProjectW : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PrivateDependencyModuleNames.AddRange(new string[] { "AnimGraphRuntime" });
+		// 미션 진입·귀환의 선택 LevelSequence 재생만 담당한다.
+		PrivateDependencyModuleNames.AddRange(new string[] { "LevelSequence", "MovieScene" });
 		// 공용 AI의 인지·행동 트리와 엔진 NavMesh 경로 추종을 사용한다.
 		PublicDependencyModuleNames.AddRange(new string[] { "AIModule", "NavigationSystem", "GameplayTasks" });
 		if (Target.bBuildEditor)

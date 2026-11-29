@@ -1,0 +1,123 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#include "WFireStateComponent.h"
+#include "Engine/World.h"
+#include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
+
+UWFireStateComponent::UWFireStateComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+	RequiredSuppressionTag = WSkillElementTags::Water;
+}
+
+void UWFireStateComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	// 새 월드에서만 정의값으로 시작한다. 재발화는 내구도를 초기화하지 않는다.
+	MaximumIntensity = FMath::IsFinite(MaximumIntensity) ? FMath::Max(1.0f, MaximumIntensity) : 100;
+	MaximumBurnResistance = FMath::IsFinite(MaximumBurnResistance) ? FMath::Max(1.0f, MaximumBurnResistance) : 120;
+	Intensity = 0;
+	BurnResistance = MaximumBurnResistance;
+	ReignitionAllowedTime = 0;
+	if (bStartsBurning)
+		TryIgnite();
+}
+
+bool UWFireStateComponent::CanIgnite() const
+{
+	return bSimulationEnabled && HasBegunPlay() && IsExtinguished() && !IsBurnedOut() &&
+		GetReignitionCooldownRemaining() <= 0;
+}
+
+float UWFireStateComponent::GetReignitionCooldownRemaining() const
+{
+	const UWorld* World = GetWorld();
+	return World ? static_cast<float>(FMath::Max(0.0, ReignitionAllowedTime - World->GetTimeSeconds())) : 0;
+}
+
+bool UWFireStateComponent::TryIgniteWithProbability(float Probability)
+{
+	// 대기 중에는 확률을 굴리거나 나중 발화를 예약하지 않는다. 0%는 항상 거부하고 100%는 항상 수락한다.
+	if (!CanIgnite() || !FMath::IsFinite(Probability) || Probability <= 0 || Probability > 1 ||
+		(Probability < 1 && FMath::FRand() >= Probability))
+		return false;
+
+	return TryIgnite();
+}
+
+bool UWFireStateComponent::TryApplySkillIgnition(const FGameplayTagContainer& SkillTags, const FWFireIgnitionChance& Chance)
+{
+	if (!SkillTags.HasTag(WSkillElementTags::Fire) || !Chance.IsValid())
+		return false;
+
+	return TryIgniteWithProbability(Chance.GetProbability());
+}
+
+bool UWFireStateComponent::TryIgnite()
+{
+	if (!CanIgnite())
+		return false;
+
+	Intensity = MaximumIntensity;
+	SpreadElapsed = 0;
+	SetComponentTickEnabled(true);
+	UE_LOG(LogTemp, Log, TEXT("Fire Ignited Actor=%s Resistance=%.1f"), *GetNameSafe(GetOwner()), BurnResistance);
+	return true;
+}
+
+float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount)
+{
+	if (!bSimulationEnabled || !RequiredSuppressionTag.IsValid() || !SkillTags.HasTag(RequiredSuppressionTag) ||
+		!FMath::IsFinite(Amount) || Amount <= 0 || IsExtinguished() || IsBurnedOut())
+		return 0;
+
+	const float Applied = FMath::Min(Intensity, Amount);
+	Intensity -= Applied;
+	UE_LOG(LogTemp, Log, TEXT("Fire SkillSuppression Actor=%s Amount=%.1f Intensity=%.1f Resistance=%.1f"),
+		*GetNameSafe(GetOwner()), Applied, Intensity, BurnResistance);
+	if (IsExtinguished())
+	{
+		// 대상이 대기 시각을 소유하여 모든 이웃·몬스터·화염 스킬의 즉시 재점화를 동일하게 차단한다.
+		const float Delay = FMath::IsFinite(ReignitionDelay) ? FMath::Max(0.0f, ReignitionDelay) : 5;
+		ReignitionAllowedTime = GetWorld()->GetTimeSeconds() + Delay;
+		SetComponentTickEnabled(false);
+		SpreadElapsed = 0;
+		UE_LOG(LogTemp, Log, TEXT("Fire Extinguished Actor=%s ReignitionDelay=%.1f"), *GetNameSafe(GetOwner()), Delay);
+	}
+	return Applied;
+}
+
+void UWFireStateComponent::SetSimulationEnabled(bool bEnabled)
+{
+	bSimulationEnabled = bEnabled;
+	SpreadElapsed = 0;
+	SetComponentTickEnabled(bEnabled && !IsExtinguished() && !IsBurnedOut());
+}
+
+void UWFireStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (!bSimulationEnabled || IsExtinguished() || !FMath::IsFinite(DeltaTime) || DeltaTime <= 0)
+		return;
+
+	if (!FMath::IsFinite(BurnResistanceLossPerSecond) || BurnResistanceLossPerSecond <= 0)
+		return;
+
+	BurnResistance = FMath::Max(0.0f, BurnResistance - BurnResistanceLossPerSecond * DeltaTime);
+	if (IsBurnedOut())
+	{
+		// 완전연소는 영구적인 소실 상태다. 화염을 끄고 확산도 종료하여 재만 남긴다.
+		Intensity = 0;
+		SetComponentTickEnabled(false);
+		UE_LOG(LogTemp, Log, TEXT("Fire BurnedOut Actor=%s"), *GetNameSafe(GetOwner()));
+		return;
+	}
+
+	WFirePropagation::TickSpread(GetOwner(), DeltaTime, SpreadElapsed, SpreadSettings);
+}
+
+void UWFireStateComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	SetSimulationEnabled(false);
+	Super::EndPlay(EndPlayReason);
+}

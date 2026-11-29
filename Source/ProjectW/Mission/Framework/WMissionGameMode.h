@@ -9,10 +9,13 @@
 
 class UDataTable;
 class UWMissionObjectiveComponent;
+class AWMissionExtractionPoint;
+class UWMissionSequenceComponent;
+class ULevelSequence;
 
 /**
  * 미션 초기화·목표 보고 검증·결과 확정·복귀를 담당한다. 상태 원본은 미션 GameState다.
- * 목표 보고는 진행만 집계한다. 테스트용 결과 확정 요청과 실제 복귀 요청은 각각 분리한다.
+ * 필수 목표 완료는 탈출을 열며, 등록 지점의 유효한 요청만 성공과 선택 귀환 연출을 시작한다.
  */
 UCLASS()
 class PROJECTW_API AWMissionGameMode : public AGameMode
@@ -34,11 +37,15 @@ public:
 	/** 수락한 보고만 집계하며 결과 확정·탈출·맵 이동을 호출하지 않는다. */
 	bool TryReportObjectiveCompleted(UWMissionObjectiveComponent* Source, const FGuid& AttemptId);
 
-	/** 테스트용: 필수 목표가 끝난 현재 시도의 결과를 별도 요청으로 확정할 수 있는지 조회한다. */
+	/** 현재 플레이어·등록 지점·목표·생존·거리·시야를 함께 재검증한다. */
+	bool CanExtract(const AWMissionExtractionPoint* Source, const APawn* Player) const;
+	bool TryExtract(AWMissionExtractionPoint* Source, APawn* Player);
+
+	/** 이전 테스트 HUD 호환 조회. 성공 우회를 막도록 항상 false를 반환한다. */
 	UFUNCTION(BlueprintPure, Category = "Mission|Development")
 	bool CanFinishDevelopmentMission() const;
 
-	/** 테스트용 왕복 검증 경로. 실제 탈출 수락은 전체 루프 연결 작업에서 구현한다. Shipping은 거부한다. */
+	/** 이전 테스트 호출의 호환 API. 실제 탈출 우회를 막기 위해 항상 거부한다. */
 	UFUNCTION(BlueprintCallable, Category = "Mission|Development")
 	bool TryFinishDevelopmentMission(APlayerController* Requester);
 
@@ -64,6 +71,13 @@ private:
 	/** 새 시도의 소유 상태와 정의·배치 검증. 오류는 진행 대신 복귀 가능한 실패 결과로 연결한다. */
 	void InitializeMission();
 
+	/** 연출 콜백은 현재 시도·단계와 일치할 때만 한 번 진행한다. */
+	void BeginEntrySequence();
+	void OpenMissionGameplay(const FGuid& AttemptId);
+	void BeginReturnSequence();
+	void FinishReturnSequence(const FGuid& AttemptId);
+	bool RequestStationTravel();
+
 	/** 초기화 실패 또는 진행 중 종료를 한 번만 확정한다. 맵 이동은 별도 요청에서 처리한다. */
 	bool FinalizeResult(bool bSucceeded, const FText& Message);
 
@@ -81,5 +95,18 @@ private:
 
 	/** 초기화 때 고정한 대상만 현재 시도에 보고할 수 있다. 종료 시 월드와 함께 제거된다. */
 	TMap<FName, TWeakObjectPtr<UWMissionObjectiveComponent>> RegisteredObjectives;
+	TWeakObjectPtr<AWMissionExtractionPoint> RegisteredExtraction;
+	FName RegisteredExtractionId;
+	bool bReturnSequenceCompleted = false;
+
+	UPROPERTY(VisibleAnywhere, Category = "Mission|Sequence")
+	TObjectPtr<UWMissionSequenceComponent> SequencePlayer;
+
+	UPROPERTY(Transient)
+	TSoftObjectPtr<ULevelSequence> EntrySequence;
+
+	UPROPERTY(Transient)
+	TSoftObjectPtr<ULevelSequence> ReturnSequence;
+
 	FDelegateHandle TravelFailureHandle;
 };

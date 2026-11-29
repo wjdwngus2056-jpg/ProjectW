@@ -8,6 +8,9 @@
             "DefeatThreat01",
             "DefeatThreat02",
             "DefeatThreat03"
-        ]
+        ],
+        "ExtractionPointId": "StationExit",
+        "EntrySequence": "None",
+        "ReturnSequence": "None"
     }
 ]

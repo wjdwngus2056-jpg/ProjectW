@@ -16,8 +16,16 @@ protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const override;
 	virtual void OnActivate(const FWAbilityContext& Context) override;
 
-	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
+	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="0"))
 	float Damage = 35;
+
+	/** 범위에 실제로 포함된 오브젝트·바닥 타일에 전달하는 환경 진압량이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Area", meta = (ClampMin = "0.0"))
+	float SuppressionPower = 60;
+
+	/** 범위 안의 실제 명중 대상마다 한 번 판정하는 화염 속성의 추가 발화 확률이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Area|Fire", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float AdditionalIgnitionProbability = 0;
 
 	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
 	float Radius = 200;

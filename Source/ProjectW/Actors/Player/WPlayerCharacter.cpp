@@ -225,9 +225,13 @@ void AWPlayerCharacter::OnSpecialAttackAction()
 	const auto* PC = Cast<AWPlayerController>(GetController());
 	FWAbilityContext Request;
 
-	if (!PC || !PC->TryGetCursorAimLocation(Request.AimLocation))
+	FHitResult SurfaceHit;
+	if (!PC || !PC->TryGetCursorSurfaceHit(SurfaceHit))
 		return;
 
+	// 바닥에 닿는 범위 스킬 요청은 실제 표면을 사용한다. 볼트의 기존 수평 조준은 유지한다.
+	Request.AimLocation = SurfaceHit.ImpactPoint + SurfaceHit.ImpactNormal * 3;
+	Request.TargetActor = SurfaceHit.GetActor();
 	Request.bHasAimLocation = true;
 	Request.AimDirection = (Request.AimLocation - GetActorLocation()).GetSafeNormal2D();
 

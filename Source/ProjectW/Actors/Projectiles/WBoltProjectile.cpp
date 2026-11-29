@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -55,6 +56,14 @@ void AWBoltProjectile::SetDamage(float InDamage)
 	Damage = InDamage;
 }
 
+void AWBoltProjectile::SetEnvironmentalImpact(const FGameplayTagContainer& InSkillTags, float InSuppressionPower,
+	const FWFireIgnitionChance& InIgnitionChance)
+{
+	SkillTags = InSkillTags;
+	SuppressionPower = InSuppressionPower;
+	IgnitionChance = InIgnitionChance;
+}
+
 void AWBoltProjectile::BeginPlay()
 {
 	if (AActor* Caster = GetOwner())
@@ -82,6 +91,16 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	}
 	bHasImpacted = true;
 	AActor* HitActor = Hit.GetActor();
+	if (IsValid(HitActor) && HitActor != GetOwner())
+	{
+		// 실제 충돌한 몸체만 받는다. 수평 Bolt가 닿지 않는 바닥의 불에 별도 광선을 추가하지 않는다.
+		if (auto* Fire = HitActor->FindComponentByClass<UWFireStateComponent>())
+		{
+			Fire->TryApplySkillSuppression(SkillTags, SuppressionPower);
+			Fire->TryApplySkillIgnition(SkillTags, IgnitionChance);
+		}
+	}
+
 	if (IsValid(HitActor) && HitActor != GetOwner() && Damage > 0.0f)
 	{
 		UGameplayStatics::ApplyPointDamage(

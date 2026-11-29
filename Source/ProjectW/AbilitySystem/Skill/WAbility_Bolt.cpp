@@ -8,6 +8,7 @@
 #include "NativeGameplayTags.h"
 #include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
+#include "ProjectW/Actors/Fire/WFirePropagation.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Projectile, "Skill.Type.Projectile");
 
@@ -22,7 +23,8 @@ UWAbility_Bolt::UWAbility_Bolt()
 bool UWAbility_Bolt::CanActivateCustom(const FWAbilityContext& Context) const
 {
 	return ProjectileClass && !ProjectileClass->HasAnyClassFlags(CLASS_Abstract) &&
-		FMath::IsFinite(Damage) && Damage >= 0.0f;
+		FMath::IsFinite(Damage) && Damage >= 0.0f && FMath::IsFinite(SuppressionPower) && SuppressionPower >= 0 &&
+		FMath::IsFinite(AdditionalIgnitionProbability) && AdditionalIgnitionProbability >= 0 && AdditionalIgnitionProbability <= 1;
 }
 
 void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
@@ -56,6 +58,9 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	}
 
 	Projectile->SetDamage(Damage);
+	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
+	Projectile->SetEnvironmentalImpact(AbilityTags, SuppressionPower,
+		WFirePropagation::MakeSkillIgnitionChance(Caster, AdditionalIgnitionProbability));
 	Projectile->FinishSpawning(SpawnTransform);
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt fired execution=%llu projectile=%s direction=%s"),
 		Context.ExecutionId, *GetNameSafe(Projectile), *Direction.ToString());

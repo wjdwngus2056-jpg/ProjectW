@@ -1,0 +1,60 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "WFireSource.generated.h"
+
+class UWFireStateComponent;
+class UStaticMeshComponent;
+class UTextRenderComponent;
+class UMaterialInterface;
+
+/** 가연성 컴포넌트를 조합한 테스트용 오브젝트·타일. 불·재 표현을 교체해도 판정은 컴포넌트에 남는다. */
+UCLASS(Blueprintable)
+class PROJECTW_API AWFireSource : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AWFireSource();
+
+	UFUNCTION(BlueprintPure, Category = "Fire")
+	float GetIntensity() const;
+
+	UFUNCTION(BlueprintPure, Category = "Fire")
+	bool IsExtinguished() const;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fire")
+	TObjectPtr<UWFireStateComponent> FireState;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
+	TObjectPtr<UStaticMeshComponent> Body;
+
+	/** 화염 표현은 충돌을 갖지 않는다. 볼트는 실제 오브젝트 몸체에 명중해야 한다. */
+	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
+	TObjectPtr<UStaticMeshComponent> FlameVisual;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
+	TObjectPtr<UStaticMeshComponent> AshVisual;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
+	TObjectPtr<UTextRenderComponent> StatusText;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Fire|Test Visual")
+	TObjectPtr<UMaterialInterface> AshMaterial;
+
+	/** 바닥은 연소 후에도 지지 충돌을 유지하고, 일반 소품은 몸체 대신 재 더미만 남긴다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Fire|Test Visual")
+	bool bGroundTile = false;
+
+private:
+	void UpdateTestVisual();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> IntactMaterial;
+};
