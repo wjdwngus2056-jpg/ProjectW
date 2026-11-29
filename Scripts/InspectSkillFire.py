@@ -33,7 +33,9 @@ for cls in [basic, special]:
     tags = cdo.get_editor_property('ability_tags').export_text()
     assert 'Skill.Element.Water' in tags
     assert cdo.get_editor_property('suppression_power') > 0
-    skill_defs.append({'class': cls.get_path_name(), 'tags': tags, 'suppression': cdo.get_editor_property('suppression_power')})
+    assert cdo.get_editor_property('additional_ignition_probability') == 0
+    skill_defs.append({'class': cls.get_path_name(), 'tags': tags, 'suppression': cdo.get_editor_property('suppression_power'),
+                       'additional_ignition_probability': cdo.get_editor_property('additional_ignition_probability')})
 # 볼트 계열 전체를 Water로 바꾸지 않았는지 확인한다. 물속성은 테스트 정의의 선택값이다.
 assert 'Skill.Element.Water' not in unreal.get_default_object(unreal.WAbility_Bolt).get_editor_property('ability_tags').export_text()
 
@@ -52,7 +54,9 @@ for actor in actors:
     if objective:
         objectives.append(str(objective.get_editor_property('objective_id')))
     if isinstance(actor, unreal.WFlameMonster):
-        assert actor.get_component_by_class(unreal.WFireEmitterComponent)
+        emitter = actor.get_component_by_class(unreal.WFireEmitterComponent)
+        assert emitter and emitter.get_editor_property('additional_ignition_probability') == 0
+        assert abs(emitter.get_editor_property('spread_settings').get_editor_property('ignition_probability') - 0.3) < 0.0001
         assert actor.get_editor_property('profile') == unreal.load_asset('/Game/AI/Prototype/DA_PrototypeMelee')
         assert actor.get_component_by_class(unreal.WSkillComponent).get_editor_property('basic_ability_class')
         monsters.append(actor.get_actor_label())
@@ -60,6 +64,7 @@ for actor in actors:
     if fire:
         assert not objective, '가연성 오브젝트를 완료 목표로 집계하지 않음'
         assert fire.get_editor_property('maximum_burn_resistance') > 0
+        assert fire.get_editor_property('reignition_delay') == 5
         assert 'Skill.Element.Water' in fire.get_editor_property('required_suppression_tag').export_text()
         body = actor.get_editor_property('body')
         # 사용자 Object Channel은 Python enum에서 숨겨져 있으므로 저장된 충돌 프로필을 확인한다.
@@ -68,7 +73,8 @@ for actor in actors:
         assert actor.get_editor_property('flame_visual').get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION
         assert actor.get_editor_property('ash_visual').get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION
         surfaces.append({'actor': actor.get_actor_label(), 'ground': actor.get_editor_property('ground_tile'),
-                         'resistance': fire.get_editor_property('maximum_burn_resistance'), 'starts_burning': fire.get_editor_property('starts_burning')})
+                         'resistance': fire.get_editor_property('maximum_burn_resistance'), 'starts_burning': fire.get_editor_property('starts_burning'),
+                         'reignition_delay': fire.get_editor_property('reignition_delay')})
     if isinstance(actor, unreal.WMissionExtractionPoint):
         exits.append(str(actor.get_editor_property('extraction_id')))
 assert sorted(objectives) == sorted(expected_ids)

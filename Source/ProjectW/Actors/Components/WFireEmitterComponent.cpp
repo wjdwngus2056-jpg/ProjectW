@@ -27,7 +27,7 @@ void UWFireEmitterComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		return;
 	}
 
-	WFirePropagation::TickSpread(GetOwner(), DeltaTime, SpreadElapsed, SpreadSettings);
+	WFirePropagation::TickSpread(GetOwner(), DeltaTime, SpreadElapsed, SpreadSettings, AdditionalIgnitionProbability);
 }
 
 void UWFireEmitterComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)

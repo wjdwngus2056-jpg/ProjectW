@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WFireStateComponent.h"
+#include "Engine/World.h"
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 
 UWFireStateComponent::UWFireStateComponent()
@@ -17,13 +18,39 @@ void UWFireStateComponent::BeginPlay()
 	MaximumBurnResistance = FMath::IsFinite(MaximumBurnResistance) ? FMath::Max(1.0f, MaximumBurnResistance) : 120;
 	Intensity = 0;
 	BurnResistance = MaximumBurnResistance;
+	ReignitionAllowedTime = 0;
 	if (bStartsBurning)
 		TryIgnite();
 }
 
 bool UWFireStateComponent::CanIgnite() const
 {
-	return bSimulationEnabled && HasBegunPlay() && IsExtinguished() && !IsBurnedOut();
+	return bSimulationEnabled && HasBegunPlay() && IsExtinguished() && !IsBurnedOut() &&
+		GetReignitionCooldownRemaining() <= 0;
+}
+
+float UWFireStateComponent::GetReignitionCooldownRemaining() const
+{
+	const UWorld* World = GetWorld();
+	return World ? static_cast<float>(FMath::Max(0.0, ReignitionAllowedTime - World->GetTimeSeconds())) : 0;
+}
+
+bool UWFireStateComponent::TryIgniteWithProbability(float Probability)
+{
+	// 대기 중에는 확률을 굴리거나 나중 발화를 예약하지 않는다. 0%는 항상 거부하고 100%는 항상 수락한다.
+	if (!CanIgnite() || !FMath::IsFinite(Probability) || Probability <= 0 || Probability > 1 ||
+		(Probability < 1 && FMath::FRand() >= Probability))
+		return false;
+
+	return TryIgnite();
+}
+
+bool UWFireStateComponent::TryApplySkillIgnition(const FGameplayTagContainer& SkillTags, const FWFireIgnitionChance& Chance)
+{
+	if (!SkillTags.HasTag(WSkillElementTags::Fire) || !Chance.IsValid())
+		return false;
+
+	return TryIgniteWithProbability(Chance.GetProbability());
 }
 
 bool UWFireStateComponent::TryIgnite()
@@ -50,9 +77,12 @@ float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer
 		*GetNameSafe(GetOwner()), Applied, Intensity, BurnResistance);
 	if (IsExtinguished())
 	{
-		// 스킬 진압은 내구도를 회복시키지 않는다. 잔여 내구도가 있으면 이후 확산으로 재발화할 수 있다.
+		// 대상이 대기 시각을 소유하여 모든 이웃·몬스터·화염 스킬의 즉시 재점화를 동일하게 차단한다.
+		const float Delay = FMath::IsFinite(ReignitionDelay) ? FMath::Max(0.0f, ReignitionDelay) : 5;
+		ReignitionAllowedTime = GetWorld()->GetTimeSeconds() + Delay;
 		SetComponentTickEnabled(false);
 		SpreadElapsed = 0;
+		UE_LOG(LogTemp, Log, TEXT("Fire Extinguished Actor=%s ReignitionDelay=%.1f"), *GetNameSafe(GetOwner()), Delay);
 	}
 	return Applied;
 }

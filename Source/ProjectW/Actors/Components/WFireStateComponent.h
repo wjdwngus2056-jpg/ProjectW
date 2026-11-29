@@ -19,8 +19,12 @@ public:
 	/** 명중 경로가 전달한 속성·진압량만 검사한다. 입력 키나 스킬 클래스 이름에 의존하지 않는다. */
 	float TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount);
 
+	/** 화염 속성이 실제 명중한 경우에만 확률 발화를 요청한다. 재점화 대기는 모든 경로가 공유한다. */
+	bool TryApplySkillIgnition(const FGameplayTagContainer& SkillTags, const FWFireIgnitionChance& Chance);
+
 	bool CanIgnite() const;
 	bool TryIgnite();
+	bool TryIgniteWithProbability(float Probability);
 	void SetSimulationEnabled(bool bEnabled);
 
 	UFUNCTION(BlueprintPure, Category = "Fire")
@@ -34,6 +38,13 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Fire")
 	bool IsBurnedOut() const { return BurnResistance <= 0; }
+
+	UFUNCTION(BlueprintPure, Category = "Fire")
+	float GetReignitionCooldownRemaining() const;
+
+	/** 완전히 진압된 최초 전이부터 발화를 거부하는 시간. 이미 꺼진 표면에 물을 맞혀 연장하지 않는다. */
+	UPROPERTY(EditAnywhere, Category = "Fire", meta = (ClampMin = "0.0"))
+	float ReignitionDelay = 5;
 
 	UPROPERTY(EditAnywhere, Category = "Fire", meta = (ClampMin = "1.0"))
 	float MaximumIntensity = 100;
@@ -67,5 +78,6 @@ private:
 	float BurnResistance = 0;
 
 	float SpreadElapsed = 0;
+	double ReignitionAllowedTime = 0;
 	bool bSimulationEnabled = true;
 };

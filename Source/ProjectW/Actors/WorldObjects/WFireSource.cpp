@@ -73,7 +73,9 @@ void AWFireSource::UpdateTestVisual()
 {
 	// 테스트용 임시 표현이다. 꺼져도 원래 오브젝트는 남고 완전연소 때만 재 머티리얼로 바꾼다.
 	const bool bAsh = FireState->IsBurnedOut();
+	const float ReignitionRemaining = FireState->GetReignitionCooldownRemaining();
 	StatusText->SetText(FText::FromString(bAsh ? TEXT("[TEST] ASH\nNO REIGNITION") :
+		ReignitionRemaining > 0 ? FString::Printf(TEXT("[TEST] OUT\nREIGNITE IN %.1fs\nRESIST %.0f"), ReignitionRemaining, FireState->GetBurnResistance()) :
 		FString::Printf(TEXT("[TEST] FIRE %.0f\nRESIST %.0f"), GetIntensity(), FireState->GetBurnResistance())));
 	StatusText->SetTextRenderColor(bAsh ? FColor::Silver : IsExtinguished() ? FColor::Green : FColor::Orange);
 	FlameVisual->SetVisibility(!IsExtinguished());

@@ -27,6 +27,7 @@ bool UWAbility_AreaPulse::CanActivateCustom(const FWAbilityContext& Context) con
 		// 적 피해가 없는 환경 전용 변형도 같은 명중 경로를 사용할 수 있다.
 		FMath::IsFinite(Damage) && Damage >= 0 && FMath::IsFinite(Radius) && Radius > 0 &&
 		FMath::IsFinite(SuppressionPower) && SuppressionPower >= 0 &&
+		FMath::IsFinite(AdditionalIgnitionProbability) && AdditionalIgnitionProbability >= 0 && AdditionalIgnitionProbability <= 1 &&
 		FMath::IsFinite(MaxRange) && MaxRange > 0 &&
 		FMath::Abs(Context.AimLocation.Z - Owner->GetActorLocation().Z) <= 100 &&
 		FVector::DistSquared(Owner->GetActorLocation(), Context.AimLocation) <= FMath::Square(MaxRange) &&
@@ -40,6 +41,7 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 
 	AActor* Owner = GetAbilityOwner();
 	const auto* Pawn = Cast<APawn>(Owner);
+	const FWFireIgnitionChance IgnitionChance = WFirePropagation::MakeSkillIgnitionChance(Owner, AdditionalIgnitionProbability);
 	TArray<FOverlapResult> Hits;
 	// 바닥 타일의 WorldStatic도 포함한다. 대상의 종류보다 실제 범위와 명중 시야를 기준으로 적용한다.
 	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllObjects);
@@ -64,7 +66,10 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 
 		Applied.Add(Target);
 		if (Fire)
+		{
 			Fire->TryApplySkillSuppression(AbilityTags, SuppressionPower);
+			Fire->TryApplySkillIgnition(AbilityTags, IgnitionChance);
+		}
 
 		if (bHostile)
 			UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);

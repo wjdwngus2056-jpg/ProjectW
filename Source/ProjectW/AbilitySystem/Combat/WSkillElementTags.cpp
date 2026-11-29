@@ -4,4 +4,5 @@
 namespace WSkillElementTags
 {
 	UE_DEFINE_GAMEPLAY_TAG(Water, "Skill.Element.Water");
+	UE_DEFINE_GAMEPLAY_TAG(Fire, "Skill.Element.Fire");
 }

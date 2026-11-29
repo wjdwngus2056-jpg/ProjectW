@@ -19,6 +19,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Fire")
 	FWFireSpreadSettings SpreadSettings;
 
+	/** 해당 몬스터/발화원의 지속 확산과 화염 스킬에 공통으로 더하는 확률이다. 0.1은 +10%p다. */
+	UPROPERTY(EditAnywhere, Category = "Fire", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float AdditionalIgnitionProbability = 0;
+
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
