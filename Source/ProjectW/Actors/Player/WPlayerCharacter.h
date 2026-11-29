@@ -42,14 +42,19 @@ private:
 	void OnBasicAttackReleased();
 	void OnSpecialAttackAction();
 	void OnSpecialAttackReleased();
+
 	uint64 BasicAttackExecutionId = 0;
 	uint64 SpecialAttackExecutionId = 0;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ability")
 	TObjectPtr<UWSkillComponent> SkillComponent;
+
 	// 체력·피아 관계는 AI도 조합하는 컴포넌트가 소유한다.
-	UPROPERTY(VisibleAnywhere, Category = "Combat") TObjectPtr<UWHealthComponent> HealthComponent;
-	UPROPERTY(VisibleAnywhere, Category = "Combat") TObjectPtr<UWCombatTeamComponent> CombatTeam;
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UWHealthComponent> HealthComponent;
+
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UWCombatTeamComponent> CombatTeam;
 	
 public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

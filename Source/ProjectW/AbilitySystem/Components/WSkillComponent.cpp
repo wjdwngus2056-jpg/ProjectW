@@ -149,7 +149,10 @@ EWAbilityRequestStatus UWSkillComponent::CanUseAbility(const UWAbility& Ability)
 {
 	// 입력·AI 요청뿐 아니라 예고 후 커밋에서도 소유자의 생존을 다시 검사한다.
 	const auto* Health = GetOwner() ? GetOwner()->FindComponentByClass<UWHealthComponent>() : nullptr;
-	if (Health && Health->IsDead()) return EWAbilityRequestStatus::Unavailable;
+
+	if (Health && Health->IsDead())
+		return EWAbilityRequestStatus::Unavailable;
+
 	if (!bSkillsEnabled || bCancelling || bEndingPlay || !HasBegunPlay() || !GetWorld() ||
 		!IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed() ||
 		GetEquippedAbility(Ability.AllowedSlot) != &Ability)

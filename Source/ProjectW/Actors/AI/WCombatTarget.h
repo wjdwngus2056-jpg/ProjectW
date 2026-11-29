@@ -10,13 +10,18 @@ UCLASS()
 class PROJECTW_API AWCombatTarget : public AWAICharacter
 {
 	GENERATED_BODY()
+
 public:
 	AWCombatTarget();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+
 private:
 	void ReportDeath();
-	UPROPERTY(VisibleAnywhere, Category="Mission") TObjectPtr<UWMissionObjectiveComponent> Objective;
+
+	UPROPERTY(VisibleAnywhere, Category="Mission")
+	TObjectPtr<UWMissionObjectiveComponent> Objective;
 	bool bCombatOpened = false;
 };

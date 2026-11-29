@@ -115,14 +115,18 @@ namespace
 				// 상호작용 주입 다음 프레임에 구조만 완료됐는지 확인한 뒤 별도로 결과를 요청한다.
 				if (Round < 3 && !State->HasResult())
 				{
-					if (!State->IsObjectiveCompleted(TEXT("RescueCitizen"))) return false;
+					if (!State->IsObjectiveCompleted(TEXT("RescueCitizen")))
+						return false;
+
 					Test->TestTrue(TEXT("Rescue remains in progress"), State->GetPhase() == EWMissionPhase::InProgress);
 					// 기존 왕복 테스트도 실제 추가 목표를 공통 Bolt 경로로 처리한다. 구조만으로 성공하지 않는다.
 					if (!State->AreRequiredObjectivesComplete())
 					{
 						for (TActorIterator<AWCombatTarget> It(World); It; ++It)
 						{
-							if (It->FindComponentByClass<UWHealthComponent>()->IsDead()) continue;
+							if (It->FindComponentByClass<UWHealthComponent>()->IsDead())
+								continue;
+
 							Player->SetActorLocation(It->GetActorLocation() + FVector(-350, 0, 0), false, nullptr, ETeleportType::TeleportPhysics);
 							Player->FindComponentByClass<UWSkillComponent>()->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector);
 							break;

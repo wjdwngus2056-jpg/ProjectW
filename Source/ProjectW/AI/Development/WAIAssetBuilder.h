@@ -14,9 +14,11 @@ UCLASS()
 class PROJECTW_API UWAIAssetBuilder : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
+
 public:
 	UFUNCTION(BlueprintCallable, Category="AI|Development", meta=(DevelopmentOnly))
 	static bool BuildPrototypeTree(UBehaviorTree* Tree, UBlackboardData* Board, const TArray<EWAIAction>& Priorities);
+
 	/** 볼륨 브러시·NavMesh를 실제 생성하고 빌드 완료 후 두 지점의 경로를 확인한다. */
 	UFUNCTION(BlueprintCallable, Category="AI|Development", meta=(DevelopmentOnly))
 	static bool BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FVector FullSize, FVector PathStart, FVector PathEnd);

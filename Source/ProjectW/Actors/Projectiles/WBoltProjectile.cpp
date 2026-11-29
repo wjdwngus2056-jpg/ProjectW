@@ -65,7 +65,9 @@ void AWBoltProjectile::BeginPlay()
 		for (TActorIterator<APawn> It(GetWorld()); Team && It; ++It)
 		{
 			const auto* OtherTeam = It->FindComponentByClass<UWCombatTeamComponent>();
-			if (OtherTeam && OtherTeam->TeamId == Team->TeamId) Collision->IgnoreActorWhenMoving(*It, true);
+
+			if (OtherTeam && OtherTeam->TeamId == Team->TeamId)
+				Collision->IgnoreActorWhenMoving(*It, true);
 		}
 	}
 

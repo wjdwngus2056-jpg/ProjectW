@@ -25,20 +25,27 @@ void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const U
 	// 투사체는 소유자, 직접 공격은 가해 Actor를 근거로 한다. AI 판단만으로 피해를 승인하지 않는다.
 	AActor* Source = IsValid(Causer) && Causer->FindComponentByClass<UWCombatTeamComponent>() ? Causer :
 		(IsValid(Causer) ? Causer->GetOwner() : nullptr);
-	if (!Source && IsValid(Instigator)) Source = Instigator->GetPawn();
+	if (!Source && IsValid(Instigator))
+		Source = Instigator->GetPawn();
+
 	if (!bDamageEnabled || bDead || !FMath::IsFinite(Damage) || Damage <= 0 ||
-		!UWCombatTeamComponent::AreHostile(Source, GetOwner())) return;
+		!UWCombatTeamComponent::AreHostile(Source, GetOwner()))
+		return;
+
 	const float Applied = FMath::Min(Health, Damage);
 	Health -= Applied;
 	// 사망 플래그와 실행 차단을 먼저 확정하여 알림 중 재진입 피해를 막는다.
 	bDead = Health <= 0;
 	if (bDead)
 	{
-		if (auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>()) Skills->SetSkillsEnabled(false);
+		if (auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>())
+			Skills->SetSkillsEnabled(false);
 	}
 	UE_LOG(LogTemp, Log, TEXT("Combat Damage Target=%s Damage=%.1f Health=%.1f Dead=%d"), *GetNameSafe(GetOwner()), Applied, Health, bDead);
 	OnDamaged.Broadcast(Applied, Source);
-	if (bDead) OnDied.Broadcast();
+
+	if (bDead)
+		OnDied.Broadcast();
 }
 
 void UWHealthComponent::EndPlay(const EEndPlayReason::Type Reason)

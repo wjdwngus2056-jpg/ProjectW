@@ -43,15 +43,25 @@ void UWAbility_Melee::Strike(FWAbilityContext Context)
 	// 실행 ID와 생존·거리·벽을 커밋에서 다시 검증하고 예고 방향 안에 남은 대상만 한 번 타격한다.
 	AActor* Owner = GetAbilityOwner();
 	AActor* Target = Context.TargetActor.Get();
-	if (!IsValid(Owner) || !IsValid(Target)) { CancelAbility(Context.ExecutionId); return; }
+
+	if (!IsValid(Owner) || !IsValid(Target))
+	{
+		CancelAbility(Context.ExecutionId);
+		return;
+	}
+
 	const FVector Offset = Target->GetActorLocation() - Owner->GetActorLocation();
 	if (FVector::DotProduct(Offset.GetSafeNormal2D(), Context.AimDirection.GetSafeNormal2D()) < 0.5f)
 	{
 		// 빗나간 공격도 예고를 소비했으므로 정상 커밋 후 쿨다운으로 전환한다.
-		if (CommitAbility(Context.ExecutionId)) EndAbility(Context.ExecutionId);
+		if (CommitAbility(Context.ExecutionId))
+			EndAbility(Context.ExecutionId);
+
 		return;
 	}
-	if (!CommitAbility(Context.ExecutionId)) return;
+	if (!CommitAbility(Context.ExecutionId))
+		return;
+
 	const auto* Pawn = Cast<APawn>(Owner);
 	UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
 	DrawDebugLine(GetWorld(), Owner->GetActorLocation(), Target->GetActorLocation(), FColor::Red, false, 0.2f, 0, 4);

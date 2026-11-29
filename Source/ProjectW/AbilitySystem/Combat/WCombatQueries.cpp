@@ -13,7 +13,9 @@ bool WCombatQueries::IsLivingHostile(const AActor* Source, const AActor* Target)
 
 bool WCombatQueries::HasClearPath(const AActor* Source, const FVector& End, const AActor* Target)
 {
-	if (!IsValid(Source) || !Source->GetWorld() || End.ContainsNaN()) return false;
+	if (!IsValid(Source) || !Source->GetWorld() || End.ContainsNaN())
+		return false;
+
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(WSkillSight), false, Source);
 	FHitResult Hit;
 	if (!Target)

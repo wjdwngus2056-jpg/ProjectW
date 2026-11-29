@@ -135,13 +135,19 @@ void AWMissionGameMode::InitializeMission()
 	TSet<FName> Visiting, Validated;
 	TFunction<bool(FName)> ValidateDependencies = [&](FName Id)
 	{
-		if (Validated.Contains(Id)) return true;
-		if (Visiting.Contains(Id)) return false;
+		if (Validated.Contains(Id))
+			return true;
+
+		if (Visiting.Contains(Id))
+			return false;
+
 		Visiting.Add(Id);
 		TSet<FName> Unique;
 		for (FName Required : RegisteredObjectives[Id]->PrerequisiteObjectiveIds)
 		{
-			if (!ExpectedIds.Contains(Required) || Unique.Contains(Required) || !ValidateDependencies(Required)) return false;
+			if (!ExpectedIds.Contains(Required) || Unique.Contains(Required) || !ValidateDependencies(Required))
+				return false;
+
 			Unique.Add(Required);
 		}
 		Visiting.Remove(Id);
@@ -150,7 +156,11 @@ void AWMissionGameMode::InitializeMission()
 	};
 	for (FName Id : ExpectedIds)
 	{
-		if (!ValidateDependencies(Id)) { Fail(TEXT("선행 목표가 누락·중복되었거나 순환합니다.")); return; }
+		if (!ValidateDependencies(Id))
+		{
+			Fail(TEXT("선행 목표가 누락·중복되었거나 순환합니다."));
+			return;
+		}
 	}
 	for (const auto& Entry : RegisteredObjectives) Entry.Value->BeginAttempt(State->AttemptId);
 	State->RequiredObjectives = ExpectedIds.Num();
@@ -168,7 +178,8 @@ bool AWMissionGameMode::CanAcceptObjectiveReport(const UWMissionObjectiveCompone
 	const TWeakObjectPtr<UWMissionObjectiveComponent>* Registered = RegisteredObjectives.Find(Source->GetObjectiveId());
 	for (FName Required : Source->PrerequisiteObjectiveIds)
 	{
-		if (!State->CompletedObjectiveIds.Contains(Required)) return false;
+		if (!State->CompletedObjectiveIds.Contains(Required))
+			return false;
 	}
 	return Registered && Registered->Get() == Source && !Source->IsCompleted() &&
 		!State->CompletedObjectiveIds.Contains(Source->GetObjectiveId());
@@ -200,7 +211,9 @@ bool AWMissionGameMode::TryFinishDevelopmentMission(APlayerController* Requester
 	// 테스트용 결과 확정도 목표 보고와 별도 요청이다. 정식 탈출 조건을 구현한 것으로 취급하지 않는다.
 	if (!CanFinishDevelopmentMission() || !IsValid(Requester) || Requester->GetWorld() != GetWorld() ||
 		!Requester->IsLocalController() || !IsValid(Requester->GetPawn())) return false;
-	if (const auto* Health = Requester->GetPawn()->FindComponentByClass<UWHealthComponent>(); Health && Health->IsDead()) return false;
+	if (const auto* Health = Requester->GetPawn()->FindComponentByClass<UWHealthComponent>(); Health && Health->IsDead())
+		return false;
+
 	return FinalizeResult(true, NSLOCTEXT("Mission", "DevelopmentResult", "[테스트] 필수 목표 확인 후 결과를 확정했습니다. 실제 탈출은 후속 작업입니다."));
 }
 
@@ -228,11 +241,18 @@ void AWMissionGameMode::StopMissionGameplay()
 	// AI 예고·이미 발사된 투사체·피해 접수를 모두 닫아 결과 이후 전투 상태가 바뀌지 않게 한다.
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		if (auto* Health = It->FindComponentByClass<UWHealthComponent>()) Health->SetDamageEnabled(false);
-		if (auto* Skills = It->FindComponentByClass<UWSkillComponent>()) Skills->SetSkillsEnabled(false);
-		if (auto* Agent = Cast<AWAICharacter>(*It)) Agent->SetAgentEnabled(false);
+		if (auto* Health = It->FindComponentByClass<UWHealthComponent>())
+			Health->SetDamageEnabled(false);
+
+		if (auto* Skills = It->FindComponentByClass<UWSkillComponent>())
+			Skills->SetSkillsEnabled(false);
+
+		if (auto* Agent = Cast<AWAICharacter>(*It))
+			Agent->SetAgentEnabled(false);
 	}
-	for (TActorIterator<AWBoltProjectile> It(GetWorld()); It; ++It) It->Destroy();
+	for (TActorIterator<AWBoltProjectile> It(GetWorld()); It; ++It)
+		It->Destroy();
+
 	// 캐릭터 입력과 스킬만 닫는다. 초기화 실패와 정상 결과 모두 HUD의 복귀 입력은 살아 있어야 한다.
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
@@ -298,7 +318,8 @@ void AWMissionGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
 	{
-		if (auto* Health = It->FindComponentByClass<UWHealthComponent>()) Health->OnDied.RemoveAll(this);
+		if (auto* Health = It->FindComponentByClass<UWHealthComponent>())
+			Health->OnDied.RemoveAll(this);
 	}
 	// 월드별 GameMode 수명을 넘어 이전 시도의 콜백이 남지 않게 한다.
 	if (GEngine) GEngine->OnTravelFailure().Remove(TravelFailureHandle);

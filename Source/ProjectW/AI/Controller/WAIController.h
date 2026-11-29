@@ -13,6 +13,7 @@ UCLASS()
 class PROJECTW_API AWAIController : public AAIController
 {
 	GENERATED_BODY()
+
 public:
 	AWAIController();
 	void StartAgent();
@@ -20,14 +21,20 @@ public:
 	void SetFollowLeader(AActor* Leader);
 	bool TryExecuteAction(EWAIAction Action);
 	virtual ETeamAttitude::Type GetTeamAttitudeTowards(const AActor& Other) const override;
+
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
+
 private:
 	AActor* RefreshHostileTarget();
 	bool RequestMoveToTarget(AActor* Target, float AcceptanceRadius);
-	UPROPERTY(VisibleAnywhere) TObjectPtr<UAIPerceptionComponent> Senses;
-	UPROPERTY() TObjectPtr<UAISenseConfig_Sight> Sight;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UAIPerceptionComponent> Senses;
+
+	UPROPERTY()
+	TObjectPtr<UAISenseConfig_Sight> Sight;
 	TWeakObjectPtr<AActor> FollowLeader;
 	TWeakObjectPtr<AActor> MoveTarget;
 };

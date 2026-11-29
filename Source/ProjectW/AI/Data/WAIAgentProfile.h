@@ -11,12 +11,26 @@ UCLASS(BlueprintType)
 class PROJECTW_API UWAIAgentProfile : public UDataAsset
 {
 	GENERATED_BODY()
+
 public:
-	UPROPERTY(EditAnywhere, Category="AI") TObjectPtr<UBehaviorTree> BehaviorTree;
-	UPROPERTY(EditAnywhere, Category="AI") uint8 TeamId = 2;
-	UPROPERTY(EditAnywhere, Category="AI") TArray<uint8> HostileTeamIds = { 1 };
-	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="100")) float SightRadius = 1500;
-	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="0", ClampMax="180")) float SightHalfAngle = 85;
-	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="1")) float MoveSpeed = 220;
-	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="100")) float FollowDistance = 230;
+	UPROPERTY(EditAnywhere, Category="AI")
+	TObjectPtr<UBehaviorTree> BehaviorTree;
+
+	UPROPERTY(EditAnywhere, Category="AI")
+	uint8 TeamId = 2;
+
+	UPROPERTY(EditAnywhere, Category="AI")
+	TArray<uint8> HostileTeamIds = { 1 };
+
+	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="100"))
+	float SightRadius = 1500;
+
+	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="0", ClampMax="180"))
+	float SightHalfAngle = 85;
+
+	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="1"))
+	float MoveSpeed = 220;
+
+	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="100"))
+	float FollowDistance = 230;
 };

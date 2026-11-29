@@ -12,10 +12,14 @@ UCLASS()
 class PROJECTW_API UBTTask_WAction : public UBTTaskNode
 {
 	GENERATED_BODY()
+
 public:
 	UBTTask_WAction();
-	UPROPERTY(EditAnywhere, Category="AI") EWAIAction Action = EWAIAction::Idle;
+
+	UPROPERTY(EditAnywhere, Category="AI")
+	EWAIAction Action = EWAIAction::Idle;
 	virtual uint16 GetInstanceMemorySize() const override { return sizeof(float); }
+
 protected:
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* Memory) override;
 	virtual void TickTask(UBehaviorTreeComponent& OwnerComp, uint8* Memory, float DeltaSeconds) override;

@@ -62,7 +62,11 @@ void AWAICharacter::BeginPlay()
 	{
 		for (TActorIterator<APawn> It(GetWorld()); It; ++It)
 		{
-			if (It->IsPlayerControlled()) { AI->SetFollowLeader(*It); break; }
+			if (It->IsPlayerControlled())
+			{
+				AI->SetFollowLeader(*It);
+				break;
+			}
 		}
 	}
 	SetAgentEnabled(!bStartsDormant);

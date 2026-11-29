@@ -55,9 +55,15 @@ void AWPlayerController::LookCursor()
 bool AWPlayerController::TryGetCursorAimDirection(FVector& OutAimDirection) const
 {
 	FVector Point;
-	if (!TryGetCursorAimLocation(Point)) return false;
+
+	if (!TryGetCursorAimLocation(Point))
+		return false;
+
 	const FVector Offset = Point - GetPawn()->GetActorLocation();
-	if (Offset.SizeSquared2D() <= FMath::Square(30.0f)) return false;
+
+	if (Offset.SizeSquared2D() <= FMath::Square(30.0f))
+		return false;
+
 	OutAimDirection = Offset.GetSafeNormal2D();
 	return true;
 }

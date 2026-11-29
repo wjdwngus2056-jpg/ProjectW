@@ -31,14 +31,18 @@ AWAIController::AWAIController()
 void AWAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
-	if (InPawn->HasActorBegunPlay()) StartAgent();
+	if (InPawn->HasActorBegunPlay())
+		StartAgent();
 }
 
 void AWAIController::StartAgent()
 {
 	const auto* Agent = Cast<AWAICharacter>(GetPawn());
 	const auto* Profile = Agent ? Agent->GetProfile() : nullptr;
-	if (!Profile || !Profile->BehaviorTree || !Agent->IsAgentEnabled()) return;
+
+	if (!Profile || !Profile->BehaviorTree || !Agent->IsAgentEnabled())
+		return;
+
 	// 동일 Controller가 몬스터와 NPC 모두 프로필의 시야·관계·트리를 사용한다.
 	SetGenericTeamId(FGenericTeamId(Profile->TeamId));
 	Sight->SightRadius = FMath::Max(100.0f, Profile->SightRadius);
@@ -51,7 +55,9 @@ void AWAIController::StartAgent()
 		UE_LOG(LogTemp, Error, TEXT("Combat AI cannot run profile tree: %s"), *GetNameSafe(Agent));
 		return;
 	}
-	if (GetBlackboardComponent()) GetBlackboardComponent()->SetValueAsObject(TEXT("FollowLeader"), FollowLeader.Get());
+
+	if (GetBlackboardComponent())
+		GetBlackboardComponent()->SetValueAsObject(TEXT("FollowLeader"), FollowLeader.Get());
 }
 
 void AWAIController::StopAgent()
@@ -62,8 +68,12 @@ void AWAIController::StopAgent()
 	MoveTarget.Reset();
 	Senses->SetSenseEnabled(UAISense_Sight::StaticClass(), false);
 	Senses->ForgetAll();
-	if (BrainComponent) BrainComponent->StopLogic(TEXT("Agent disabled or dead"));
-	if (GetBlackboardComponent()) GetBlackboardComponent()->ClearValue(TEXT("HostileTarget"));
+
+	if (BrainComponent)
+		BrainComponent->StopLogic(TEXT("Agent disabled or dead"));
+
+	if (GetBlackboardComponent())
+		GetBlackboardComponent()->ClearValue(TEXT("HostileTarget"));
 }
 
 void AWAIController::OnUnPossess()
@@ -75,7 +85,9 @@ void AWAIController::OnUnPossess()
 
 ETeamAttitude::Type AWAIController::GetTeamAttitudeTowards(const AActor& Other) const
 {
-	if (UWCombatTeamComponent::AreHostile(GetPawn(), &Other)) return ETeamAttitude::Hostile;
+	if (UWCombatTeamComponent::AreHostile(GetPawn(), &Other))
+		return ETeamAttitude::Hostile;
+
 	const auto* Mine = GetPawn() ? GetPawn()->FindComponentByClass<UWCombatTeamComponent>() : nullptr;
 	const auto* Theirs = Other.FindComponentByClass<UWCombatTeamComponent>();
 	return Mine && Theirs && Mine->TeamId == Theirs->TeamId ? ETeamAttitude::Friendly : ETeamAttitude::Neutral;
@@ -85,7 +97,8 @@ void AWAIController::SetFollowLeader(AActor* Leader)
 {
 	// 합류 규칙이 아닌 외부에서 지정한 아군 이동 대상이다. 정식 명령/합류는 후속 범위다.
 	FollowLeader = IsValid(Leader) && Leader->GetWorld() == GetWorld() ? Leader : nullptr;
-	if (GetBlackboardComponent()) GetBlackboardComponent()->SetValueAsObject(TEXT("FollowLeader"), FollowLeader.Get());
+	if (GetBlackboardComponent())
+		GetBlackboardComponent()->SetValueAsObject(TEXT("FollowLeader"), FollowLeader.Get());
 }
 
 AActor* AWAIController::RefreshHostileTarget()
@@ -96,18 +109,30 @@ AActor* AWAIController::RefreshHostileTarget()
 	double BestDistance = TNumericLimits<double>::Max();
 	for (AActor* Candidate : Seen)
 	{
-		if (!WCombatQueries::IsLivingHostile(GetPawn(), Candidate)) continue;
+		if (!WCombatQueries::IsLivingHostile(GetPawn(), Candidate))
+			continue;
+
 		const double Distance = GetPawn()->GetSquaredDistanceTo(Candidate);
-		if (Distance < BestDistance) { Best = Candidate; BestDistance = Distance; }
+
+		if (Distance < BestDistance)
+		{
+			Best = Candidate;
+			BestDistance = Distance;
+		}
 	}
-	if (GetBlackboardComponent()) GetBlackboardComponent()->SetValueAsObject(TEXT("HostileTarget"), Best);
+
+	if (GetBlackboardComponent())
+		GetBlackboardComponent()->SetValueAsObject(TEXT("HostileTarget"), Best);
+
 	return Best;
 }
 
 bool AWAIController::RequestMoveToTarget(AActor* Target, float AcceptanceRadius)
 {
 	// 같은 경로를 짧은 판단 주기마다 재시작하지 않는다. 목표 변경·실패 때만 새 길을 요청한다.
-	if (MoveTarget.Get() == Target && GetMoveStatus() == EPathFollowingStatus::Moving) return true;
+	if (MoveTarget.Get() == Target && GetMoveStatus() == EPathFollowingStatus::Moving)
+		return true;
+
 	MoveTarget = Target;
 	return MoveToActor(Target, AcceptanceRadius, false, true, true, nullptr, false) != EPathFollowingRequestResult::Failed;
 }
@@ -115,18 +140,35 @@ bool AWAIController::RequestMoveToTarget(AActor* Target, float AcceptanceRadius)
 bool AWAIController::TryExecuteAction(EWAIAction Action)
 {
 	auto* Agent = Cast<AWAICharacter>(GetPawn());
-	if (!Agent || !Agent->IsAgentEnabled()) return false;
+
+	if (!Agent || !Agent->IsAgentEnabled())
+		return false;
+
 	if (Action == EWAIAction::EngageHostile)
 	{
 		AActor* Target = RefreshHostileTarget();
-		if (!Target) return false;
+
+		if (!Target)
+			return false;
+
 		auto* Skills = Agent->FindComponentByClass<UWSkillComponent>();
 		UWAbility* Ability = Skills->GetEquippedAbility(EWAbilitySlot::BasicAttack);
-		if (!Ability || Ability->GetAIUseRange() <= 0) return false;
+
+		if (!Ability || Ability->GetAIUseRange() <= 0)
+			return false;
+
 		// 예고 중에는 추적·회전을 멈춘다. 스킬이 타격 시점의 실제 조건을 검증한다.
-		if (Ability->GetState() != EWAbilityState::Idle) { StopMovement(); return true; }
+		if (Ability->GetState() != EWAbilityState::Idle)
+		{
+			StopMovement();
+			return true;
+		}
+
 		const float Range = Ability->GetAIUseRange();
-		if (Agent->GetDistanceTo(Target) > Range * 0.85f) return RequestMoveToTarget(Target, Range * 0.75f);
+
+		if (Agent->GetDistanceTo(Target) > Range * 0.85f)
+			return RequestMoveToTarget(Target, Range * 0.75f);
+
 		StopMovement();
 		MoveTarget.Reset();
 		FWAbilityContext Request;
@@ -142,9 +184,15 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 		const auto* Team = IsValid(Leader) ? Leader->FindComponentByClass<UWCombatTeamComponent>() : nullptr;
 		const auto* Mine = Agent->FindComponentByClass<UWCombatTeamComponent>();
 		const auto* Health = IsValid(Leader) ? Leader->FindComponentByClass<UWHealthComponent>() : nullptr;
-		if (!Team || Team->TeamId != Mine->TeamId || !Health || Health->IsDead()) return false;
+
+		if (!Team || Team->TeamId != Mine->TeamId || !Health || Health->IsDead())
+			return false;
+
 		const float Distance = Agent->GetProfile()->FollowDistance;
-		if (Agent->GetDistanceTo(Leader) > Distance + 40) return RequestMoveToTarget(Leader, Distance);
+
+		if (Agent->GetDistanceTo(Leader) > Distance + 40)
+			return RequestMoveToTarget(Leader, Distance);
+
 		StopMovement();
 		MoveTarget.Reset();
 		return true;

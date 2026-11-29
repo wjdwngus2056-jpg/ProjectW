@@ -8,15 +8,24 @@ UCLASS(Blueprintable)
 class PROJECTW_API UWAbility_Melee : public UWAbility
 {
 	GENERATED_BODY()
+
 public:
 	UWAbility_Melee();
 	virtual float GetAIUseRange() const override { return Reach; }
+
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const override;
 	virtual void OnActivate(const FWAbilityContext& Context) override;
-	UPROPERTY(EditDefaultsOnly, Category="Melee", meta=(ClampMin="1")) float Damage = 20;
-	UPROPERTY(EditDefaultsOnly, Category="Melee", meta=(ClampMin="1")) float Reach = 180;
-	UPROPERTY(EditDefaultsOnly, Category="Melee", meta=(ClampMin="0.1")) float WindupSeconds = 0.8f;
+
+	UPROPERTY(EditDefaultsOnly, Category="Melee", meta=(ClampMin="1"))
+	float Damage = 20;
+
+	UPROPERTY(EditDefaultsOnly, Category="Melee", meta=(ClampMin="1"))
+	float Reach = 180;
+
+	UPROPERTY(EditDefaultsOnly, Category="Melee", meta=(ClampMin="0.1"))
+	float WindupSeconds = 0.8f;
+
 private:
 	void Strike(FWAbilityContext Context);
 };

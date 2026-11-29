@@ -20,7 +20,9 @@
 bool UWAIAssetBuilder::BuildPrototypeTree(UBehaviorTree* Tree, UBlackboardData* Board, const TArray<EWAIAction>& Priorities)
 {
 #if WITH_EDITOR
-	if (!Tree || !Board || Priorities.IsEmpty()) return false;
+	if (!Tree || !Board || Priorities.IsEmpty())
+		return false;
+
 	// 명시적으로 호출한 테스트 에셋에만 정의를 작성한다. 인스턴스 동작은 기존 엔진이 실행한다.
 	Tree->Modify();
 	Board->Modify();
@@ -64,7 +66,9 @@ bool UWAIAssetBuilder::BuildPrototypeTree(UBehaviorTree* Tree, UBlackboardData* 
 bool UWAIAssetBuilder::BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FVector FullSize, FVector PathStart, FVector PathEnd)
 {
 #if WITH_EDITOR
-	if (!Bounds || FullSize.GetMin() <= 0) return false;
+	if (!Bounds || FullSize.GetMin() <= 0)
+		return false;
+
 	UWorld* World = Bounds->GetWorld();
 	Bounds->Modify();
 	if (!Bounds->Brush)
@@ -77,11 +81,17 @@ bool UWAIAssetBuilder::BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FV
 	Builder->Y = FullSize.Y;
 	Builder->Z = FullSize.Z;
 	Bounds->BrushBuilder = Builder;
-	if (!Builder->Build(World, Bounds)) return false;
+
+	if (!Builder->Build(World, Bounds))
+		return false;
+
 	Bounds->GetBrushComponent()->BuildSimpleBrushCollision();
 	Bounds->PostEditChange();
 	auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
-	if (!Nav) return false;
+
+	if (!Nav)
+		return false;
+
 	if (IsRunningCommandlet())
 	{
 		// 화면 없는 구성은 에디터 프레임이 없으므로 로딩 완료 후 해당 로딩 잠금만 해제한다.

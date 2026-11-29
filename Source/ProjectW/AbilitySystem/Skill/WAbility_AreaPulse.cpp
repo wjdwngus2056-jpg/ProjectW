@@ -31,7 +31,9 @@ bool UWAbility_AreaPulse::CanActivateCustom(const FWAbilityContext& Context) con
 
 void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 {
-	if (!CommitAbility(Context.ExecutionId)) return;
+	if (!CommitAbility(Context.ExecutionId))
+		return;
+
 	AActor* Owner = GetAbilityOwner();
 	const auto* Pawn = Cast<APawn>(Owner);
 	TArray<FOverlapResult> Hits;
@@ -43,10 +45,15 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 	{
 		AActor* Target = Hit.GetActor();
 		// 복수 컴포넌트 중복과 중심에서 벽 너머로 퍼지는 피해를 각각 차단한다.
-		if (Applied.Contains(Target) || !WCombatQueries::IsLivingHostile(Owner, Target)) continue;
+		if (Applied.Contains(Target) || !WCombatQueries::IsLivingHostile(Owner, Target))
+			continue;
+
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WAreaImpact), false, Owner);
 		FHitResult Block;
-		if (GetWorld()->LineTraceSingleByChannel(Block, Context.AimLocation, Target->GetActorLocation(), ECC_Visibility, Params) && Block.GetActor() != Target) continue;
+
+		if (GetWorld()->LineTraceSingleByChannel(Block, Context.AimLocation, Target->GetActorLocation(), ECC_Visibility, Params) && Block.GetActor() != Target)
+			continue;
+
 		Applied.Add(Target);
 		UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
 	}

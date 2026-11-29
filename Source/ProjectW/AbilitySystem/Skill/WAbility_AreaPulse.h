@@ -8,12 +8,20 @@ UCLASS(Blueprintable)
 class PROJECTW_API UWAbility_AreaPulse : public UWAbility
 {
 	GENERATED_BODY()
+
 public:
 	UWAbility_AreaPulse();
+
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const override;
 	virtual void OnActivate(const FWAbilityContext& Context) override;
-	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1")) float Damage = 35;
-	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1")) float Radius = 200;
-	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1")) float MaxRange = 850;
+
+	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
+	float Damage = 35;
+
+	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
+	float Radius = 200;
+
+	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
+	float MaxRange = 850;
 };

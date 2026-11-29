@@ -9,10 +9,16 @@ UCLASS(ClassGroup=(Combat), meta=(BlueprintSpawnableComponent))
 class PROJECTW_API UWCombatTeamComponent : public UActorComponent
 {
 	GENERATED_BODY()
+
 public:
 	UWCombatTeamComponent();
-	UPROPERTY(EditAnywhere, Category="Combat") uint8 TeamId = 1;
-	UPROPERTY(EditAnywhere, Category="Combat") TArray<uint8> HostileTeamIds = { 2 };
+
+	UPROPERTY(EditAnywhere, Category="Combat")
+	uint8 TeamId = 1;
+
+	UPROPERTY(EditAnywhere, Category="Combat")
+	TArray<uint8> HostileTeamIds = { 2 };
+
 	/** 양쪽 관계가 명시된 같은 월드 대상만 적으로 판단한다. 중립 대상은 피해를 받지 않는다. */
 	static bool AreHostile(const AActor* Source, const AActor* Target);
 };

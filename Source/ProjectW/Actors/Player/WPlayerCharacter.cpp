@@ -110,7 +110,9 @@ void AWPlayerCharacter::UnPossessed()
 
 AActor* AWPlayerCharacter::FindInteractionTarget() const
 {
-	if (HealthComponent->IsDead()) return nullptr;
+	if (HealthComponent->IsDead())
+		return nullptr;
+
 	const TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes =
 	{
 		UEngineTypes::ConvertToObjectType(ECC_WorldStatic),
@@ -222,12 +224,20 @@ void AWPlayerCharacter::OnSpecialAttackAction()
 {
 	const auto* PC = Cast<AWPlayerController>(GetController());
 	FWAbilityContext Request;
-	if (!PC || !PC->TryGetCursorAimLocation(Request.AimLocation)) return;
+
+	if (!PC || !PC->TryGetCursorAimLocation(Request.AimLocation))
+		return;
+
 	Request.bHasAimLocation = true;
 	Request.AimDirection = (Request.AimLocation - GetActorLocation()).GetSafeNormal2D();
-	if (Request.AimDirection.IsNearlyZero()) Request.AimDirection = GetActorForwardVector();
+
+	if (Request.AimDirection.IsNearlyZero())
+		Request.AimDirection = GetActorForwardVector();
+
 	const auto Result = SkillComponent->TryActivateSlot(EWAbilitySlot::SpecialAttack, Request);
-	if (Result.IsAccepted()) SpecialAttackExecutionId = Result.ExecutionId;
+
+	if (Result.IsAccepted())
+		SpecialAttackExecutionId = Result.ExecutionId;
 	else if (GEngine)
 	{
 		// 테스트용 임시 실패 피드백. 정식 UI는 같은 요청 결과를 상태 안내로 표현한다.

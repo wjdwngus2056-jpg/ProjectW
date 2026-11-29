@@ -12,21 +12,34 @@ UCLASS(ClassGroup=(Combat), meta=(BlueprintSpawnableComponent))
 class PROJECTW_API UWHealthComponent : public UActorComponent
 {
 	GENERATED_BODY()
+
 public:
 	UWHealthComponent();
-	UPROPERTY(EditAnywhere, Category="Health", meta=(ClampMin="1")) float MaxHealth = 100.0f;
-	UFUNCTION(BlueprintPure, Category="Health") float GetHealth() const { return Health; }
-	UFUNCTION(BlueprintPure, Category="Health") bool IsDead() const { return bDead; }
-	/** ミッション終了・未開放の敵は担当オブジェクトが被害受付を閉じる。蘇生はしない。 */
+
+	UPROPERTY(EditAnywhere, Category="Health", meta=(ClampMin="1"))
+	float MaxHealth = 100.0f;
+
+	UFUNCTION(BlueprintPure, Category="Health")
+	float GetHealth() const { return Health; }
+
+	UFUNCTION(BlueprintPure, Category="Health")
+	bool IsDead() const { return bDead; }
+
+	/** 미션 종료 시나 활성화 전에는 피해 접수를 막는다. 이 설정은 사망 상태를 바꾸지 않는다. */
 	void SetDamageEnabled(bool bEnabled) { bDamageEnabled = bEnabled; }
+
 	FWHealthDamaged OnDamaged;
 	FWHealthDied OnDied;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
 private:
-	UFUNCTION() void HandleDamage(AActor* DamagedActor, float Damage, const UDamageType* Type,
+	UFUNCTION()
+	void HandleDamage(AActor* DamagedActor, float Damage, const UDamageType* Type,
 		AController* Instigator, AActor* Causer);
+
 	float Health = 0;
 	bool bDead = false;
 	bool bDamageEnabled = true;
