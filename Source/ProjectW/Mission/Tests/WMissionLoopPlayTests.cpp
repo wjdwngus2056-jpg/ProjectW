@@ -18,9 +18,7 @@
 #include "ProjectW/Actors/WorldObjects/WMissionPanel.h"
 #include "ProjectW/Actors/WorldObjects/WPortal.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
-#include "ProjectW/Actors/WorldObjects/WFireSource.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
-#include "ProjectW/Actors/Components/WFireSuppressionComponent.h"
 #include "ProjectW/Actors/AI/WCombatTarget.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
@@ -115,7 +113,7 @@ namespace
 			}
 			if (Stage == 3)
 			{
-				// 기존 왕복 경로도 구조·전투·진압 후 실제 등록 지점에서만 성공을 요청한다.
+				// 화재는 환경 상태다. 구조·모든 지정 적 처치 후 실제 지점에서만 성공을 요청한다.
 				if (Round < 3 && !State->HasResult())
 				{
 					if (!State->IsObjectiveCompleted(TEXT("RescueCitizen")))
@@ -125,7 +123,6 @@ namespace
 					// 기존 왕복 테스트도 실제 추가 목표를 공통 Bolt 경로로 처리한다. 구조만으로 성공하지 않는다.
 					if (!State->AreRequiredObjectivesComplete())
 					{
-						bool bHasThreat = false;
 						for (TActorIterator<AWCombatTarget> It(World); It; ++It)
 						{
 							if (It->FindComponentByClass<UWHealthComponent>()->IsDead())
@@ -133,20 +130,7 @@ namespace
 
 							Player->SetActorLocation(It->GetActorLocation() + FVector(-350, 0, 0), false, nullptr, ETeleportType::TeleportPhysics);
 							Player->FindComponentByClass<UWSkillComponent>()->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector);
-							bHasThreat = true;
 							break;
-						}
-						if (!bHasThreat)
-						{
-							for (TActorIterator<AWFireSource> It(World); It; ++It)
-							{
-								if (!It->CanSuppress())
-									continue;
-
-								Player->SetActorLocation(It->GetActorLocation() + FVector(-300, 0, 0), false, nullptr, ETeleportType::TeleportPhysics);
-								Player->FindComponentByClass<UWFireSuppressionComponent>()->BeginUse(FVector::ForwardVector);
-								break;
-							}
 						}
 						NextAction = Now + 0.3;
 						return false;

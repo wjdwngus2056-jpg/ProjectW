@@ -2,14 +2,13 @@
 #include "WMissionLoopHUD.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
-#include "DrawDebugHelpers.h"
+#include "EngineUtils.h"
 #include "InputMappingContext.h"
 #include "Components/InputComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
-#include "ProjectW/Actors/Components/WFireSuppressionComponent.h"
-#include "ProjectW/Actors/WorldObjects/WFireSource.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
@@ -55,7 +54,7 @@ void AWMissionLoopHUD::DrawHUD()
 	};
 	// 임시 UI 표시를 별도 첫 줄로 두고, 안내·버튼·클릭 영역을 같은 행 간격만큼 함께 내린다.
 	DrawRect(FLinearColor(0.01f, 0.02f, 0.03f, 0.86f), 16.0f, 16.0f, Canvas->SizeX - 32.0f, State ? 370.0f : 270.0f);
-	Line(TEXT("[테스트용 임시 UI] 구조 → 전투 → 진압 → 지정 탈출 확인"), FLinearColor::Yellow);
+	Line(TEXT("[테스트용 임시 UI] 속성 스킬·화염 확산·연소 / 구조·적 처치 후 탈출"), FLinearColor::Yellow);
 	// 전투 담당 컴포넌트 조회만 사용한다. 임시 표시를 정식 HUD로 교체해도 판정은 유지된다.
 	if (const APawn* Pawn = PlayerOwner->GetPawn())
 	{
@@ -63,7 +62,7 @@ void AWMissionLoopHUD::DrawHUD()
 		const auto* Skills = Pawn->FindComponentByClass<UWSkillComponent>();
 		const UWAbility* Special = Skills ? Skills->GetEquippedAbility(EWAbilitySlot::SpecialAttack) : nullptr;
 		const float Cooldown = Special ? Skills->GetCooldownRemaining(Special->GetAbilityId()) : 0;
-		if (Health) Line(FString::Printf(TEXT("체력 %.0f / %.0f  |  좌클릭 Bolt  |  우클릭 범위 공격: %s"), Health->GetHealth(), Health->MaxHealth,
+		if (Health) Line(FString::Printf(TEXT("체력 %.0f / %.0f  |  좌클릭 물 Bolt  |  우클릭 물 범위: %s"), Health->GetHealth(), Health->MaxHealth,
 			Cooldown > 0 ? *FString::Printf(TEXT("%.1f초"), Cooldown) : TEXT("준비")), Health->IsDead() ? FLinearColor::Red : FLinearColor::White);
 	}
 	if (State && State->HasResult())
@@ -101,18 +100,18 @@ void AWMissionLoopHUD::DrawHUD()
 			return;
 		}
 
-		if (const APawn* Pawn = PlayerOwner->GetPawn())
+		int32 Burning = 0, Ash = 0;
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 		{
-			if (const auto* Tool = Pawn->FindComponentByClass<UWFireSuppressionComponent>())
+			if (const auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
 			{
-				const AWFireSource* Fire = Tool->GetCurrentTarget();
-				Line(Fire ? FString::Printf(TEXT("[테스트 도구] 진압 중: 남은 강도 %.1f"), Fire->GetIntensity()) :
-					TEXT("[테스트 도구] 화재 조준 + E 유지 / 사거리 650cm / 벽 뒤 차단"), FLinearColor(0, 1, 1));
-				// 선은 판정 결과를 표현할 뿐이다. 정식 호스/마법 이펙트는 이 조회 계약을 재사용한다.
-				if (Tool->IsUseRequested())
-					DrawDebugLine(GetWorld(), Tool->GetTraceStart(), Tool->GetTraceEnd(), Fire ? FColor::Cyan : FColor::Silver, false, -1, 0, 5);
+				Burning += !Fire->IsExtinguished();
+				Ash += Fire->IsBurnedOut();
 			}
 		}
+		// 화염은 환경 상태이며 미션 목표 수량과 섞지 않는다. 정식 HUD는 이 임시 집계를 교체한다.
+		Line(FString::Printf(TEXT("[테스트 환경] 연소 중 %d / 완전연소 %d  |  화재 진압은 탈출 조건이 아닙니다."), Burning, Ash), FLinearColor(0, 1, 1));
+		Line(TEXT("물 Bolt는 실제 오브젝트 명중 / 물 범위는 바닥도 진압. RESIST 0은 재발화 불가."));
 
 		if (State->IsExtractionAvailable())
 		{
@@ -120,15 +119,10 @@ void AWMissionLoopHUD::DrawHUD()
 			Line(TEXT("[테스트 탈출 표시] 지점에서 탈출해야 성공합니다. T 결과 확정은 비활성화했습니다."));
 		}
 		else if (!State->IsObjectiveCompleted(TEXT("RescueCitizen"))) Line(TEXT("앞쪽 SOS 시민을 구조하면 지정 적 전투가 열립니다."));
-		else if (State->IsObjectiveCompleted(TEXT("DefeatThreat01")) && State->IsObjectiveCompleted(TEXT("DefeatThreat02")) && State->IsObjectiveCompleted(TEXT("DefeatThreat03")))
-		{
-			Line(TEXT("지정 적 처치 완료. 안쪽 [TEST] FIRE 3개를 E 유지로 진압하세요."), FLinearColor::Yellow);
-			Line(TEXT("중단해도 진압량은 유지됩니다. 공격하면 도구를 중단하며 E를 다시 눌러 재개합니다."));
-		}
 		else
 		{
-			Line(TEXT("지정 적을 처치하세요. 주황 예고를 피해 이동하세요."), FLinearColor::Yellow);
-			Line(TEXT("우클릭: 커서 주변 작은 범위 / 최대 거리 850cm. [TEST] FOLLOW는 따라가기 검증용 NPC."));
+			Line(TEXT("모든 적을 처치하세요. 화염 몬스터와 불붙은 표면이 주변에 불을 퍼뜨립니다."), FLinearColor::Yellow);
+			Line(TEXT("[TEST] FOLLOW는 따라가기 검증용 NPC. 화염·재 도형은 임시 표현입니다."));
 		}
 	}
 	else if (Station)

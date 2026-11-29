@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
 #include "WBoltProjectile.generated.h"
 
 class UProjectileMovementComponent;
@@ -20,6 +21,9 @@ public:
 	AWBoltProjectile();
 
 	void SetDamage(float InDamage);
+
+	/** Ability가 발사 전에 넘긴 속성과 환경 효과의 실행 스냅샷이다. 명중 방식은 투사체가 결정한다. */
+	void SetEnvironmentalImpact(const FGameplayTagContainer& InSkillTags, float InSuppressionPower);
 
 protected:
 	virtual void BeginPlay() override;
@@ -38,5 +42,7 @@ private:
 	TObjectPtr<UProjectileMovementComponent> Movement;
 
 	float Damage = 0.0f;
+	float SuppressionPower = 0;
+	FGameplayTagContainer SkillTags;
 	bool bHasImpacted = false;
 };

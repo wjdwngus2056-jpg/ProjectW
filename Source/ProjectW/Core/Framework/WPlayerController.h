@@ -23,6 +23,9 @@ public:
 
 	// 커서 위치 조회만 제공한다. 위치의 스킬 사거리·대상 규칙은 Ability가 결정한다.
 	bool TryGetCursorAimLocation(FVector& OutAimLocation) const;
+
+	/** 실제 표면 명중 위치만 제공한다. 바닥/오브젝트를 다루는 스킬의 범위·효과는 호출자가 판정한다. */
+	bool TryGetCursorSurfaceHit(FHitResult& OutHit) const;
 	
 protected:
 	virtual void BeginPlay() override;
@@ -47,7 +50,4 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> SpecialAttackAction;
 
-	/** 고정 도구 입력 에셋 참조만 제공한다. 실행 규칙은 캐릭터의 담당 컴포넌트에 둔다. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
-	TObjectPtr<UInputAction> SuppressionAction;
 };

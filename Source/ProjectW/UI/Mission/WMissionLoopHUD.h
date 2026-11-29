@@ -5,8 +5,8 @@
 #include "WMissionLoopHUD.generated.h"
 
 /**
- * 구조·전투·진압·탈출·실패 복귀를 확인하는 테스트용 임시 UI.
- * 도구의 선과 상태 표시도 정식 호스/마법 표현으로 교체한다. 도메인 판정을 소유하지 않는다.
+ * 속성 스킬 진압·확산·연소와 구조/처치 후 탈출을 확인하는 테스트용 임시 UI.
+ * 화염·재·수치 표시는 정식 표현으로 교체한다. 도메인 판정을 소유하지 않는다.
  */
 UCLASS()
 class PROJECTW_API AWMissionLoopHUD : public AHUD

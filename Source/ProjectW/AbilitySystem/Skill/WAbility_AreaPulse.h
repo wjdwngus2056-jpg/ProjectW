@@ -16,8 +16,12 @@ protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const override;
 	virtual void OnActivate(const FWAbilityContext& Context) override;
 
-	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
+	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="0"))
 	float Damage = 35;
+
+	/** 범위에 실제로 포함된 오브젝트·바닥 타일에 전달하는 환경 진압량이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Area", meta = (ClampMin = "0.0"))
+	float SuppressionPower = 60;
 
 	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
 	float Radius = 200;

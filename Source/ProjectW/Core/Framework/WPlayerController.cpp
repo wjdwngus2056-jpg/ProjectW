@@ -4,6 +4,7 @@
 #include "WPlayerController.h"
 
 #include "EnhancedInputSubsystems.h"
+#include "Engine/World.h"
 
 AWPlayerController::AWPlayerController()
 	: MainMappingContext(nullptr),
@@ -98,4 +99,15 @@ bool AWPlayerController::TryGetCursorAimLocation(FVector& OutAimLocation) const
 	}
 
 	return true;
+}
+
+bool AWPlayerController::TryGetCursorSurfaceHit(FHitResult& OutHit) const
+{
+	FVector Origin, Direction;
+	if (!IsLocalPlayerController() || !GetPawn() || !DeprojectMousePositionToWorld(Origin, Direction))
+		return false;
+
+	// 수평 조준은 기존 함수로 유지하고, 범위 스킬의 요청 위치만 실제 가시 표면에서 만든다.
+	return GetWorld()->LineTraceSingleByChannel(OutHit, Origin, Origin + Direction * 10000, ECC_Visibility,
+		FCollisionQueryParams(SCENE_QUERY_STAT(CursorSurfaceAim), false, GetPawn()));
 }

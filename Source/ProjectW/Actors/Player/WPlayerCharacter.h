@@ -12,7 +12,6 @@ class USpringArmComponent;
 class UWSkillComponent;
 class UWHealthComponent;
 class UWCombatTeamComponent;
-class UWFireSuppressionComponent;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -44,11 +43,6 @@ private:
 	void OnSpecialAttackAction();
 	void OnSpecialAttackReleased();
 
-	/** 고정 진압 도구 입력만 전달한다. 판정·누적량은 도구와 화재가 소유한다. */
-	void OnSuppressionStarted();
-	void OnSuppressionAim();
-	void OnSuppressionReleased();
-
 	uint64 BasicAttackExecutionId = 0;
 	uint64 SpecialAttackExecutionId = 0;
 
@@ -62,9 +56,6 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	TObjectPtr<UWCombatTeamComponent> CombatTeam;
 
-	UPROPERTY(VisibleAnywhere, Category = "Fire")
-	TObjectPtr<UWFireSuppressionComponent> SuppressionTool;
-	
 public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> SpringArmComp;

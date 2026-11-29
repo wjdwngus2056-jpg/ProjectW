@@ -22,7 +22,7 @@ UWAbility_Bolt::UWAbility_Bolt()
 bool UWAbility_Bolt::CanActivateCustom(const FWAbilityContext& Context) const
 {
 	return ProjectileClass && !ProjectileClass->HasAnyClassFlags(CLASS_Abstract) &&
-		FMath::IsFinite(Damage) && Damage >= 0.0f;
+		FMath::IsFinite(Damage) && Damage >= 0.0f && FMath::IsFinite(SuppressionPower) && SuppressionPower >= 0;
 }
 
 void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
@@ -56,6 +56,8 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	}
 
 	Projectile->SetDamage(Damage);
+	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
+	Projectile->SetEnvironmentalImpact(AbilityTags, SuppressionPower);
 	Projectile->FinishSpawning(SpawnTransform);
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt fired execution=%llu projectile=%s direction=%s"),
 		Context.ExecutionId, *GetNameSafe(Projectile), *Direction.ToString());

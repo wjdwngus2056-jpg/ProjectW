@@ -15,7 +15,8 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
-#include "ProjectW/Actors/Components/WFireSuppressionComponent.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
 #include "ProjectW/Mission/Cinematics/WMissionSequenceComponent.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
@@ -222,6 +223,9 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 	State->Phase = EWMissionPhase::InProgress;
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
+		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+			Fire->SetSimulationEnabled(true);
+
 		if (auto* Agent = Cast<AWAICharacter>(*It))
 		{
 			Agent->SetAgentEnabled(!Agent->bStartsDormant);
@@ -353,8 +357,12 @@ void AWMissionGameMode::StopMissionGameplay()
 		if (auto* Skills = It->FindComponentByClass<UWSkillComponent>())
 			Skills->SetSkillsEnabled(false);
 
-		if (auto* Tool = It->FindComponentByClass<UWFireSuppressionComponent>())
-			Tool->StopUse();
+		// 결과/연출 동안 확산·연소·환경 진압도 함께 정지한다. 다음 출동은 새 월드에서 초기화한다.
+		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+			Fire->SetSimulationEnabled(false);
+
+		if (auto* Emitter = It->FindComponentByClass<UWFireEmitterComponent>())
+			Emitter->SetEmissionEnabled(false);
 
 		if (auto* Agent = Cast<AWAICharacter>(*It))
 			Agent->SetAgentEnabled(false);

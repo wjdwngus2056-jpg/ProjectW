@@ -27,4 +27,8 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt", meta = (ClampMin = "0.0"))
 	float Damage = 10.0f;
+
+	/** 명중 시 별도로 전달할 환경 진압량. 물속성 여부는 대상의 가연성 컴포넌트가 검사한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt", meta = (ClampMin = "0.0"))
+	float SuppressionPower = 25;
 };

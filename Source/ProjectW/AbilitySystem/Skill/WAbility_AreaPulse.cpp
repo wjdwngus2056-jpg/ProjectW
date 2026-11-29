@@ -7,6 +7,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "NativeGameplayTags.h"
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Fire/WFirePropagation.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Area, "Skill.Type.Area");
 
@@ -22,7 +24,9 @@ bool UWAbility_AreaPulse::CanActivateCustom(const FWAbilityContext& Context) con
 {
 	const AActor* Owner = GetAbilityOwner();
 	return IsValid(Owner) && Context.bHasAimLocation && !Context.AimLocation.ContainsNaN() &&
-		FMath::IsFinite(Damage) && Damage > 0 && FMath::IsFinite(Radius) && Radius > 0 &&
+		// 적 피해가 없는 환경 전용 변형도 같은 명중 경로를 사용할 수 있다.
+		FMath::IsFinite(Damage) && Damage >= 0 && FMath::IsFinite(Radius) && Radius > 0 &&
+		FMath::IsFinite(SuppressionPower) && SuppressionPower >= 0 &&
 		FMath::IsFinite(MaxRange) && MaxRange > 0 &&
 		FMath::Abs(Context.AimLocation.Z - Owner->GetActorLocation().Z) <= 100 &&
 		FVector::DistSquared(Owner->GetActorLocation(), Context.AimLocation) <= FMath::Square(MaxRange) &&
@@ -37,7 +41,8 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 	AActor* Owner = GetAbilityOwner();
 	const auto* Pawn = Cast<APawn>(Owner);
 	TArray<FOverlapResult> Hits;
-	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllDynamicObjects);
+	// 바닥 타일의 WorldStatic도 포함한다. 대상의 종류보다 실제 범위와 명중 시야를 기준으로 적용한다.
+	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllObjects);
 	GetWorld()->OverlapMultiByObjectType(Hits, Context.AimLocation, FQuat::Identity, Objects,
 		FCollisionShape::MakeSphere(Radius), FCollisionQueryParams(SCENE_QUERY_STAT(WAreaPulse), false, Owner));
 	TSet<AActor*> Applied;
@@ -45,17 +50,24 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 	{
 		AActor* Target = Hit.GetActor();
 		// 복수 컴포넌트 중복과 중심에서 벽 너머로 퍼지는 피해를 각각 차단한다.
-		if (Applied.Contains(Target) || !WCombatQueries::IsLivingHostile(Owner, Target))
+		auto* Fire = IsValid(Target) ? Target->FindComponentByClass<UWFireStateComponent>() : nullptr;
+		const bool bHostile = WCombatQueries::IsLivingHostile(Owner, Target);
+		if (!IsValid(Target) || Applied.Contains(Target) || (!bHostile && !Fire))
 			continue;
 
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WAreaImpact), false, Owner);
 		FHitResult Block;
 
-		if (GetWorld()->LineTraceSingleByChannel(Block, Context.AimLocation, Target->GetActorLocation(), ECC_Visibility, Params) && Block.GetActor() != Target)
+		const FVector End = Fire ? WFirePropagation::GetSurfacePoint(Target) : Target->GetActorLocation();
+		if (GetWorld()->LineTraceSingleByChannel(Block, Context.AimLocation, End, ECC_Visibility, Params) && Block.GetActor() != Target)
 			continue;
 
 		Applied.Add(Target);
-		UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
+		if (Fire)
+			Fire->TryApplySkillSuppression(AbilityTags, SuppressionPower);
+
+		if (bHostile)
+			UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
 	}
 	// 테스트용 범위 표시이며 정식 효과는 동일 판정 중심·반경을 사용한다.
 	DrawDebugSphere(GetWorld(), Context.AimLocation, Radius, 24, FColor::Cyan, false, 0.4f, 0, 2);
