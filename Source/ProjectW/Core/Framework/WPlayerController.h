@@ -46,4 +46,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> SpecialAttackAction;
+
+	/** 고정 도구 입력 에셋 참조만 제공한다. 실행 규칙은 캐릭터의 담당 컴포넌트에 둔다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> SuppressionAction;
 };

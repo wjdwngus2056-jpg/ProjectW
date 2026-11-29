@@ -16,6 +16,7 @@
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "ProjectW/Actors/Components/WFireSuppressionComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 
 AWPlayerCharacter::AWPlayerCharacter()
@@ -24,6 +25,7 @@ AWPlayerCharacter::AWPlayerCharacter()
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
 	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
 	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
+	SuppressionTool = CreateDefaultSubobject<UWFireSuppressionComponent>(TEXT("SuppressionTool"));
 
 	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);
@@ -54,6 +56,7 @@ void AWPlayerCharacter::BeginPlay()
 	// 사망은 캐릭터 조작만 닫는다. 실패 결과와 복귀는 미션 소유자가 별도로 처리한다.
 	HealthComponent->OnDied.AddWeakLambda(this, [this]()
 	{
+		SuppressionTool->StopUse();
 		GetCharacterMovement()->DisableMovement();
 		if (auto* PC = Cast<APlayerController>(GetController())) DisableInput(PC);
 	});
@@ -96,12 +99,21 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Completed, this, &ThisClass::OnSpecialAttackReleased);
 				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Canceled, this, &ThisClass::OnSpecialAttackReleased);
 			}
+
+			if (PC->SuppressionAction)
+			{
+				IC->BindAction(PC->SuppressionAction, ETriggerEvent::Started, this, &ThisClass::OnSuppressionStarted);
+				IC->BindAction(PC->SuppressionAction, ETriggerEvent::Triggered, this, &ThisClass::OnSuppressionAim);
+				IC->BindAction(PC->SuppressionAction, ETriggerEvent::Completed, this, &ThisClass::OnSuppressionReleased);
+				IC->BindAction(PC->SuppressionAction, ETriggerEvent::Canceled, this, &ThisClass::OnSuppressionReleased);
+			}
 		}
 	}
 }
 
 void AWPlayerCharacter::UnPossessed()
 {
+	SuppressionTool->StopUse();
 	BasicAttackExecutionId = 0;
 	SpecialAttackExecutionId = 0;
 	SkillComponent->CancelAllAbilities();
@@ -202,6 +214,9 @@ void AWPlayerCharacter::OnInteractionAction(const FInputActionValue& value)
 
 void AWPlayerCharacter::OnBasicAttackAction()
 {
+	// 공격 요청이 도구를 먼저 중단한다. E를 다시 눌러야 진압을 재개한다.
+	SuppressionTool->StopUse();
+
 	const AWPlayerController* PlayerController = Cast<AWPlayerController>(GetController());
 	FVector AimDirection;
 	if (PlayerController && PlayerController->TryGetCursorAimDirection(AimDirection))
@@ -222,6 +237,8 @@ void AWPlayerCharacter::OnBasicAttackReleased()
 
 void AWPlayerCharacter::OnSpecialAttackAction()
 {
+	SuppressionTool->StopUse();
+
 	const auto* PC = Cast<AWPlayerController>(GetController());
 	FWAbilityContext Request;
 
@@ -250,4 +267,30 @@ void AWPlayerCharacter::OnSpecialAttackReleased()
 {
 	SkillComponent->ReleaseSlot(EWAbilitySlot::SpecialAttack, SpecialAttackExecutionId);
 	SpecialAttackExecutionId = 0;
+}
+
+void AWPlayerCharacter::OnSuppressionStarted()
+{
+	const auto* PC = Cast<AWPlayerController>(GetController());
+	FVector Direction;
+	if (PC && PC->TryGetCursorAimDirection(Direction))
+		SuppressionTool->BeginUse(Direction);
+}
+
+void AWPlayerCharacter::OnSuppressionAim()
+{
+	const auto* PC = Cast<AWPlayerController>(GetController());
+	FVector Direction;
+	if (!PC || !PC->TryGetCursorAimDirection(Direction))
+	{
+		SuppressionTool->StopUse();
+		return;
+	}
+
+	SuppressionTool->UpdateAim(Direction);
+}
+
+void AWPlayerCharacter::OnSuppressionReleased()
+{
+	SuppressionTool->StopUse();
 }
