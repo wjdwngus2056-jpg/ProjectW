@@ -54,6 +54,22 @@ void AWPlayerController::LookCursor()
 
 bool AWPlayerController::TryGetCursorAimDirection(FVector& OutAimDirection) const
 {
+	FVector Point;
+
+	if (!TryGetCursorAimLocation(Point))
+		return false;
+
+	const FVector Offset = Point - GetPawn()->GetActorLocation();
+
+	if (Offset.SizeSquared2D() <= FMath::Square(30.0f))
+		return false;
+
+	OutAimDirection = Offset.GetSafeNormal2D();
+	return true;
+}
+
+bool AWPlayerController::TryGetCursorAimLocation(FVector& OutAimLocation) const
+{
 	const APawn* PlayerPawn = GetPawn();
 	if (!IsLocalPlayerController() || !PlayerPawn)
 	{
@@ -75,13 +91,11 @@ bool AWPlayerController::TryGetCursorAimDirection(FVector& OutAimDirection) cons
 		return false;
 	}
 
-	const FVector AimOffset = Origin + Direction * AimDistance - PawnLocation;
-	constexpr float AimDeadZone = 30.0f;
-	if (AimOffset.ContainsNaN() || AimOffset.SizeSquared2D() <= FMath::Square(AimDeadZone))
+	OutAimLocation = Origin + Direction * AimDistance;
+	if (OutAimLocation.ContainsNaN())
 	{
 		return false;
 	}
 
-	OutAimDirection = AimOffset.GetSafeNormal2D();
 	return true;
 }

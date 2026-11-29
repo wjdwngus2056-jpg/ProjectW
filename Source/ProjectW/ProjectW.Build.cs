@@ -9,6 +9,12 @@ public class ProjectW : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PrivateDependencyModuleNames.AddRange(new string[] { "AnimGraphRuntime" });
+		// 공용 AI의 인지·행동 트리와 엔진 NavMesh 경로 추종을 사용한다.
+		PublicDependencyModuleNames.AddRange(new string[] { "AIModule", "NavigationSystem", "GameplayTasks" });
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "BehaviorTreeEditor", "AIGraph", "UnrealEd" });
+		}
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayTags" });
 
 		// Uncomment if you are using Slate UI

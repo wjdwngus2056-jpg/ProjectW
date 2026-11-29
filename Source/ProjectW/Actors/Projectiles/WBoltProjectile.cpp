@@ -6,8 +6,11 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
+#include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWBoltProjectile::AWBoltProjectile()
@@ -57,6 +60,15 @@ void AWBoltProjectile::BeginPlay()
 	if (AActor* Caster = GetOwner())
 	{
 		Collision->IgnoreActorWhenMoving(Caster, true);
+		// 동행 NPC가 아군 Bolt를 막지 않도록 같은 팀 실체만 이동 질의에서 제외한다.
+		const auto* Team = Caster->FindComponentByClass<UWCombatTeamComponent>();
+		for (TActorIterator<APawn> It(GetWorld()); Team && It; ++It)
+		{
+			const auto* OtherTeam = It->FindComponentByClass<UWCombatTeamComponent>();
+
+			if (OtherTeam && OtherTeam->TeamId == Team->TeamId)
+				Collision->IgnoreActorWhenMoving(*It, true);
+		}
 	}
 
 	Super::BeginPlay();

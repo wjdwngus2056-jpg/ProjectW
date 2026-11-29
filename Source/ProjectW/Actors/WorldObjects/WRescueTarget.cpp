@@ -5,6 +5,7 @@
 #include "Components/TextRenderComponent.h"
 #include "GameFramework/Pawn.h"
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWRescueTarget::AWRescueTarget()
@@ -57,8 +58,10 @@ bool AWRescueTarget::IsRescued() const
 bool AWRescueTarget::CanInteract(AActor* Interactor) const
 {
 	const APawn* Pawn = Cast<APawn>(Interactor);
+	const auto* Health = IsValid(Pawn) ? Pawn->FindComponentByClass<UWHealthComponent>() : nullptr;
 	// 상호작용 후보·HUD의 안내 여부와 관계없이 실제 요청자의 현재 거리와 구조 상태를 검사한다.
 	return IsValid(Pawn) && Pawn->GetWorld() == GetWorld() && Pawn->IsPlayerControlled() &&
+		(!Health || !Health->IsDead()) &&
 		FVector::DistSquared(GetActorLocation(), Pawn->GetActorLocation()) <= FMath::Square(InteractionDistance) &&
 		Objective->CanReportCompletion();
 }

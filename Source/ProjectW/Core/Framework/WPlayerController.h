@@ -20,6 +20,9 @@ public:
 	AWPlayerController();
 
 	bool TryGetCursorAimDirection(FVector& OutAimDirection) const;
+
+	// 커서 위치 조회만 제공한다. 위치의 스킬 사거리·대상 규칙은 Ability가 결정한다.
+	bool TryGetCursorAimLocation(FVector& OutAimLocation) const;
 	
 protected:
 	virtual void BeginPlay() override;
@@ -40,4 +43,7 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> BasicAttackAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> SpecialAttackAction;
 };

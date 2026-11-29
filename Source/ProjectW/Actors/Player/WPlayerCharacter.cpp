@@ -4,6 +4,7 @@
 #include "WPlayerCharacter.h"
 
 #include "EnhancedInputComponent.h"
+#include "Engine/Engine.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -13,12 +14,16 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 
 AWPlayerCharacter::AWPlayerCharacter()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
+	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
+	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
 
 	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);
@@ -46,6 +51,12 @@ AWPlayerCharacter::AWPlayerCharacter()
 void AWPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	// 사망은 캐릭터 조작만 닫는다. 실패 결과와 복귀는 미션 소유자가 별도로 처리한다.
+	HealthComponent->OnDied.AddWeakLambda(this, [this]()
+	{
+		GetCharacterMovement()->DisableMovement();
+		if (auto* PC = Cast<APlayerController>(GetController())) DisableInput(PC);
+	});
 }
 
 void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -79,6 +90,12 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 				IC->BindAction(PC->BasicAttackAction, ETriggerEvent::Completed, this, &AWPlayerCharacter::OnBasicAttackReleased);
 				IC->BindAction(PC->BasicAttackAction, ETriggerEvent::Canceled, this, &AWPlayerCharacter::OnBasicAttackReleased);
 			}
+			if (PC->SpecialAttackAction)
+			{
+				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Started, this, &ThisClass::OnSpecialAttackAction);
+				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Completed, this, &ThisClass::OnSpecialAttackReleased);
+				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Canceled, this, &ThisClass::OnSpecialAttackReleased);
+			}
 		}
 	}
 }
@@ -86,12 +103,16 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 void AWPlayerCharacter::UnPossessed()
 {
 	BasicAttackExecutionId = 0;
+	SpecialAttackExecutionId = 0;
 	SkillComponent->CancelAllAbilities();
 	Super::UnPossessed();
 }
 
 AActor* AWPlayerCharacter::FindInteractionTarget() const
 {
+	if (HealthComponent->IsDead())
+		return nullptr;
+
 	const TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes =
 	{
 		UEngineTypes::ConvertToObjectType(ECC_WorldStatic),
@@ -151,7 +172,7 @@ void AWPlayerCharacter::SetMovementReferenceYaw(float NewYaw)
 
 void AWPlayerCharacter::OnMoveAction(const FInputActionValue& value)
 {
-	if (!Controller)
+	if (!Controller || HealthComponent->IsDead())
 	{
 		return;
 	}
@@ -197,4 +218,36 @@ void AWPlayerCharacter::OnBasicAttackReleased()
 {
 	SkillComponent->ReleaseSlot(EWAbilitySlot::BasicAttack, BasicAttackExecutionId);
 	BasicAttackExecutionId = 0;
+}
+
+void AWPlayerCharacter::OnSpecialAttackAction()
+{
+	const auto* PC = Cast<AWPlayerController>(GetController());
+	FWAbilityContext Request;
+
+	if (!PC || !PC->TryGetCursorAimLocation(Request.AimLocation))
+		return;
+
+	Request.bHasAimLocation = true;
+	Request.AimDirection = (Request.AimLocation - GetActorLocation()).GetSafeNormal2D();
+
+	if (Request.AimDirection.IsNearlyZero())
+		Request.AimDirection = GetActorForwardVector();
+
+	const auto Result = SkillComponent->TryActivateSlot(EWAbilitySlot::SpecialAttack, Request);
+
+	if (Result.IsAccepted())
+		SpecialAttackExecutionId = Result.ExecutionId;
+	else if (GEngine)
+	{
+		// 테스트용 임시 실패 피드백. 정식 UI는 같은 요청 결과를 상태 안내로 표현한다.
+		GEngine->AddOnScreenDebugMessage(714, 1.2f, FColor::Yellow,
+			Result.Status == EWAbilityRequestStatus::Cooldown ? TEXT("[TEST] 특수공격 재사용 대기 중") : TEXT("[TEST] 특수공격 불가: 거리 또는 벽을 확인하세요."));
+	}
+}
+
+void AWPlayerCharacter::OnSpecialAttackReleased()
+{
+	SkillComponent->ReleaseSlot(EWAbilitySlot::SpecialAttack, SpecialAttackExecutionId);
+	SpecialAttackExecutionId = 0;
 }

@@ -6,6 +6,9 @@
 #include "Components/InputComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 #include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 #include "ProjectW/Mission/Framework/WMissionGameMode.h"
@@ -56,12 +59,22 @@ void AWMissionLoopHUD::DrawHUD()
 		Y += 30.0f;
 	};
 	// 임시 UI 표시를 별도 첫 줄로 두고, 안내·버튼·클릭 영역을 같은 행 간격만큼 함께 내린다.
-	DrawRect(FLinearColor(0.01f, 0.02f, 0.03f, 0.86f), 16.0f, 16.0f, Canvas->SizeX - 32.0f, State ? 340.0f : 240.0f);
-	Line(TEXT("[테스트용 임시 UI] 시민 구조·목표 보고·왕복 확인"), FLinearColor::Yellow);
+	DrawRect(FLinearColor(0.01f, 0.02f, 0.03f, 0.86f), 16.0f, 16.0f, Canvas->SizeX - 32.0f, State ? 370.0f : 270.0f);
+	Line(TEXT("[테스트용 임시 UI] 구조 → 공용 AI 전투·목표·복귀 확인"), FLinearColor::Yellow);
+	// 전투 담당 컴포넌트 조회만 사용한다. 임시 표시를 정식 HUD로 교체해도 판정은 유지된다.
+	if (const APawn* Pawn = PlayerOwner->GetPawn())
+	{
+		const auto* Health = Pawn->FindComponentByClass<UWHealthComponent>();
+		const auto* Skills = Pawn->FindComponentByClass<UWSkillComponent>();
+		const UWAbility* Special = Skills ? Skills->GetEquippedAbility(EWAbilitySlot::SpecialAttack) : nullptr;
+		const float Cooldown = Special ? Skills->GetCooldownRemaining(Special->GetAbilityId()) : 0;
+		if (Health) Line(FString::Printf(TEXT("체력 %.0f / %.0f  |  좌클릭 Bolt  |  우클릭 범위 공격: %s"), Health->GetHealth(), Health->MaxHealth,
+			Cooldown > 0 ? *FString::Printf(TEXT("%.1f초"), Cooldown) : TEXT("준비")), Health->IsDead() ? FLinearColor::Red : FLinearColor::White);
+	}
 	if (State && State->HasResult())
 	{
 		const FWMissionResult Result = State->GetResult();
-		Line(Result.bSucceeded ? TEXT("미션 완료") : TEXT("미션 시작 실패"), Result.bSucceeded ? FLinearColor::Green : FLinearColor::Yellow);
+		Line(Result.bSucceeded ? TEXT("미션 완료") : TEXT("미션 실패"), Result.bSucceeded ? FLinearColor::Green : FLinearColor::Yellow);
 		Line(FString::Printf(TEXT("%s  |  목표 %d / %d"), *Result.MissionId.ToString(), Result.CompletedObjectives, Result.RequiredObjectives));
 		Line(Result.Message.ToString());
 		Line(State->GetTravelError().ToString(), FLinearColor::Yellow);
@@ -81,11 +94,11 @@ void AWMissionLoopHUD::DrawHUD()
 	}
 	if (State)
 	{
-		Line(FString::Printf(TEXT("시민 구조: %d / %d  |  %s"), State->GetCompletedObjectives(), State->GetRequiredObjectives(), *State->GetMissionId().ToString()));
+		Line(FString::Printf(TEXT("필수 목표: %d / %d  |  %s"), State->GetCompletedObjectives(), State->GetRequiredObjectives(), *State->GetMissionId().ToString()));
 		Line(FString::Printf(TEXT("현재 시도: %s"), *State->GetAttemptId().ToString(EGuidFormats::Short)));
 		if (State->AreRequiredObjectivesComplete())
 		{
-			Line(TEXT("시민 구조 완료. 같은 대상을 다시 사용해도 집계되지 않습니다."), FLinearColor::Green);
+			Line(TEXT("구조·지정 적 처치 완료. 같은 대상은 중복 집계되지 않습니다."), FLinearColor::Green);
 			Line(TEXT("[테스트] 실제 탈출은 후속 작업입니다. 별도 요청으로 결과를 확인하세요."));
 			const AWMissionGameMode* Mode = GetWorld()->GetAuthGameMode<AWMissionGameMode>();
 			if (Mode && Mode->CanFinishDevelopmentMission())
@@ -96,7 +109,12 @@ void AWMissionLoopHUD::DrawHUD()
 				AddHitBox(Position, FVector2D(380, 48), TEXT("DevelopmentFinish"), true);
 			}
 		}
-		else Line(TEXT("앞쪽 SOS 시민에게 접근해 상호작용으로 구조하세요."));
+		else if (!State->IsObjectiveCompleted(TEXT("RescueCitizen"))) Line(TEXT("앞쪽 SOS 시민을 구조하면 지정 적 전투가 열립니다."));
+		else
+		{
+			Line(TEXT("지정 적을 처치하세요. 주황 예고를 피해 이동하세요."), FLinearColor::Yellow);
+			Line(TEXT("우클릭: 커서 주변 작은 범위 / 최대 거리 850cm. [TEST] FOLLOW는 따라가기 검증용 NPC."));
+		}
 	}
 	else if (Station)
 	{
@@ -105,7 +123,7 @@ void AWMissionLoopHUD::DrawHUD()
 		if (Station->HasLastResult())
 		{
 			const FWMissionResult Result = Station->GetLastResult();
-			Line(FString::Printf(TEXT("이전 출동: %s  |  %s  |  목표 %d / %d"), *Result.MissionId.ToString(), Result.bSucceeded ? TEXT("완료") : TEXT("시작 실패"), Result.CompletedObjectives, Result.RequiredObjectives));
+			Line(FString::Printf(TEXT("이전 출동: %s  |  %s  |  목표 %d / %d"), *Result.MissionId.ToString(), Result.bSucceeded ? TEXT("완료") : TEXT("실패"), Result.CompletedObjectives, Result.RequiredObjectives));
 		}
 		if (!Station->GetTravelError().IsEmpty()) Line(Station->GetTravelError().ToString(), FLinearColor::Yellow);
 	}

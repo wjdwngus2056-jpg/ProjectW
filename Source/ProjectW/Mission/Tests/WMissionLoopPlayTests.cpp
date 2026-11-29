@@ -18,6 +18,8 @@
 #include "ProjectW/Actors/WorldObjects/WMissionPanel.h"
 #include "ProjectW/Actors/WorldObjects/WPortal.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
+#include "ProjectW/Actors/AI/WCombatTarget.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 #include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
@@ -113,15 +115,32 @@ namespace
 				// 상호작용 주입 다음 프레임에 구조만 완료됐는지 확인한 뒤 별도로 결과를 요청한다.
 				if (Round < 3 && !State->HasResult())
 				{
-					if (State->GetCompletedObjectives() != 1) return false;
+					if (!State->IsObjectiveCompleted(TEXT("RescueCitizen")))
+						return false;
+
 					Test->TestTrue(TEXT("Rescue remains in progress"), State->GetPhase() == EWMissionPhase::InProgress);
+					// 기존 왕복 테스트도 실제 추가 목표를 공통 Bolt 경로로 처리한다. 구조만으로 성공하지 않는다.
+					if (!State->AreRequiredObjectivesComplete())
+					{
+						for (TActorIterator<AWCombatTarget> It(World); It; ++It)
+						{
+							if (It->FindComponentByClass<UWHealthComponent>()->IsDead())
+								continue;
+
+							Player->SetActorLocation(It->GetActorLocation() + FVector(-350, 0, 0), false, nullptr, ETeleportType::TeleportPhysics);
+							Player->FindComponentByClass<UWSkillComponent>()->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector);
+							break;
+						}
+						NextAction = Now + 0.3;
+						return false;
+					}
 					AWMissionLoopHUD* HUD = Cast<AWMissionLoopHUD>(Controller->GetHUD());
 					if (!Test->TestNotNull(TEXT("Development request HUD"), HUD)) return true;
 					HUD->NotifyHitBoxClick(TEXT("DevelopmentFinish"));
 				}
 				if (!State->HasResult()) return false;
 				Test->TestEqual(TEXT("Confirmed expected result"), State->GetResult().bSucceeded, Round < 3);
-				Test->TestEqual(TEXT("Confirmed objective count"), State->GetCompletedObjectives(), Round < 3 ? 1 : 0);
+				Test->TestEqual(TEXT("Confirmed objective count"), State->GetCompletedObjectives(), Round < 3 ? State->GetRequiredObjectives() : 0);
 				Test->TestFalse(TEXT("Result contains explanation"), State->GetResult().Message.IsEmpty());
 				PreviousAttempt = State->GetAttemptId();
 				TActorIterator<AWRescueTarget> Objective(World);
