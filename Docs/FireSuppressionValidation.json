@@ -14,5 +14,6 @@
   "cooking_packaging": "not run; requires actual editor round completion first",
   "simultaneous_objectives_and_field_layout": "deferred until sequential round is verified",
   "temporary_ui_and_visuals": true,
+  "user_play_window": "opened once: New Editor Window PIE, Standalone, one player; station HP 100 and no mission selected; no agent gameplay input",
   "merge": "requires user confirmation"
 }
