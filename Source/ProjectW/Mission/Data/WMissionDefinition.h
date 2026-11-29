@@ -4,6 +4,8 @@
 #include "Engine/DataTable.h"
 #include "WMissionDefinition.generated.h"
 
+class ULevelSequence;
+
 USTRUCT(BlueprintType)
 struct PROJECTW_API FWMissionDefinition : public FTableRowBase
 {
@@ -18,4 +20,15 @@ struct PROJECTW_API FWMissionDefinition : public FTableRowBase
 	/** 각 ID에 해당하는 월드 대상이 정확히 하나 필요하다. 실행 중 완료 상태와 분리한 정의다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Objectives")
 	TArray<FName> RequiredObjectiveIds = { TEXT("RescueCitizen") };
+
+	/** 이 ID의 탈출 지점이 월드에 정확히 하나 있어야 한다. 목표 완료와 성공 수락을 분리한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Extraction")
+	FName ExtractionPointId = TEXT("StationExit");
+
+	/** 미지정·재생 불가일 때도 정상 진행한다. 실제 연출 에셋은 후속 콘텐츠다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Sequence")
+	TSoftObjectPtr<ULevelSequence> EntrySequence;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Sequence")
+	TSoftObjectPtr<ULevelSequence> ReturnSequence;
 };
