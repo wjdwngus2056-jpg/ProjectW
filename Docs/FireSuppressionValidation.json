@@ -1,4 +1,5 @@
 {
+  "status": "historical; superseded by SkillFireValidation.json after user correction on 2026-11-29",
   "date": "2026-11-29",
   "base": "2af058a5956d3c637ca23f5e710b3f4fbc83301c",
   "editor_build": "passed: ProjectWEditor Win64 Development",

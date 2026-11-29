@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-29",
+  "supersedes": "E-hold tool and required fire count prototype",
+  "editor_build": "passed: ProjectWEditor Win64 Development",
+  "content_configuration": "passed: exit code 0; summary 0 errors and 0 warnings",
+  "content_reload": "passed: exit code 0; summary 0 errors and 0 warnings; saved Water tags/power, input, collision profiles, four objectives, thirteen surfaces, tile defaults, flame AI profile and extraction",
+  "known_shutdown_warning": "UCrowdManager unable to find RecastNavMesh during commandlet world teardown; also present before this revision",
+  "required_objectives": ["RescueCitizen", "DefeatThreat01", "DefeatThreat02", "DefeatThreat03"],
+  "fire_is_required_objective": false,
+  "input": {"interaction": "E", "basic_water_bolt": "LeftMouseButton", "water_area": "RightMouseButton", "separate_suppression_action": false},
+  "flammable_objects": 4,
+  "flammable_ground_tiles": 9,
+  "flame_monsters": 1,
+  "manual_skill_suppression_spread_burnout": "pending user confirmation",
+  "manual_success_failure_redeployment": "pending user confirmation",
+  "computer_use": "user stopped with physical Escape after one New Editor Window PIE request; no further UI input or repeated play request",
+  "observed_play_log": "PIE started and a new Mission_Test attempt entered with progress 0/4; feature behavior remains unconfirmed by user",
+  "sequence_assets": "none; existing optional hooks retained",
+  "automation_execution": "not run",
+  "cooking_packaging": "not run; actual editor round must be confirmed first",
+  "temporary_ui_and_visuals": true,
+  "merge": "requires user confirmation"
+}

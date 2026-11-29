@@ -7,10 +7,7 @@
             "RescueCitizen",
             "DefeatThreat01",
             "DefeatThreat02",
-            "DefeatThreat03",
-            "SuppressFire01",
-            "SuppressFire02",
-            "SuppressFire03"
+            "DefeatThreat03"
         ],
         "ExtractionPointId": "StationExit",
         "EntrySequence": "None",
