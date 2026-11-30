@@ -195,6 +195,7 @@ void AWMissionGameMode::InitializeMission()
 		Entry.Value->BeginAttempt(State->AttemptId);
 
 	State->RequiredObjectives = ExpectedIds.Num();
+	State->NotifyStateChanged();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Prepared Mission=%s Attempt=%s Progress=0/%d"),
 		*State->MissionId.ToString(), *State->AttemptId.ToString(), State->RequiredObjectives);
 }
@@ -206,6 +207,7 @@ void AWMissionGameMode::BeginEntrySequence()
 		return;
 
 	State->Phase = EWMissionPhase::EntrySequence;
+	State->NotifyStateChanged();
 	StopMissionGameplay();
 	const FGuid Attempt = State->AttemptId;
 	const auto Completion = FWMissionSequenceEnded::CreateWeakLambda(this, [this, Attempt]() { OpenMissionGameplay(Attempt); });
@@ -221,6 +223,7 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 
 	// 먼저 단계를 전환하여 중복 콜백을 닫는다. 대기 적은 기존 선행 목표 검사에서 열린다.
 	State->Phase = EWMissionPhase::InProgress;
+	State->NotifyStateChanged();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
@@ -275,6 +278,7 @@ bool AWMissionGameMode::TryReportObjectiveCompleted(UWMissionObjectiveComponent*
 		State->Phase = EWMissionPhase::ExtractionAvailable;
 		UE_LOG(LogTemp, Log, TEXT("MissionLoop ExtractionAvailable Attempt=%s"), *AttemptId.ToString());
 	}
+	State->NotifyStateChanged();
 	return true;
 }
 
@@ -340,6 +344,7 @@ bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message)
 	State->Result.CompletedObjectives = State->GetCompletedObjectives();
 	State->Result.RequiredObjectives = State->RequiredObjectives;
 	State->Result.Message = Message;
+	State->NotifyStateChanged();
 	StopMissionGameplay();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Result Attempt=%s Success=%d Progress=%d/%d Message=%s"),
 		*State->AttemptId.ToString(), bSucceeded, State->GetCompletedObjectives(), State->RequiredObjectives, *Message.ToString());
@@ -417,6 +422,7 @@ void AWMissionGameMode::BeginReturnSequence()
 		return;
 
 	State->Phase = EWMissionPhase::ReturnSequence;
+	State->NotifyStateChanged();
 	const FGuid Attempt = State->AttemptId;
 	const auto Completion = FWMissionSequenceEnded::CreateWeakLambda(this, [this, Attempt]() { FinishReturnSequence(Attempt); });
 	if (!SequencePlayer->TryPlay(ReturnSequence, Completion))
@@ -432,6 +438,7 @@ void AWMissionGameMode::FinishReturnSequence(const FGuid& AttemptId)
 	// 완료·중단 뒤 한 번만 이동한다. 이동 실패 재요청도 연출을 다시 재생하지 않는다.
 	bReturnSequenceCompleted = true;
 	State->Phase = EWMissionPhase::Succeeded;
+	State->NotifyStateChanged();
 	RequestStationTravel();
 }
 
@@ -445,12 +452,14 @@ bool AWMissionGameMode::RequestStationTravel()
 	if (FireStationLevel.IsNull() || !FPackageName::DoesPackageExist(FireStationLevel.ToSoftObjectPath().GetLongPackageName()))
 	{
 		State->TravelError = NSLOCTEXT("Mission", "MissingStation", "소방서 맵을 찾지 못했습니다. 맵 설정과 쿠킹을 확인하세요.");
+		State->NotifyStateChanged();
 		return false;
 	}
 	if (UGameInstance* Instance = GetGameInstance()) Instance->GetSubsystem<UWMissionResultTransfer>()->Store(State->Result);
 	State->TravelError = FText::GetEmpty();
 	// 실제 이동 전에 상태를 잠가 같은 프레임의 반복 입력을 거부한다.
 	State->Phase = EWMissionPhase::Returning;
+	State->NotifyStateChanged();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Returning Attempt=%s"), *State->AttemptId.ToString());
 	UGameplayStatics::OpenLevelBySoftObjectPtr(this, FireStationLevel, true);
 	return true;
@@ -465,6 +474,7 @@ void AWMissionGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::Type 
 	State->Phase = State->Result.bSucceeded ? EWMissionPhase::Succeeded : EWMissionPhase::Failed;
 	State->TravelError = FText::FromString(FString::Printf(TEXT("복귀 실패: %s. R로 다시 시도하세요."), *Error));
 	if (UGameInstance* Instance = GetGameInstance()) Instance->GetSubsystem<UWMissionResultTransfer>()->Clear();
+	State->NotifyStateChanged();
 }
 
 void AWMissionGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
