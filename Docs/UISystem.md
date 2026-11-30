@@ -45,6 +45,8 @@ AWMissionGameMode.TryReturnToStation ← UI 연결자 ← 복귀 요청 ──�
 - 최초 UI 에셋 구성: 종료 코드 0, 요약 오류/경고 0. `Saved/Logs/UISystemConfigure.log`.
 - 새 프로세스에서 저장된 BP 부모·Compact 기본값·화면 행을 재로딩하고, 메모리에서 `Mission.HUD.WidgetClass`만 바꿔 대체 계약이 연결됨을 확인했다. 원래 행을 복구하고 에셋은 저장하지 않는다. `Saved/Logs/UISystemReloadAudit.log`, `UISystemValidation.json`.
 - 이 확인은 저장된 에셋·계약 검사다. 실제 위젯 생성·피해·사망·탈출·재출동의 플레이 성공을 뜻하지 않는다. 새 자동화 테스트·쿠킹·패키징은 실행하지 않았다.
+- 2026-12-01 사용자 플레이의 읽기 로그에서 등록 HUD `WBP_MissionHUD_C` 생성(체력 100/100, 목표 0/4), 목표 1/4~4/4, 탈출 개방, `StationExit` 수락, 성공 결과와 소방서의 같은 시도 결과 소비를 확인했다. 시도 ID는 `70FE39EC4DF8F009A4BE379910E431EB`다. 에디터는 00:07:15 KST에 정상 종료됐다. 추가 플레이 창은 열지 않았다.
+- 위 로그는 실제 HUD 생성과 성공 왕복 경로의 근거다. 화면의 시각적 갱신·체력 피해 표시·사망 결과의 버튼·재출동·교체 위젯의 실제 생성은 별도 사용자 확인 대기다. 이 로그로 해당 항목 통과를 주장하지 않는다. 기존 RecastNavMesh/UCrowdManager 경고와 종료 시 엔진 HTTP 요청 정리 경고가 있으며, UI 등록 오류는 기록되지 않았다.
 - 기존 외부 `ProjectW 코드 구조 가이드.md`의 UI/미션 진입점, `ProjectW 기능 확장 가이드.md`의 UI 절·위치 표, `AGENTS.md`의 임시 UI 범위만 함께 갱신했다. 해당 문서는 저장소 상위 폴더에 있어 Git 변경에는 포함되지 않는다. 저장소에서 공유할 UI 사용법과 구조는 이 문서에 기록한다.
 
 사용자가 같은 플레이 창에서 확인할 항목:
