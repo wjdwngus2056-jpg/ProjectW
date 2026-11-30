@@ -6,6 +6,7 @@
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FWHealthDamaged, float, AActor*);
 DECLARE_MULTICAST_DELEGATE(FWHealthDied);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FWHealthChanged, float, float);
 
 /** 플레이어·AI 공용 체력. 피해 검증·피격·최초 사망 전이를 소유하며 미션 결과는 결정하지 않는다. */
 UCLASS(ClassGroup=(Combat), meta=(BlueprintSpawnableComponent))
@@ -25,11 +26,17 @@ public:
 	UFUNCTION(BlueprintPure, Category="Health")
 	bool IsDead() const { return bDead; }
 
+	/** 최대 체력 변경도 같은 값 알림을 거친다. 현재 체력은 새 최대값으로 제한한다. */
+	UFUNCTION(BlueprintCallable, Category="Health")
+	void SetMaxHealth(float NewMaxHealth);
+
 	/** 미션 종료 시나 활성화 전에는 피해 접수를 막는다. 이 설정은 사망 상태를 바꾸지 않는다. */
 	void SetDamageEnabled(bool bEnabled) { bDamageEnabled = bEnabled; }
 
 	FWHealthDamaged OnDamaged;
 	FWHealthDied OnDied;
+	// 수신자는 상태 소유자를 다시 조회하지 않고 현재/최대 체력 값만 받는다.
+	FWHealthChanged OnHealthChanged;
 
 protected:
 	virtual void BeginPlay() override;

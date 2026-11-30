@@ -6,6 +6,8 @@
 #include "ProjectW/Mission/Data/WMissionRuntime.h"
 #include "WMissionGameState.generated.h"
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FWMissionStateChanged, const FWMissionStatus&);
+
 /** 현재 시도의 조회 원본. 변경과 판정은 미션 GameMode만 수행한다. */
 UCLASS()
 class PROJECTW_API AWMissionGameState : public AGameState
@@ -13,6 +15,12 @@ class PROJECTW_API AWMissionGameState : public AGameState
 	GENERATED_BODY()
 
 public:
+	/** 초기 연결에서도 알림과 같은 타입의 현재 값을 반환한다. */
+	FWMissionStatus GetStatusSnapshot() const;
+
+	// 구독자와 화면 종류를 알지 않고 확정한 상태 변경만 값으로 알린다.
+	FWMissionStateChanged OnMissionStateChanged;
+
 	UFUNCTION(BlueprintPure)
 	EWMissionPhase GetPhase() const { return Phase; }
 
@@ -50,6 +58,9 @@ public:
 
 private:
 	friend class AWMissionGameMode;
+
+	/** GameMode가 변경을 확정한 뒤 호출하여 중간 상태를 공개하지 않는다. */
+	void NotifyStateChanged();
 
 	UPROPERTY(VisibleInstanceOnly)
 	EWMissionPhase Phase = EWMissionPhase::Preparing;

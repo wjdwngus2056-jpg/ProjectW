@@ -16,7 +16,20 @@ void UWHealthComponent::BeginPlay()
 	Super::BeginPlay();
 	// 현재값은 새 Actor 수명에서 초기화하고 설정 오류로 시작부터 사망하지 않게 한다.
 	Health = FMath::IsFinite(MaxHealth) ? FMath::Max(1.0f, MaxHealth) : 100.0f;
+	MaxHealth = Health;
 	GetOwner()->OnTakeAnyDamage.AddDynamic(this, &ThisClass::HandleDamage);
+	OnHealthChanged.Broadcast(Health, MaxHealth);
+}
+
+void UWHealthComponent::SetMaxHealth(float NewMaxHealth)
+{
+	if (!FMath::IsFinite(NewMaxHealth) || NewMaxHealth < 1 || MaxHealth == NewMaxHealth)
+		return;
+
+	// 최대값 조정은 회복이나 부활을 일으키지 않는다.
+	MaxHealth = NewMaxHealth;
+	Health = FMath::Min(Health, MaxHealth);
+	OnHealthChanged.Broadcast(Health, MaxHealth);
 }
 
 void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const UDamageType* Type,
@@ -43,6 +56,7 @@ void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const U
 	}
 	UE_LOG(LogTemp, Log, TEXT("Combat Damage Target=%s Damage=%.1f Health=%.1f Dead=%d"), *GetNameSafe(GetOwner()), Applied, Health, bDead);
 	OnDamaged.Broadcast(Applied, Source);
+	OnHealthChanged.Broadcast(Health, MaxHealth);
 
 	if (bDead)
 		OnDied.Broadcast();
@@ -54,5 +68,6 @@ void UWHealthComponent::EndPlay(const EEndPlayReason::Type Reason)
 	GetOwner()->OnTakeAnyDamage.RemoveDynamic(this, &ThisClass::HandleDamage);
 	OnDamaged.Clear();
 	OnDied.Clear();
+	OnHealthChanged.Clear();
 	Super::EndPlay(Reason);
 }

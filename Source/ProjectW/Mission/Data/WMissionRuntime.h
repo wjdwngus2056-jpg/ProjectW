@@ -36,3 +36,37 @@ struct PROJECTW_API FWMissionResult
 	UPROPERTY(BlueprintReadOnly)
 	FText Message;
 };
+
+/** 미션의 조회·변경 알림 값. 월드 객체나 화면 정의를 포함하지 않는다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWMissionStatus
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	FGuid AttemptId;
+
+	UPROPERTY(BlueprintReadOnly)
+	FName MissionId;
+
+	UPROPERTY(BlueprintReadOnly)
+	EWMissionPhase Phase = EWMissionPhase::Preparing;
+
+	UPROPERTY(BlueprintReadOnly)
+	int32 CompletedObjectives = 0;
+
+	UPROPERTY(BlueprintReadOnly)
+	int32 RequiredObjectives = 0;
+
+	UPROPERTY(BlueprintReadOnly)
+	bool bRescueCompleted = false;
+
+	UPROPERTY(BlueprintReadOnly)
+	bool bHasResult = false;
+
+	UPROPERTY(BlueprintReadOnly)
+	FWMissionResult Result;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText TravelError;
+};
