@@ -1,0 +1,14 @@
+[
+  {
+    "Name": "Mission.HUD",
+    "Layer": "HUD",
+    "WidgetClass": "/Game/UI/Mission/WBP_MissionHUD.WBP_MissionHUD_C",
+    "ZOrder": 0
+  },
+  {
+    "Name": "Mission.Result",
+    "Layer": "Result",
+    "WidgetClass": "/Game/UI/Mission/WBP_MissionResult.WBP_MissionResult_C",
+    "ZOrder": 0
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "scope": "saved asset contracts and in-memory DataTable row replacement; no gameplay simulation",
+  "rows": [
+    {
+      "Name": "Mission.HUD",
+      "Layer": "HUD",
+      "WidgetClass": "/Game/UI/Mission/WBP_MissionHUD.WBP_MissionHUD_C",
+      "ZOrder": 0
+    },
+    {
+      "Name": "Mission.Result",
+      "Layer": "Result",
+      "WidgetClass": "/Game/UI/Mission/WBP_MissionResult.WBP_MissionResult_C",
+      "ZOrder": 0
+    }
+  ],
+  "hud": "/Game/UI/Mission/WBP_MissionHUD.WBP_MissionHUD_C",
+  "compact": "/Game/UI/Mission/WBP_MissionHUD_Compact.WBP_MissionHUD_Compact_C",
+  "result": "/Game/UI/Mission/WBP_MissionResult.WBP_MissionResult_C",
+  "row_swap_resolves_compact_contract": true,
+  "disk_assets_changed": false,
+  "editor_build": "passed, including final viewport/focus adjustments",
+  "configure": {
+    "exit_code": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "reload_audit": {
+    "exit_code": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "runtime_play": "pending user verification in one PIE window",
+  "automated_gameplay_tests": "not added or run",
+  "cooking_packaging": "not run"
+}
