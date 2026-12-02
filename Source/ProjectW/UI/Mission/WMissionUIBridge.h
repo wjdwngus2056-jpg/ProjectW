@@ -35,7 +35,6 @@ public:
 	bool HasResultScreen() const { return ResultWidget != nullptr; }
 	const FWMissionHUDView& GetHUDView() const { return HUDView; }
 	const FWMissionResultView& GetResultView() const { return ResultView; }
-	FText GetRegistrationError() const { return RegistrationError; }
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -67,7 +66,6 @@ private:
 	FWMissionStatus MissionStatus;
 	FWMissionHUDView HUDView;
 	FWMissionResultView ResultView;
-	FText RegistrationError;
 	bool bActive = false;
 	bool bResultInput = false;
 	bool bRegistryRequested = false;

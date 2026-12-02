@@ -9,7 +9,6 @@ class UWHealthComponent;
 class UWSkillComponent;
 class UWCombatTeamComponent;
 class UStaticMeshComponent;
-class UTextRenderComponent;
 
 /** AI 실체의 공통 수명과 컴포넌트 조합. 역할 판단은 프로필/트리에 맡긴다. */
 UCLASS()
@@ -38,7 +37,6 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
-	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	UPROPERTY(VisibleAnywhere, Category="Combat")
@@ -56,8 +54,5 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> PrototypeBody;
 
-	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UTextRenderComponent> PrototypeStatus;
 	bool bAgentEnabled = false;
-	double HitFlashUntil = 0;
 };

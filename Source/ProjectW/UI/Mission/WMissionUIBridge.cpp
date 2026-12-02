@@ -378,7 +378,6 @@ void UWMissionUIBridge::RequestReturn()
 
 void UWMissionUIBridge::ReportRegistrationError(const FString& Message)
 {
-	RegistrationError = FText::FromString(Message);
 	UE_LOG(LogTemp, Warning, TEXT("UISystem %s"), *Message);
 }
 
@@ -411,7 +410,6 @@ void UWMissionUIBridge::Shutdown()
 	MissionStatus = FWMissionStatus();
 	HUDView = FWMissionHUDView();
 	ResultView = FWMissionResultView();
-	RegistrationError = FText::GetEmpty();
 }
 
 void UWMissionUIBridge::EndPlay(const EEndPlayReason::Type Reason)

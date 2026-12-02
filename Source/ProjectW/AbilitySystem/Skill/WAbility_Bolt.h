@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Templates/SubclassOf.h"
+#include "Engine/DataTable.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "WAbility_Bolt.generated.h"
 
@@ -24,6 +25,10 @@ protected:
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt")
 	TSubclassOf<AWBoltProjectile> ProjectileClass;
+
+	/** 투사체가 첫 충돌을 확정했을 때 사용할 연출 행이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Presentation", meta = (RowType = "/Script/ProjectW.WAbilityCueRow"))
+	FDataTableRowHandle ImpactCue;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt", meta = (ClampMin = "0.0"))
 	float Damage = 10.0f;

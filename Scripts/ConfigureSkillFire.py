@@ -109,7 +109,6 @@ def flammable_blueprint(path, ground):
         cdo.get_editor_property('flame_visual').set_relative_scale3d(unreal.Vector(1.5, 1.5, 0.55))
         cdo.get_editor_property('ash_visual').set_relative_location(unreal.Vector(0, 0, 60), False, False)
         cdo.get_editor_property('ash_visual').set_relative_scale3d(unreal.Vector(2, 2, 0.08))
-        cdo.get_editor_property('status_text').set_editor_property('world_size', 18)
     save(bp)
     return bp
 

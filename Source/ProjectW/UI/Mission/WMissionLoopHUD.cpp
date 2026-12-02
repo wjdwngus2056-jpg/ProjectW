@@ -3,14 +3,10 @@
 #include "WMissionUIBridge.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
-#include "EngineUtils.h"
 #include "InputMappingContext.h"
 #include "Components/InputComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
-#include "ProjectW/AbilitySystem/Base/WAbility.h"
-#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 #include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 
@@ -63,13 +59,11 @@ void AWMissionLoopHUD::DrawHUD()
 	};
 	if (MissionUI->IsMissionActive())
 	{
-		// 등록 누락·잘못된 클래스·로드 중에만 값 기반 임시 안내를 표시한다.
+		// 화면을 로드하지 못해도 플레이에 필요한 상태와 복귀 경로는 제공한다.
 		const bool bResult = MissionUI->HasResult();
 		if (bResult ? !MissionUI->HasResultScreen() : !MissionUI->HasHUDScreen())
 		{
 			DrawRect(FLinearColor(0.01f, 0.02f, 0.03f, 0.9f), 16, 16, Canvas->SizeX - 32, 290);
-			Line(TEXT("[테스트용 임시 UI] UMG 등록/로드 대기 중"), FLinearColor::Yellow);
-			Line(MissionUI->GetRegistrationError().ToString(), FLinearColor::Yellow);
 			if (bResult)
 			{
 				const FWMissionResultView& Value = MissionUI->GetResultView();
@@ -92,33 +86,12 @@ void AWMissionLoopHUD::DrawHUD()
 				Line(Value.Interaction.ToString(), FLinearColor::Green);
 			}
 		}
-		if (!bResult)
-		{
-			// 테스트용 임시 UI: 정식 환경/스킬 표시로 옮기지 않은 진단만 화면 아래에 유지한다.
-			int32 Burning = 0, Ash = 0;
-			for (TActorIterator<AActor> It(GetWorld()); It; ++It)
-			{
-				if (const auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
-				{
-					Burning += !Fire->IsExtinguished();
-					Ash += Fire->IsBurnedOut();
-				}
-			}
-			Y = Canvas->SizeY - 90;
-			Line(FString::Printf(TEXT("[테스트 환경] 연소 %d / 재 %d  |  물 Bolt: 오브젝트 명중 / 물 범위: 바닥도 진압"), Burning, Ash), FLinearColor(0, 1, 1));
-			const APawn* Pawn = PlayerOwner->GetPawn();
-			const auto* Skills = Pawn ? Pawn->FindComponentByClass<UWSkillComponent>() : nullptr;
-			const UWAbility* Special = Skills ? Skills->GetEquippedAbility(EWAbilitySlot::SpecialAttack) : nullptr;
-			const float Cooldown = Special ? Skills->GetCooldownRemaining(Special->GetAbilityId()) : 0;
-			Line(FString::Printf(TEXT("[테스트 입력] 좌클릭 물 Bolt / 우클릭 물 범위: %s"), Cooldown > 0 ? *FString::Printf(TEXT("%.1f초"), Cooldown) : TEXT("준비")));
-		}
 		return;
 	}
 
 	// 소방서 화면은 후속 범위이므로 기존 정보와 상호작용 안내만 좁게 유지한다.
 	const auto* Station = GetWorld()->GetAuthGameMode<AWFireStationGameMode>();
 	DrawRect(FLinearColor(0.01f, 0.02f, 0.03f, 0.86f), 16, 16, Canvas->SizeX - 32, 250);
-	Line(TEXT("[테스트용 임시 UI] 소방서 정보"), FLinearColor::Yellow);
 	if (Station)
 	{
 		Line(TEXT("소방서  |  미션 패널 선택 → 출동 포탈"));

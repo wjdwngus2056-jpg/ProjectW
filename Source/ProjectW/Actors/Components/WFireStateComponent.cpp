@@ -3,6 +3,8 @@
 #include "Engine/World.h"
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 
+DEFINE_LOG_CATEGORY(LogWFire);
+
 UWFireStateComponent::UWFireStateComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -61,7 +63,8 @@ bool UWFireStateComponent::TryIgnite()
 	Intensity = MaximumIntensity;
 	SpreadElapsed = 0;
 	SetComponentTickEnabled(true);
-	UE_LOG(LogTemp, Log, TEXT("Fire Ignited Actor=%s Resistance=%.1f"), *GetNameSafe(GetOwner()), BurnResistance);
+	UE_LOG(LogWFire, Log, TEXT("Fire Ignited Actor=%s Resistance=%.1f"), *GetNameSafe(GetOwner()), BurnResistance);
+	OnAppearanceChanged.Broadcast();
 	return true;
 }
 
@@ -73,7 +76,7 @@ float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer
 
 	const float Applied = FMath::Min(Intensity, Amount);
 	Intensity -= Applied;
-	UE_LOG(LogTemp, Log, TEXT("Fire SkillSuppression Actor=%s Amount=%.1f Intensity=%.1f Resistance=%.1f"),
+	UE_LOG(LogWFire, Verbose, TEXT("Fire SkillSuppression Actor=%s Amount=%.1f Intensity=%.1f Resistance=%.1f"),
 		*GetNameSafe(GetOwner()), Applied, Intensity, BurnResistance);
 	if (IsExtinguished())
 	{
@@ -82,8 +85,10 @@ float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer
 		ReignitionAllowedTime = GetWorld()->GetTimeSeconds() + Delay;
 		SetComponentTickEnabled(false);
 		SpreadElapsed = 0;
-		UE_LOG(LogTemp, Log, TEXT("Fire Extinguished Actor=%s ReignitionDelay=%.1f"), *GetNameSafe(GetOwner()), Delay);
+		UE_LOG(LogWFire, Log, TEXT("Fire Extinguished Actor=%s ReignitionDelay=%.1f"), *GetNameSafe(GetOwner()), Delay);
 	}
+
+	OnAppearanceChanged.Broadcast();
 	return Applied;
 }
 
@@ -109,7 +114,8 @@ void UWFireStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		// 완전연소는 영구적인 소실 상태다. 화염을 끄고 확산도 종료하여 재만 남긴다.
 		Intensity = 0;
 		SetComponentTickEnabled(false);
-		UE_LOG(LogTemp, Log, TEXT("Fire BurnedOut Actor=%s"), *GetNameSafe(GetOwner()));
+		UE_LOG(LogWFire, Log, TEXT("Fire BurnedOut Actor=%s"), *GetNameSafe(GetOwner()));
+		OnAppearanceChanged.Broadcast();
 		return;
 	}
 

@@ -1,15 +1,14 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WFireSource.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/TextRenderComponent.h"
+#include "NiagaraComponent.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWFireSource::AWFireSource()
 {
-	PrimaryActorTick.bCanEverTick = true;
-	PrimaryActorTick.TickInterval = 0.1f;
+	PrimaryActorTick.bCanEverTick = false;
 	FireState = CreateDefaultSubobject<UWFireStateComponent>(TEXT("FireState"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TestFireBody"));
 	SetRootComponent(Body);
@@ -37,26 +36,20 @@ AWFireSource::AWFireSource()
 	AshVisual->SetAbsolute(false, false, true);
 	AshVisual->SetRelativeLocation(FVector(0, 0, -45));
 	AshVisual->SetRelativeScale3D(FVector(1.1f, 1.1f, 0.15f));
-	StatusText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("TestFireStatus"));
-	StatusText->SetupAttachment(RootComponent);
-	StatusText->SetAbsolute(false, false, true);
-	StatusText->SetRelativeLocation(FVector(0, 0, 155));
-	StatusText->SetRelativeRotation(FRotator(0, 180, 0));
-	StatusText->SetHorizontalAlignment(EHTA_Center);
-	StatusText->SetWorldSize(30);
+
+	FlameEffect = CreateDefaultSubobject<UNiagaraComponent>(TEXT("FlameEffect"));
+	FlameEffect->SetupAttachment(RootComponent);
+	FlameEffect->SetAbsolute(false, false, true);
+	FlameEffect->SetRelativeLocation(FlameVisual->GetRelativeLocation());
+	FlameEffect->SetAutoActivate(false);
 }
 
 void AWFireSource::BeginPlay()
 {
 	Super::BeginPlay();
-	IntactMaterial = Body->GetMaterial(0);
-	UpdateTestVisual();
-}
-
-void AWFireSource::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-	UpdateTestVisual();
+	// 컴포넌트 초기 발화가 이미 처리됐으므로 구독 뒤 현재 값으로 첫 화면을 맞춘다.
+	FireState->OnAppearanceChanged.AddUObject(this, &ThisClass::UpdateAppearance);
+	UpdateAppearance();
 }
 
 float AWFireSource::GetIntensity() const
@@ -69,24 +62,47 @@ bool AWFireSource::IsExtinguished() const
 	return FireState->IsExtinguished();
 }
 
-void AWFireSource::UpdateTestVisual()
+void AWFireSource::UpdateAppearance()
 {
-	// 테스트용 임시 표현이다. 꺼져도 원래 오브젝트는 남고 완전연소 때만 재 머티리얼로 바꾼다.
 	const bool bAsh = FireState->IsBurnedOut();
-	const float ReignitionRemaining = FireState->GetReignitionCooldownRemaining();
-	StatusText->SetText(FText::FromString(bAsh ? TEXT("[TEST] ASH\nNO REIGNITION") :
-		ReignitionRemaining > 0 ? FString::Printf(TEXT("[TEST] OUT\nREIGNITE IN %.1fs\nRESIST %.0f"), ReignitionRemaining, FireState->GetBurnResistance()) :
-		FString::Printf(TEXT("[TEST] FIRE %.0f\nRESIST %.0f"), GetIntensity(), FireState->GetBurnResistance())));
-	StatusText->SetTextRenderColor(bAsh ? FColor::Silver : IsExtinguished() ? FColor::Green : FColor::Orange);
-	FlameVisual->SetVisibility(!IsExtinguished());
-	AshVisual->SetVisibility(bAsh);
-	Body->SetVisibility(!bAsh || bGroundTile);
-	Body->SetCollisionEnabled(bAsh && !bGroundTile ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
-	if (bAsh && AshMaterial)
+	const bool bBurning = !IsExtinguished() && !bAsh;
+	const bool bUseLoop = bBurning && FlameEffect->GetAsset() != nullptr;
+	// 에셋 미지정 상태에서도 현재 사용 중인 임시 불꽃으로 연소 여부를 알아볼 수 있다.
+	FlameVisual->SetVisibility(bBurning && !bUseLoop);
+	if (bUseLoop)
 	{
-		Body->SetMaterial(0, AshMaterial);
-		AshVisual->SetMaterial(0, AshMaterial);
+		const float IntensityFraction = FMath::Clamp(GetIntensity() / FireState->MaximumIntensity, 0.0f, 1.0f);
+		FlameEffect->SetVariableFloat(TEXT("User.FireIntensity"), IntensityFraction);
+		if (!bFlameLoopRequested)
+		{
+			FlameEffect->Activate(true);
+		}
 	}
-	else if (IntactMaterial)
-		Body->SetMaterial(0, IntactMaterial);
+	else if (bFlameLoopRequested)
+	{
+		FlameEffect->Deactivate();
+	}
+	bFlameLoopRequested = bUseLoop;
+
+	AshVisual->SetVisibility(bAsh && (!bGroundTile || !AshMaterial));
+	if (bAsh)
+	{
+		// 소품의 완전연소만 충돌을 없앤다. 바닥은 몸체를 재 머티리얼로 바꾸고 지지는 유지한다.
+		if (bGroundTile)
+		{
+			if (AshMaterial)
+			{
+				Body->SetMaterial(0, AshMaterial);
+			}
+		}
+		else
+		{
+			Body->SetVisibility(false);
+			Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			if (AshMaterial)
+			{
+				AshVisual->SetMaterial(0, AshMaterial);
+			}
+		}
+	}
 }

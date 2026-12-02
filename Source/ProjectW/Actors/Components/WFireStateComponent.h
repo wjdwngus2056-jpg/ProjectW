@@ -7,6 +7,9 @@
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "WFireStateComponent.generated.h"
 
+DECLARE_LOG_CATEGORY_EXTERN(LogWFire, Log, All);
+DECLARE_MULTICAST_DELEGATE(FWFireAppearanceChanged);
+
 /** 임의의 오브젝트·타일에 조합하는 가연성 상태. 화염 강도와 소모되는 연소 내구도를 따로 소유한다. */
 UCLASS(ClassGroup = (Fire), meta = (BlueprintSpawnableComponent))
 class PROJECTW_API UWFireStateComponent : public UActorComponent
@@ -26,6 +29,9 @@ public:
 	bool TryIgnite();
 	bool TryIgniteWithProbability(float Probability);
 	void SetSimulationEnabled(bool bEnabled);
+
+	/** 연출은 초기 값을 읽은 뒤 화염 강도나 연소 상태가 달라질 때만 갱신한다. */
+	FWFireAppearanceChanged OnAppearanceChanged;
 
 	UFUNCTION(BlueprintPure, Category = "Fire")
 	float GetIntensity() const { return Intensity; }

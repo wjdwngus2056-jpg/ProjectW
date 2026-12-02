@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/DataTable.h"
 #include "GameFramework/Actor.h"
 #include "GameplayTagContainer.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
@@ -23,6 +24,9 @@ public:
 
 	void SetDamage(float InDamage);
 
+	/** 발사 뒤 Ability가 종료돼도 명중 연출 행을 독립적으로 조회한다. */
+	void SetImpactCue(const FDataTableRowHandle& InCue);
+
 	/** Ability가 발사 전에 넘긴 속성과 환경 효과의 실행 스냅샷이다. 명중 방식은 투사체가 결정한다. */
 	void SetEnvironmentalImpact(const FGameplayTagContainer& InSkillTags, float InSuppressionPower,
 		const FWFireIgnitionChance& InIgnitionChance);
@@ -42,6 +46,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Bolt")
 	TObjectPtr<UProjectileMovementComponent> Movement;
+
+	UPROPERTY(Transient)
+	FDataTableRowHandle ImpactCue;
 
 	float Damage = 0.0f;
 	float SuppressionPower = 0;

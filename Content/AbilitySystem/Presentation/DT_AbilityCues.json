@@ -1,0 +1,8 @@
+[
+    {
+        "Name": "WaterBoltImpact",
+        "Effect": "/Niagara/DefaultAssets/Templates/Systems/RadialBurst.RadialBurst",
+        "EffectScale": 0.35,
+        "Sound": "None"
+    }
+]
