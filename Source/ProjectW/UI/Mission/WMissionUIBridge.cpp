@@ -3,6 +3,7 @@
 
 #include "WMissionHUDWidget.h"
 #include "WMissionResultWidget.h"
+#include "ProjectW/UI/Screens/WMenuHost.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
@@ -22,7 +23,7 @@ UWMissionUIBridge::UWMissionUIBridge()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
-void UWMissionUIBridge::Initialize(APlayerController* OwnerController)
+void UWMissionUIBridge::Initialize(APlayerController* OwnerController, UWMenuHost* Host)
 {
 	Shutdown();
 	if (!IsValid(OwnerController) || !OwnerController->IsLocalController() || OwnerController->GetWorld() != GetWorld())
@@ -30,6 +31,7 @@ void UWMissionUIBridge::Initialize(APlayerController* OwnerController)
 
 	bActive = true;
 	Controller = OwnerController;
+	MenuHost = Host;
 	OwnerController->OnPossessedPawnChanged.AddDynamic(this, &ThisClass::HandlePawnChanged);
 	GameStateHandle = GetWorld()->GameStateSetEvent.AddUObject(this, &ThisClass::HandleGameStateSet);
 	HandlePawnChanged(nullptr, OwnerController->GetPawn());
@@ -90,6 +92,8 @@ void UWMissionUIBridge::HandleGameStateSet(AGameStateBase* NewState)
 
 	if (AWMissionGameState* Previous = MissionState.Get())
 		Previous->OnMissionStateChanged.Remove(MissionHandle);
+	if (MenuHost.IsValid())
+		MenuHost->CloseMenu();
 	CloseScreen(false);
 	CloseScreen(true);
 	MissionState = Next;
@@ -116,6 +120,9 @@ void UWMissionUIBridge::HandleGameStateSet(AGameStateBase* NewState)
 void UWMissionUIBridge::HandleMissionChanged(const FWMissionStatus& Value)
 {
 	MissionStatus = Value;
+	// 결과 포커스를 잡기 전에 메뉴·드래그·자신이 추가한 입력 잠금을 먼저 정리한다.
+	if ((Value.bHasResult || (Value.Phase != EWMissionPhase::InProgress && Value.Phase != EWMissionPhase::ExtractionAvailable)) && MenuHost.IsValid())
+		MenuHost->CloseMenu();
 	RefreshViews();
 	RefreshScreens();
 }
@@ -137,6 +144,8 @@ void UWMissionUIBridge::RefreshViews()
 		Next.Guidance = FText::FromString(TEXT("앞쪽 SOS 시민을 구조하세요. 구조 후 지정 적 전투가 열립니다."));
 	else
 		Next.Guidance = FText::FromString(TEXT("모든 지정 적을 처치하세요. 화염 진압 수량은 탈출 조건이 아닙니다."));
+	if (!MissionStatus.bHasResult && (MissionStatus.Phase == EWMissionPhase::InProgress || Next.bExtractionAvailable))
+		Next.Guidance = FText::FromString(Next.Guidance.ToString() + TEXT("  [I] 강화석 · 써클"));
 	if (MissionStatus.bHasResult || (MissionStatus.Phase != EWMissionPhase::InProgress && !Next.bExtractionAvailable))
 		Next.Interaction = FText::GetEmpty();
 
@@ -157,11 +166,11 @@ void UWMissionUIBridge::RefreshViews()
 	const auto* Mode = GetWorld()->GetAuthGameMode<AWMissionGameMode>();
 	Result.bCanReturn = Mode && Mode->CanReturnToStation();
 	if (MissionStatus.Phase == EWMissionPhase::Returning)
-		Result.ReturnStatus = FText::FromString(TEXT("소방서로 복귀 중..."));
+		Result.ReturnStatus = FText::FromString(TEXT("소방군 거점로 복귀 중..."));
 	else if (MissionStatus.bHasResult && MissionStatus.Result.bSucceeded && !Result.bCanReturn)
 		Result.ReturnStatus = FText::FromString(TEXT("탈출 수락 완료. 귀환 연출 종료 후 자동 복귀합니다."));
 	else if (Result.bCanReturn)
-		Result.ReturnStatus = FText::FromString(TEXT("소방서로 복귀해 새로 출동할 수 있습니다."));
+		Result.ReturnStatus = FText::FromString(TEXT("소방군 거점로 복귀해 새로 출동할 수 있습니다."));
 
 	const bool bResultChanged = Result.MissionId != ResultView.MissionId || Result.bSucceeded != ResultView.bSucceeded ||
 		Result.CompletedObjectives != ResultView.CompletedObjectives || Result.RequiredObjectives != ResultView.RequiredObjectives ||
@@ -405,6 +414,7 @@ void UWMissionUIBridge::Shutdown()
 	Registry = nullptr;
 	bRegistryRequested = false;
 	Controller.Reset();
+	MenuHost.Reset();
 	MissionState.Reset();
 	HealthSource.Reset();
 	MissionStatus = FWMissionStatus();

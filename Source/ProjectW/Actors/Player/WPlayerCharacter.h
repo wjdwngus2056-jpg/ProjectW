@@ -13,6 +13,7 @@ class UWSkillComponent;
 class UWHealthComponent;
 class UWCombatTeamComponent;
 class UWLearnedSkillsComponent;
+class UWInventoryComponent;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -34,6 +35,10 @@ public:
 	void SetMovementReferenceYaw(float NewYaw);
 	
 private:
+	/** 미션 강화석과 장비 개체는 Items 컴포넌트가 소유한다. */
+	UPROPERTY(VisibleAnywhere, Category = "Items")
+	TObjectPtr<UWInventoryComponent> Inventory;
+
 	/** 캐릭터의 이동 */
 	void OnMoveAction(const FInputActionValue& value);
 	

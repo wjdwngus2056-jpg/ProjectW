@@ -10,7 +10,8 @@ UENUM(BlueprintType)
 enum class EWUIScreenLayer : uint8
 {
 	HUD,
-	Result
+	Result,
+	Menu
 };
 
 /** 행 이름이 안정적인 화면 ID다. 정의만 소유하며 체력·목표·결과를 저장하지 않는다. */

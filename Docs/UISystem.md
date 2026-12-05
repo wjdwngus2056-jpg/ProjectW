@@ -27,8 +27,11 @@ AWMissionGameMode.TryReturnToStation ← UI 연결자 ← 복귀 요청 ──�
 | --- | --- | --- | --- |
 | `Mission.HUD` | HUD | `/Game/UI/Mission/WBP_MissionHUD.WBP_MissionHUD_C` | `UWMissionHUDWidget` |
 | `Mission.Result` | Result | `/Game/UI/Mission/WBP_MissionResult.WBP_MissionResult_C` | `UWMissionResultWidget` |
+| `Items.Inventory` | Menu | `/Game/UI/Inventory/WBP_Inventory.WBP_Inventory_C` | `UWInventoryWidget` (`CircleInventory` 추가) |
 
 `ZOrder`는 레이어 내부 순서(0~100)이고 결과 레이어에는 100을 더한다. 체력·목표·탈출·결과 등 실행 상태는 테이블에 저장하지 않는다.
+
+`CircleInventory`는 같은 테이블에 Menu 레이어(50~99)를 추가했다. HUD 수명의 `UWMenuHost`가 메뉴 생성·닫기·입력 포커스 복원을 담당하고, `UWInventoryUIBridge`가 Items의 값 스냅샷과 이동 요청을 연결한다. 다음 스킬트리 화면도 같은 호스트·등록 계약을 사용한다. 상세 구조·임시 규칙·검증은 [CircleInventory.md](CircleInventory.md)를 따른다.
 
 1. 같은 표시 부모로 새 Widget Blueprint를 만든다. 기본 네이티브 배치를 사용하거나 디자이너 트리와 `OnSnapshotChanged`로 표현을 교체한다. 기본 배치는 디자인 교체용 초안이다.
 2. 기본 텍스트 갱신을 사용하려면 HUD의 `HealthText`, `ObjectiveText`, `GuidanceText`, `InteractionText`를 TextBlock 변수로 연결한다. 결과는 `ResultText`, `DetailText`, `ReturnButton`(Button)이다. 모두 선택적 바인딩이다. 독자적인 결과 버튼은 상속한 `RequestReturn`을 호출한다.
@@ -58,4 +61,4 @@ AWMissionGameMode.TryReturnToStation ← UI 연결자 ← 복귀 요청 ──�
 
 실제 사용자 확인 전에는 위 항목을 통과로 표시하지 않는다. 추가 플레이 실행·반복과 머지는 사용자 결과/승인을 기다린다.
 
-CommonUI·MVVM 플러그인, Lyra 전체 구조, 범용 토픽 버스, 인벤토리·룬·설정 화면은 추가하지 않았다.
+최초 UISystem 범위에서는 CommonUI·MVVM 플러그인, Lyra 전체 구조, 범용 토픽 버스, 인벤토리·설정 화면을 추가하지 않았다. 강화석 인벤토리·공용 메뉴는 후속 CircleInventory 변경에서 추가했다.

@@ -1,0 +1,122 @@
+[
+  {
+    "DisplayName": "보관 1",
+    "bStorage": true,
+    "SlotType": "(TagName=\"\")",
+    "RequiredItemTags": "(GameplayTags=())",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 0,
+    "Name": "Bag.01"
+  },
+  {
+    "DisplayName": "보관 2",
+    "bStorage": true,
+    "SlotType": "(TagName=\"\")",
+    "RequiredItemTags": "(GameplayTags=())",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 1,
+    "Name": "Bag.02"
+  },
+  {
+    "DisplayName": "보관 3",
+    "bStorage": true,
+    "SlotType": "(TagName=\"\")",
+    "RequiredItemTags": "(GameplayTags=())",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 2,
+    "Name": "Bag.03"
+  },
+  {
+    "DisplayName": "보관 4",
+    "bStorage": true,
+    "SlotType": "(TagName=\"\")",
+    "RequiredItemTags": "(GameplayTags=())",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 3,
+    "Name": "Bag.04"
+  },
+  {
+    "DisplayName": "보관 5",
+    "bStorage": true,
+    "SlotType": "(TagName=\"\")",
+    "RequiredItemTags": "(GameplayTags=())",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 4,
+    "Name": "Bag.05"
+  },
+  {
+    "DisplayName": "보관 6",
+    "bStorage": true,
+    "SlotType": "(TagName=\"\")",
+    "RequiredItemTags": "(GameplayTags=())",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 5,
+    "Name": "Bag.06"
+  },
+  {
+    "DisplayName": "1써클 · 1",
+    "bStorage": false,
+    "SlotType": "(TagName=\"Slot.Type.Rune\")",
+    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "CircleId": "Circle.1",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 10,
+    "Name": "Circle.1.Socket.1"
+  },
+  {
+    "DisplayName": "1써클 · 2",
+    "bStorage": false,
+    "SlotType": "(TagName=\"Slot.Type.Rune\")",
+    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "CircleId": "Circle.1",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 11,
+    "Name": "Circle.1.Socket.2"
+  },
+  {
+    "DisplayName": "2써클 · 1",
+    "bStorage": false,
+    "SlotType": "(TagName=\"Slot.Type.Rune\")",
+    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "CircleId": "Circle.2",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 20,
+    "Name": "Circle.2.Socket.1"
+  },
+  {
+    "DisplayName": "2써클 · 2",
+    "bStorage": false,
+    "SlotType": "(TagName=\"Slot.Type.Rune\")",
+    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "CircleId": "Circle.2",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 21,
+    "Name": "Circle.2.Socket.2"
+  },
+  {
+    "DisplayName": "2써클 · 3",
+    "bStorage": false,
+    "SlotType": "(TagName=\"Slot.Type.Rune\")",
+    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "CircleId": "Circle.2",
+    "bInitiallyLocked": true,
+    "DisplayOrder": 22,
+    "Name": "Circle.2.Socket.3"
+  },
+  {
+    "DisplayName": "무기 슬롯",
+    "bStorage": false,
+    "SlotType": "(TagName=\"Slot.Type.Weapon\")",
+    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Weapon\")))",
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 40,
+    "Name": "Equipment.Weapon"
+  }
+]

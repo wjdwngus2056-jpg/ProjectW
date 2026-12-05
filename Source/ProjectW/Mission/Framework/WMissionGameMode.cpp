@@ -2,6 +2,7 @@
 
 
 #include "WMissionGameMode.h"
+#include "ProjectW/Items/Inventory/WInventoryComponent.h"
 
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
@@ -92,7 +93,7 @@ void AWMissionGameMode::InitializeMission()
 	// URL에서 넘어온 문자열은 이름으로 등록하기 전에 길이와 문자를 제한한다.
 	if (RequestedMissionId.IsEmpty() || RequestedMissionId.Len() > 64)
 	{
-		Fail(TEXT("MissionId가 없습니다. 소방서에서 미션을 선택해 출동하세요.")); return;
+		Fail(TEXT("MissionId가 없습니다. 소방군 거점에서 미션을 선택해 출동하세요.")); return;
 	}
 	for (TCHAR Character : RequestedMissionId)
 	{
@@ -231,6 +232,15 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 
 	// 먼저 단계를 전환하여 중복 콜백을 닫는다. 대기 적은 기존 선행 목표 검사에서 열린다.
 	State->Phase = EWMissionPhase::InProgress;
+	// 미션 한정 보유 상태는 Items에 맡긴다. 엘리트 획득 전까지 플레이어에게만 개발 샘플을 지급한다.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (auto* Inventory = It->FindComponentByClass<UWInventoryComponent>())
+		{
+			const auto* Pawn = Cast<APawn>(*It);
+			Inventory->BeginMission(AttemptId, Pawn && Pawn->IsPlayerControlled());
+		}
+	}
 	State->NotifyStateChanged();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -372,6 +382,12 @@ bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, AP
 	State->bHasResult = true;
 	State->Result = Result;
 	State->TravelError = FText::GetEmpty();
+	// 결과 통지 전에 미션 개체를 제거해 열린 메뉴와 다음 실행 후보에 장착 효과가 남지 않게 한다.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (auto* Inventory = It->FindComponentByClass<UWInventoryComponent>())
+			Inventory->EndMission();
+	}
 	State->NotifyStateChanged();
 	StopMissionGameplay();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Result Attempt=%s Success=%d Progress=%d/%d Message=%s"),
@@ -427,7 +443,7 @@ void AWMissionGameMode::HandlePlayerDeath(TWeakObjectPtr<APawn> Player)
 		!Health || !Health->IsDead() || !State ||
 		(State->GetPhase() != EWMissionPhase::InProgress && !State->IsExtractionAvailable()))
 		return;
-	FinalizeResult(false, NSLOCTEXT("Mission", "PlayerDied", "플레이어 사망으로 미션에 실패했습니다. 소방서로 복귀해 새 시도로 출동할 수 있습니다."));
+	FinalizeResult(false, NSLOCTEXT("Mission", "PlayerDied", "플레이어 사망으로 미션에 실패했습니다. 소방군 거점로 복귀해 새 시도로 출동할 수 있습니다."));
 }
 
 bool AWMissionGameMode::CanReturnToStation() const
@@ -479,7 +495,7 @@ bool AWMissionGameMode::RequestStationTravel()
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
 	if (FireStationLevel.IsNull() || !FPackageName::DoesPackageExist(FireStationLevel.ToSoftObjectPath().GetLongPackageName()))
 	{
-		State->TravelError = NSLOCTEXT("Mission", "MissingStation", "소방서 맵을 찾지 못했습니다. 맵 설정과 쿠킹을 확인하세요.");
+		State->TravelError = NSLOCTEXT("Mission", "MissingStation", "소방군 거점 맵을 찾지 못했습니다. 맵 설정과 쿠킹을 확인하세요.");
 		State->NotifyStateChanged();
 		return false;
 	}
