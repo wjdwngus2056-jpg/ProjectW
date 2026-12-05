@@ -46,6 +46,9 @@ void AWPlayerController::Tick(float DeltaTime)
 
 void AWPlayerController::LookCursor()
 {
+	// 메뉴/연출이 공통 회전 입력을 잠근 동안 커서 조준 Tick도 멈춘다. 화면 종류에는 의존하지 않는다.
+	if (IsLookInputIgnored())
+		return;
 	FVector AimDirection;
 	if (TryGetCursorAimDirection(AimDirection))
 	{
