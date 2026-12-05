@@ -41,6 +41,8 @@ protected:
 	virtual void OnEnd(bool bCancelled) {}
 
 	AActor* GetAbilityOwner() const;
+	/** 활성화 때 고정한 보정이다. 장착 변경은 다음 실행부터 반영된다. */
+	float GetExecutionSuppressionBonus() const { return ExecutionSuppressionBonus; }
 	bool CommitAbility(uint64 ExecutionId);
 	void EndAbility(uint64 ExecutionId);
 	void CancelAbility(uint64 ExecutionId);
@@ -51,6 +53,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ability")
 	FGameplayTagContainer AbilityTags;
+
+	/** 태그 분류와 별개인 실제 구현 지원 기능. 자식이 지원하는 기능만 선언한다. */
+	UPROPERTY(VisibleDefaultsOnly, Category = "Ability")
+	FGameplayTagContainer SupportedModifierFeatures;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ability")
 	EWAbilitySlot AllowedSlot = EWAbilitySlot::BasicAttack;
@@ -68,4 +74,5 @@ private:
 	EWAbilityState State = EWAbilityState::Idle;
 	FWAbilityContext ActiveContext;
 	float ExecutionCooldownSeconds = 0.0f;
+	float ExecutionSuppressionBonus = 0.0f;
 };

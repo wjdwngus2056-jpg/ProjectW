@@ -4,6 +4,7 @@
 #include "WPlayerCharacter.h"
 
 #include "EnhancedInputComponent.h"
+#include "ProjectW/Items/Inventory/WInventoryComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -23,6 +24,7 @@ AWPlayerCharacter::AWPlayerCharacter()
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
 	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
 	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
+	Inventory = CreateDefaultSubobject<UWInventoryComponent>(TEXT("Inventory"));
 
 	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);

@@ -1,0 +1,272 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#include "WInventoryComponent.h"
+
+#include "GameFramework/Actor.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
+
+DEFINE_LOG_CATEGORY(LogWItems);
+
+UWInventoryComponent::UWInventoryComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UWInventoryComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	OwnerId = FGuid::NewGuid();
+	bReady = LoadDefinitions();
+}
+
+bool UWInventoryComponent::LoadDefinitions()
+{
+	const auto* Settings = GetDefault<UWItemSettings>();
+	// 작은 정의 테이블은 미션 시작 전에 확보하고 값으로 복사한다. 드롭 중 에셋을 로드하지 않는다.
+	const auto* ItemTable = Settings->ItemTable.LoadSynchronous();
+	const auto* SlotTable = Settings->SlotTable.LoadSynchronous();
+	const auto* CircleTable = Settings->CircleTable.LoadSynchronous();
+	if (!ItemTable || ItemTable->GetRowStruct() != FWItemDefinition::StaticStruct() ||
+		!SlotTable || SlotTable->GetRowStruct() != FWItemSlotDefinition::StaticStruct() ||
+		!CircleTable || CircleTable->GetRowStruct() != FWCircleDefinition::StaticStruct())
+	{
+		UE_LOG(LogWItems, Warning, TEXT("Item definition tables missing or wrong row types"));
+		return false;
+	}
+	TSet<FName> AbilityIds;
+	for (FName Id : CircleTable->GetRowNames())
+	{
+		const auto& Row = *CircleTable->FindRow<FWCircleDefinition>(Id, TEXT("Circles"));
+		for (FName Ability : Row.AbilityIds)
+		{
+			if (Ability.IsNone() || AbilityIds.Contains(Ability))
+				return false;
+			AbilityIds.Add(Ability);
+		}
+		Circles.Add(Id, Row);
+		if (Row.bInitiallyUnlocked)
+			UnlockedCircles.Add(Id);
+	}
+	for (FName Id : SlotTable->GetRowNames())
+	{
+		const auto& Row = *SlotTable->FindRow<FWItemSlotDefinition>(Id, TEXT("Slots"));
+		if ((!Row.bStorage && !Row.SlotType.IsValid()) || (!Row.CircleId.IsNone() && !Circles.Contains(Row.CircleId)))
+			return false;
+		Slots.Add(Id, Row);
+		if (Row.bInitiallyLocked)
+			LockedSlots.Add(Id);
+	}
+	for (FName Id : ItemTable->GetRowNames())
+	{
+		const auto& Row = *ItemTable->FindRow<FWItemDefinition>(Id, TEXT("Items"));
+		if (Row.DisplayName.IsEmpty() || !FMath::IsFinite(Row.SuppressionBonus) || Row.SuppressionBonus < 0 ||
+			(Row.SuppressionBonus > 0 && (!Row.RequiredFeature.IsValid() || Row.RequiredAbilityTags.IsEmpty())))
+			return false;
+		Definitions.Add(Id, Row);
+	}
+	return !Slots.IsEmpty();
+}
+
+void UWInventoryComponent::BeginMission(FGuid AttemptId, bool bGrantDevelopmentItems)
+{
+	if (!bReady || bEnding || !AttemptId.IsValid() || ActiveAttempt == AttemptId)
+		return;
+	EndMission();
+	ActiveAttempt = AttemptId;
+	bMissionClosed = false;
+	NotifyChanged();
+	if (bGrantDevelopmentItems)
+	{
+		UE_LOG(LogWItems, Log, TEXT("DEVELOPMENT SAMPLE GRANT (no elite drop implemented) Owner=%s Attempt=%s"),
+			*OwnerId.ToString(), *AttemptId.ToString());
+		for (FName Id : GetDefault<UWItemSettings>()->DevelopmentMissionGrants)
+			TryGrantItem(Id);
+	}
+}
+
+void UWInventoryComponent::EndMission()
+{
+	if (!ActiveAttempt.IsValid())
+		return;
+	// 소유자 수명의 장비는 남기고 현재 미션 개체·장착 관계·후속 효과 후보만 제거한다.
+	for (const auto& Item : Items)
+	{
+		if (Item.MissionId.IsValid())
+			Equipment.Remove(Item.Id);
+	}
+	Items.RemoveAll([](const FWOwnedItem& Item) { return Item.MissionId.IsValid(); });
+	UE_LOG(LogWItems, Log, TEXT("Mission items cleared Owner=%s Attempt=%s Remaining=%d"),
+		*OwnerId.ToString(), *ActiveAttempt.ToString(), Items.Num());
+	ActiveAttempt.Invalidate();
+	bMissionClosed = true;
+	NotifyChanged();
+}
+
+bool UWInventoryComponent::CanInteract() const
+{
+	const AActor* Owner = GetOwner();
+	const auto* Health = IsValid(Owner) ? Owner->FindComponentByClass<UWHealthComponent>() : nullptr;
+	return bReady && !bEnding && !bMissionClosed && HasBegunPlay() && IsRegistered() && IsValid(Owner) &&
+		!Owner->IsActorBeingDestroyed() && (!Health || !Health->IsDead());
+}
+
+const FWOwnedItem* UWInventoryComponent::FindAt(FName SlotId) const
+{
+	return Items.FindByPredicate([SlotId](const FWOwnedItem& Item) { return Item.SlotId == SlotId; });
+}
+
+bool UWInventoryComponent::IsLocked(FName SlotId) const
+{
+	const auto* Slot = Slots.Find(SlotId);
+	return !Slot || LockedSlots.Contains(SlotId) || (!Slot->CircleId.IsNone() && !UnlockedCircles.Contains(Slot->CircleId));
+}
+
+bool UWInventoryComponent::IsCompatible(const FWItemDefinition& Item, const FWItemSlotDefinition& Slot) const
+{
+	return Slot.bStorage || (Item.CompatibleSlotTypes.HasTagExact(Slot.SlotType) && Item.ItemTags.HasAll(Slot.RequiredItemTags));
+}
+
+bool UWInventoryComponent::TryGrantItem(FName DefinitionId)
+{
+	const auto* Definition = Definitions.Find(DefinitionId);
+	if (!CanInteract() || !Definition || (Definition->Lifetime == EWItemLifetime::Mission && !ActiveAttempt.IsValid()))
+		return false;
+	// 결정적인 보관칸 순서. UI의 배열 인덱스와 실제 위치 ID를 섞지 않는다.
+	TArray<FName> Candidates;
+	Slots.GetKeys(Candidates);
+	Candidates.Sort(FNameLexicalLess());
+	for (FName SlotId : Candidates)
+	{
+		if (Slots[SlotId].bStorage && !IsLocked(SlotId) && !FindAt(SlotId))
+		{
+			Items.Add({ FGuid::NewGuid(), DefinitionId, SlotId,
+				Definition->Lifetime == EWItemLifetime::Mission ? ActiveAttempt : FGuid() });
+			NotifyChanged();
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UWInventoryComponent::TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason)
+{
+	auto Reject = [&OutReason](const TCHAR* Reason) { OutReason = FText::FromString(Reason); return false; };
+	// 모든 검증이 끝날 때까지 상태와 리비전을 건드리지 않는다. 취소/잘못된 드롭은 요청 자체가 없다.
+	if (!CanInteract() || Request.OwnerId != OwnerId || Request.AttemptId != ActiveAttempt || Request.Revision != Revision)
+		return Reject(TEXT("현재 보유 상태가 바뀌었습니다. 다시 드래그하세요."));
+	FWOwnedItem* Item = Items.FindByPredicate([&Request](const FWOwnedItem& Value) { return Value.Id == Request.ItemId; });
+	if (!Item || !Request.ItemId.IsValid() || Item->SlotId != Request.SourceSlotId ||
+		(Item->MissionId.IsValid() && Item->MissionId != ActiveAttempt))
+		return Reject(TEXT("현재 보유 아이템과 출발 위치가 일치하지 않습니다."));
+	const auto* Definition = Definitions.Find(Item->DefinitionId);
+	const auto* Target = Slots.Find(Request.TargetSlotId);
+	if (!Definition || !Target || Request.SourceSlotId == Request.TargetSlotId || IsLocked(Request.SourceSlotId) || IsLocked(Request.TargetSlotId))
+		return Reject(TEXT("잠겼거나 유효하지 않은 슬롯입니다."));
+	if (!IsCompatible(*Definition, *Target))
+		return Reject(TEXT("이 아이템과 호환되지 않는 슬롯입니다."));
+	if (FindAt(Request.TargetSlotId))
+		return Reject(TEXT("찬 슬롯은 교체하지 않습니다. 먼저 빈 보관칸으로 해제하세요. (임시 규칙)"));
+
+	UE_LOG(LogWItems, Log, TEXT("Move Owner=%s Item=%s Definition=%s From=%s To=%s Revision=%lld"),
+		*OwnerId.ToString(), *Item->Id.ToString(), *Item->DefinitionId.ToString(),
+		*Item->SlotId.ToString(), *Request.TargetSlotId.ToString(), Revision);
+	Item->SlotId = Request.TargetSlotId;
+	// 해제는 장착 개체만 끝낸다. 다른 소켓으로 이동하면 새 장착 ID를 발급한다.
+	Equipment.Remove(Item->Id);
+	if (!Target->bStorage)
+		Equipment.Add(Item->Id, { FGuid::NewGuid(), Item->Id, Item->SlotId });
+	OutReason = FText::GetEmpty();
+	NotifyChanged();
+	return true;
+}
+
+FWInventoryView UWInventoryComponent::GetSnapshot() const
+{
+	FWInventoryView View;
+	View.bCanInteract = CanInteract();
+	TArray<FName> Ids;
+	Slots.GetKeys(Ids);
+	Ids.Sort([this](FName A, FName B) { return Slots[A].DisplayOrder == Slots[B].DisplayOrder ? A.LexicalLess(B) : Slots[A].DisplayOrder < Slots[B].DisplayOrder; });
+	for (FName Id : Ids)
+	{
+		const auto& Slot = Slots[Id];
+		FWItemSlotView Value;
+		Value.SlotId = Id;
+		Value.CircleId = Slot.CircleId;
+		Value.Label = Slot.DisplayName;
+		Value.bStorage = Slot.bStorage;
+		Value.bLocked = IsLocked(Id);
+		Value.Drag.OwnerId = OwnerId;
+		Value.Drag.AttemptId = ActiveAttempt;
+		Value.Drag.Revision = Revision;
+		Value.Drag.SourceSlotId = Id;
+		if (const FWOwnedItem* Item = FindAt(Id))
+		{
+			if (const auto* Definition = Definitions.Find(Item->DefinitionId))
+			{
+				Value.DefinitionId = Item->DefinitionId;
+				if (const auto* Equipped = Equipment.Find(Item->Id))
+					Value.EquipmentId = Equipped->EquipmentId;
+				Value.Drag.ItemId = Item->Id;
+				Value.ItemName = Definition->DisplayName;
+				Value.Description = Definition->Description;
+				Value.Color = Definition->Color;
+			}
+		}
+		View.Slots.Add(Value);
+	}
+	Circles.GetKeys(Ids);
+	Ids.Sort([this](FName A, FName B) { return Circles[A].DisplayOrder == Circles[B].DisplayOrder ? A.LexicalLess(B) : Circles[A].DisplayOrder < Circles[B].DisplayOrder; });
+	for (FName Id : Ids)
+	{
+		FWCircleView Circle;
+		Circle.CircleId = Id;
+		Circle.Label = Circles[Id].DisplayName;
+		Circle.bUnlocked = UnlockedCircles.Contains(Id);
+		View.Circles.Add(Circle);
+	}
+	return View;
+}
+
+float UWInventoryComponent::GetSuppressionBonus(FName AbilityId, const FGameplayTagContainer& Tags, const FGameplayTagContainer& Features) const
+{
+	if (!CanInteract() || !ActiveAttempt.IsValid())
+		return 0;
+	FName CircleId;
+	for (const auto& Entry : Circles)
+	{
+		if (UnlockedCircles.Contains(Entry.Key) && Entry.Value.AbilityIds.Contains(AbilityId))
+			CircleId = Entry.Key;
+	}
+	if (CircleId.IsNone())
+		return 0;
+	float Bonus = 0;
+	for (const auto& Item : Items)
+	{
+		const auto* Slot = Slots.Find(Item.SlotId);
+		const auto* Definition = Definitions.Find(Item.DefinitionId);
+		const auto* Equipped = Equipment.Find(Item.Id);
+		if (Equipped && Equipped->SlotId == Item.SlotId && Slot && !Slot->bStorage && Slot->CircleId == CircleId && !IsLocked(Item.SlotId) && Definition &&
+			IsCompatible(*Definition, *Slot) && Tags.HasAll(Definition->RequiredAbilityTags) &&
+			Definition->RequiredFeature.IsValid() && Features.HasTagExact(Definition->RequiredFeature) &&
+			(!Item.MissionId.IsValid() || Item.MissionId == ActiveAttempt))
+			Bonus += Definition->SuppressionBonus;
+	}
+	// 테스트 정의는 동일 효과 가산, 합계 +100 상한이다. 최종 밸런스 규칙이 아니다.
+	return FMath::Clamp(Bonus, 0.0f, 100.0f);
+}
+
+void UWInventoryComponent::NotifyChanged()
+{
+	++Revision;
+	OnChanged.Broadcast();
+}
+
+void UWInventoryComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	bEnding = true;
+	EndMission();
+	Items.Empty();
+	Equipment.Empty();
+	OnChanged.Clear();
+	Super::EndPlay(Reason);
+}

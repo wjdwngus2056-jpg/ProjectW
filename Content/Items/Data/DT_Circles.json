@@ -1,0 +1,20 @@
+[
+  {
+    "DisplayName": "1써클 · 물 볼트 [좌클릭]",
+    "AbilityIds": [
+      "Test_Bolt"
+    ],
+    "bInitiallyUnlocked": true,
+    "DisplayOrder": 1,
+    "Name": "Circle.1"
+  },
+  {
+    "DisplayName": "2써클 · 범위 술법 [우클릭]",
+    "AbilityIds": [
+      "PrototypeAreaPulse"
+    ],
+    "bInitiallyUnlocked": true,
+    "DisplayOrder": 2,
+    "Name": "Circle.2"
+  }
+]

@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+#include "ProjectW/Items/Inventory/WInventoryComponent.h"
 
 UWorld* UWAbility::GetWorld() const
 {
@@ -34,6 +35,9 @@ EWAbilityRequestStatus UWAbility::TryActivate(const FWAbilityContext& Context)
 	}
 	ActiveContext = Context;
 	ExecutionCooldownSeconds = BaseCooldownSeconds;
+	// CDO와 진행 중 실행을 수정하지 않고 이번 실행만 같은 써클의 지원 가능한 장착 효과를 복사한다.
+	const auto* Inventory = GetAbilityOwner()->FindComponentByClass<UWInventoryComponent>();
+	ExecutionSuppressionBonus = Inventory ? Inventory->GetSuppressionBonus(AbilityId, AbilityTags, SupportedModifierFeatures) : 0;
 	State = EWAbilityState::Preparing;
 	UE_LOG(LogWSkills, Verbose, TEXT("Activate %s execution=%llu"), *AbilityId.ToString(), Context.ExecutionId);
 	OnActivate(Context);
@@ -115,6 +119,7 @@ void UWAbility::FinishAbility(uint64 ExecutionId, bool bCancelled)
 	OnEnd(bCancelled);
 	ActiveContext = FWAbilityContext();
 	ExecutionCooldownSeconds = 0.0f;
+	ExecutionSuppressionBonus = 0.0f;
 	State = EWAbilityState::Idle;
 	UE_LOG(LogWSkills, Verbose, TEXT("End %s execution=%llu cancelled=%d"),
 		*AbilityId.ToString(), ExecutionId, bCancelled);

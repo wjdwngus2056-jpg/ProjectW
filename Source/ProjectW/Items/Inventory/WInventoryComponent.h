@@ -1,0 +1,78 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "ProjectW/Items/Data/WItemDefinition.h"
+#include "WInventoryTypes.h"
+#include "WInventoryComponent.generated.h"
+
+DECLARE_LOG_CATEGORY_EXTERN(LogWItems, Log, All);
+DECLARE_MULTICAST_DELEGATE(FWInventoryChanged);
+
+/** 개별 아이템 ID와 정의 ID를 분리한다. 슬롯은 보유 개체의 현재 위치이지 또 다른 개체가 아니다. */
+struct FWOwnedItem
+{
+	FGuid Id;
+	FName DefinitionId;
+	FName SlotId;
+	FGuid MissionId;
+};
+
+/** 장착할 때 새 ID를 만들고 해제할 때 제거한다. 보유 개체 ID와 수명을 공유하지 않는다. */
+struct FWEquippedItem
+{
+	FGuid EquipmentId;
+	FGuid ItemId;
+	FName SlotId;
+};
+
+/** Actor별 보유·장착·해금 상태 소유자. 플레이어 입력/UI 없이 AI에도 조합할 수 있다. */
+UCLASS(ClassGroup=(Items), meta=(BlueprintSpawnableComponent))
+class PROJECTW_API UWInventoryComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UWInventoryComponent();
+
+	/** 미션 승인자가 시작/결과 확정에서 호출한다. 반복 시작은 중복 지급하지 않는다. */
+	void BeginMission(FGuid AttemptId, bool bGrantDevelopmentItems);
+	void EndMission();
+
+	/** 신뢰된 획득 경로용. UI는 지급 API 대신 이동 요청만 보낸다. */
+	bool TryGrantItem(FName DefinitionId);
+	bool TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason);
+	FWInventoryView GetSnapshot() const;
+
+	/** 같은 써클·전체 태그·실제 지원 기능이 일치하는 장착물만 계산한다. */
+	float GetSuppressionBonus(FName AbilityId, const FGameplayTagContainer& Tags, const FGameplayTagContainer& Features) const;
+	FWInventoryChanged OnChanged;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+private:
+	bool LoadDefinitions();
+	bool CanInteract() const;
+	bool IsLocked(FName SlotId) const;
+	bool IsCompatible(const FWItemDefinition& Item, const FWItemSlotDefinition& Slot) const;
+	const FWOwnedItem* FindAt(FName SlotId) const;
+	void NotifyChanged();
+
+	// 복사한 정의와 초기 해금은 캐릭터 수명이다. 미션 종료로 써클 해금까지 지우지 않는다.
+	TMap<FName, FWItemDefinition> Definitions;
+	TMap<FName, FWItemSlotDefinition> Slots;
+	TMap<FName, FWCircleDefinition> Circles;
+	TSet<FName> UnlockedCircles;
+	TSet<FName> LockedSlots;
+	TArray<FWOwnedItem> Items;
+	TMap<FGuid, FWEquippedItem> Equipment;
+	FGuid OwnerId;
+	FGuid ActiveAttempt;
+	int64 Revision = 0;
+	bool bReady = false;
+	bool bEnding = false;
+	bool bMissionClosed = false;
+};

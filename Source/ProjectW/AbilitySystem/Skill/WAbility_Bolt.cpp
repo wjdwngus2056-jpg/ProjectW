@@ -11,11 +11,13 @@
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Projectile, "Skill.Type.Projectile");
+UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Feature_Suppression, "Skill.Feature.Suppression");
 
 UWAbility_Bolt::UWAbility_Bolt()
 {
 	AbilityId = TEXT("Bolt");
 	AbilityTags.AddTag(TAG_WSkill_Type_Projectile);
+	SupportedModifierFeatures.AddTag(TAG_WSkill_Feature_Suppression);
 	BaseCooldownSeconds = 0.25f;
 	ProjectileClass = AWBoltProjectile::StaticClass();
 }
@@ -60,9 +62,12 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	Projectile->SetDamage(Damage);
 	Projectile->SetImpactCue(ImpactCue);
 	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
-	Projectile->SetEnvironmentalImpact(AbilityTags, SuppressionPower,
+	const float FinalSuppression = SuppressionPower + GetExecutionSuppressionBonus();
+	Projectile->SetEnvironmentalImpact(AbilityTags, FinalSuppression,
 		WFirePropagation::MakeSkillIgnitionChance(Caster, AdditionalIgnitionProbability));
 	Projectile->FinishSpawning(SpawnTransform);
+	UE_LOG(LogWSkills, Verbose, TEXT("Bolt suppression snapshot Base=%.0f Bonus=%.0f Final=%.0f"),
+		SuppressionPower, GetExecutionSuppressionBonus(), FinalSuppression);
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt fired execution=%llu projectile=%s direction=%s"),
 		Context.ExecutionId, *GetNameSafe(Projectile), *Direction.ToString());
 	EndAbility(Context.ExecutionId);
