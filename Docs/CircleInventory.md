@@ -2,6 +2,8 @@
 
 `feature/CircleInventory` 전용 worktree `W-Circle`, 기준 `029b064` (PR #7 포함). 싱글플레이, 자체 술법 시스템, 미션 한정 강화석의 수직 경로다. 스킬트리·장기 재화·저장·네트워크는 이 변경 범위 밖이다.
 
+> 후속 기획 확인(2026-12-05, SkillTree 작업): 현재 구현은 유지한다. 다음 작업에서 I와 K 화면의 왼쪽에 같은 심장·서클 장착 패널을 공유하고, 실제 서클에 장착한 스킬을 같은 서클의 강화석으로 강화하도록 연결한다. 오른쪽만 인벤토리/강화석과 스킬트리로 바뀐다. 현재 정의의 고정 AbilityIds와 별도 기본/특수 슬롯 화면을 최종 서클 장착으로 간주하지 않는다. 자세한 기준은 [SkillTree의 다음 작업 기준](SkillTree.md#다음-작업-기준--공통-심장서클-ui)을 따른다. 이번 기록은 W-Tree의 문서 변경이며 W-Circle의 코드·에셋을 수정하지 않는다.
+
 ## 표준 사례 조사와 선택
 
 - [Epic UMG 드래그 가이드](https://dev.epicgames.com/documentation/en-us/unreal-engine/creating-drag-and-drop-ui-in-unreal-engine): `DetectDragIfPressed` → 별도 `UDragDropOperation`과 시각 → 대상 `OnDrop` 흐름을 사용한다. 원래 슬롯을 드래그 시작 때 비우지 않으므로 취소/범위 밖 드롭이 상태를 바꾸지 않는다.
