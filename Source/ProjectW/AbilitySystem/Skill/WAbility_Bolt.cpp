@@ -58,6 +58,7 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	}
 
 	Projectile->SetDamage(Damage);
+	Projectile->SetImpactCue(ImpactCue);
 	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
 	Projectile->SetEnvironmentalImpact(AbilityTags, SuppressionPower,
 		WFirePropagation::MakeSkillIgnitionChance(Caster, AdditionalIgnitionProbability));

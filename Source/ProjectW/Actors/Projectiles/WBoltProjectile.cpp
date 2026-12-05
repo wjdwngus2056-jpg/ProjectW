@@ -8,6 +8,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
@@ -54,6 +55,11 @@ AWBoltProjectile::AWBoltProjectile()
 void AWBoltProjectile::SetDamage(float InDamage)
 {
 	Damage = InDamage;
+}
+
+void AWBoltProjectile::SetImpactCue(const FDataTableRowHandle& InCue)
+{
+	ImpactCue = InCue;
 }
 
 void AWBoltProjectile::SetEnvironmentalImpact(const FGameplayTagContainer& InSkillTags, float InSuppressionPower,
@@ -105,6 +111,12 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	{
 		UGameplayStatics::ApplyPointDamage(
 			HitActor, Damage, GetActorForwardVector(), Hit, GetInstigatorController(), this, nullptr);
+	}
+
+	if (Hit.bBlockingHit)
+	{
+		// 환경과 전투 판정을 마친 뒤 실제 충돌 위치에서 연출만 재생한다.
+		WAbilityCue::PlayBurst(this, ImpactCue, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
 	}
 
 	Destroy();

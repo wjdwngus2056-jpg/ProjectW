@@ -5,13 +5,11 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "ProjectW/Mission/Framework/WMissionGameMode.h"
-#include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWMissionExtractionPoint::AWMissionExtractionPoint()
 {
-	PrimaryActorTick.bCanEverTick = true;
-	PrimaryActorTick.TickInterval = 0.1f;
+	PrimaryActorTick.bCanEverTick = false;
 	Marker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TestExtractionMarker"));
 	SetRootComponent(Marker);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Mesh(TEXT("/Engine/BasicShapes/Cylinder"));
@@ -27,6 +25,8 @@ AWMissionExtractionPoint::AWMissionExtractionPoint()
 	StatusText->SetRelativeRotation(FRotator(0, 180, 0));
 	StatusText->SetHorizontalAlignment(EHTA_Center);
 	StatusText->SetWorldSize(30);
+	// 지점 표식은 길 찾기에 사용하고, 현재 탈출 가능 여부는 미션 HUD에 표시한다.
+	StatusText->SetText(NSLOCTEXT("Mission", "ExtractionMarker", "탈출 지점"));
 }
 
 bool AWMissionExtractionPoint::CanInteract(AActor* Interactor) const
@@ -44,14 +44,4 @@ bool AWMissionExtractionPoint::TryInteract(AActor* Interactor)
 FText AWMissionExtractionPoint::GetInteractionText(AActor* Interactor) const
 {
 	return NSLOCTEXT("Mission", "Extract", "탈출하여 소방서로 귀환");
-}
-
-void AWMissionExtractionPoint::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-	// 테스트용 임시 표시다. 정식 탈출 이펙트·HUD는 같은 상태 조회를 재사용한다.
-	const auto* State = GetWorld()->GetGameState<AWMissionGameState>();
-	const bool bReady = State && State->IsExtractionAvailable();
-	StatusText->SetText(FText::FromString(bReady ? TEXT("[TEST] EXIT READY\nINTERACT") : TEXT("[TEST] EXIT LOCKED")));
-	StatusText->SetTextRenderColor(bReady ? FColor::Green : FColor::Silver);
 }

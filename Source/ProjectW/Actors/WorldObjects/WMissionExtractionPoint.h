@@ -29,8 +29,6 @@ public:
 	float InteractionDistance = 250;
 
 protected:
-	virtual void Tick(float DeltaSeconds) override;
-
 	UPROPERTY(VisibleAnywhere, Category = "Mission|Test Visual")
 	TObjectPtr<UStaticMeshComponent> Marker;
 

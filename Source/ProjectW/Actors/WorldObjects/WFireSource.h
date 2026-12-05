@@ -7,8 +7,8 @@
 
 class UWFireStateComponent;
 class UStaticMeshComponent;
-class UTextRenderComponent;
 class UMaterialInterface;
+class UNiagaraComponent;
 
 /** 가연성 컴포넌트를 조합한 테스트용 오브젝트·타일. 불·재 표현을 교체해도 판정은 컴포넌트에 남는다. */
 UCLASS(Blueprintable)
@@ -27,7 +27,6 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Fire")
 	TObjectPtr<UWFireStateComponent> FireState;
@@ -42,10 +41,12 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
 	TObjectPtr<UStaticMeshComponent> AshVisual;
 
-	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
-	TObjectPtr<UTextRenderComponent> StatusText;
+	/** BP에서 루프 시스템과 장착 위치를 지정한다. User.FireIntensity는 0~1이다. */
+	UPROPERTY(VisibleAnywhere, Category = "Fire|Presentation")
+	TObjectPtr<UNiagaraComponent> FlameEffect;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Fire|Test Visual")
+	/** 같은 가연성 BP라도 레벨의 표면별로 재 머티리얼을 바꿀 수 있다. */
+	UPROPERTY(EditAnywhere, Category = "Fire|Presentation")
 	TObjectPtr<UMaterialInterface> AshMaterial;
 
 	/** 바닥은 연소 후에도 지지 충돌을 유지하고, 일반 소품은 몸체 대신 재 더미만 남긴다. */
@@ -53,8 +54,7 @@ protected:
 	bool bGroundTile = false;
 
 private:
-	void UpdateTestVisual();
+	void UpdateAppearance();
 
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInterface> IntactMaterial;
+	bool bFlameLoopRequested = false;
 };
