@@ -37,6 +37,10 @@ source_map = root / 'Content/Level/L_Prototype_FireStation.umap'
 backup_map = backup / source_map.name
 if not backup_map.exists():
     backup_map.write_bytes(source_map.read_bytes())
+authority_backup = root / 'Saved/FireStationBlockout/BeforeAuthorityPass'
+authority_backup.mkdir(parents=True, exist_ok=True)
+if not (authority_backup / source_map.name).exists():
+    (authority_backup / source_map.name).write_bytes(source_map.read_bytes())
 
 for actor in original_actors:
     if TAG in [str(t) for t in actor.tags]:
@@ -50,6 +54,8 @@ palette = {
     'Stone': (0.34, 0.36, 0.35), 'Teal': (0.035, 0.25, 0.24),
     'Paper': (0.86, 0.80, 0.63), 'Water': (0.06, 0.31, 0.36),
     'Reserve': (0.24, 0.33, 0.27),
+    'RedPillar': (0.28, 0.035, 0.022), 'JadeTrim': (0.025, 0.16, 0.105),
+    'Tile': (0.035, 0.05, 0.065), 'RoofEdge': (0.58, 0.57, 0.50),
 }
 for name, color in palette.items():
     path = MATERIAL_DIR + '/M_BO_' + name
@@ -75,6 +81,7 @@ created = []
 
 def piece(name, position, size, material, folder, rotation=(0, 0, 0), solid=True, mesh=None):
     """치수는 cm. 지붕·표식은 충돌 없이, 이동 경계는 카메라 채널만 무시한다."""
+    # Python Rotator의 위치 인자 순서는 C++과 다르므로 축 이름을 명시한다.
     orientation = unreal.Rotator(pitch=rotation[0], yaw=rotation[1], roll=rotation[2])
     actor = editor.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*position), orientation)
     assert actor
@@ -92,6 +99,23 @@ def piece(name, position, size, material, folder, rotation=(0, 0, 0), solid=True
     return actor
 
 
+def roof_mass(local, width, depth, eave, rise):
+    """두 경사면과 짧은 들린 처마로 기와지붕의 실루엣만 표현한다."""
+    run = depth / 2 + 70
+    slope = math.degrees(math.atan2(rise, run))
+    span = math.hypot(run, rise)
+    lip_run, lift = 100, 25
+    for sign in (-1, 1):
+        local('Roof' + str(sign), sign * run / 2, 0, eave + rise / 2,
+              span + 10, width + 190, 28, 'Tile', pitch=-sign * slope, solid=False)
+        local('Eave' + str(sign), sign * (run + lip_run / 2), 0, eave + lift / 2,
+              math.hypot(lip_run, lift) + 8, width + 230, 24, 'Tile',
+              pitch=sign * math.degrees(math.atan2(lift, lip_run)), solid=False)
+        local('EaveEdge' + str(sign), sign * (run + lip_run), 0, eave + lift + 2,
+              18, width + 240, 20, 'RoofEdge', solid=False)
+    local('Ridge', 0, 0, eave + rise + 18, 38, width + 250, 34, 'RoofEdge', solid=False)
+
+
 def building(name, center, width, depth, yaw=0):
     """출입구와 계단이 있는 건물을 바닥·벽·기둥·맞배지붕 부품으로 구성한다."""
     # 로컬 X의 음수 쪽이 정면이다. 양옆 건물은 마당을 바라보게 회전한다.
@@ -105,35 +129,39 @@ def building(name, center, width, depth, yaw=0):
         return piece(name + '_' + label, (px, py, z), (sx, sy, sz), material, folder,
                      (pitch, yaw, 0), solid)
 
-    local('Foundation', 0, 0, 40, depth, width, 80, 'Stone')
-    local('Floor', 0, 0, 84, depth - 20, width - 20, 8, 'Timber')
-    local('RearWall', depth / 2 - 10, 0, 235, 20, width, 300, 'Plaster')
+    main = name == '01_MainHall'
+    base, body = (180, 400) if main else (80, 290)
+    local('Foundation', 0, 0, base / 2, depth, width, base, 'Stone')
+    local('FoundationCap', 0, 0, base - 8, depth + 28, width + 28, 16, 'RoofEdge')
+    local('Floor', 0, 0, base + 4, depth - 20, width - 20, 8, 'Timber')
+    local('RearWall', depth / 2 - 10, 0, base + body / 2, 20, width, body, 'Plaster')
     for sign in (-1, 1):
-        local('SideWall' + str(sign), 45, sign * (width / 2 - 10), 235, depth - 90, 20, 300, 'Plaster')
-        opening = 300 if name == '01_MainHall' else 220
+        local('SideWall' + str(sign), 45, sign * (width / 2 - 10), base + body / 2, depth - 90, 20, body, 'Plaster')
+        opening = 400 if main else 240
         segment = (width - opening) / 2
         local('FrontWall' + str(sign), -depth / 2 + 150, sign * (opening / 2 + segment / 2),
-              235, 20, segment, 300, 'Plaster')
+              base + body / 2, 20, segment, body, 'Plaster')
         local('Window' + str(sign), -depth / 2 + 137, sign * (opening / 2 + segment / 2),
-              255, 6, min(230, segment - 50), 140, 'Paper', solid=False)
+              base + body * 0.58, 6, min(260, segment - 50), body * 0.5, 'Paper', solid=False)
         for x in (-depth / 2 + 30, depth / 2 - 30):
-            local('Post_%s_%s' % (sign, x), x, sign * (width / 2 - 40), 245, 24, 24, 330, 'Timber')
+            local('Post_%s_%s' % (sign, x), x, sign * (width / 2 - 40), base + body / 2 + 10,
+                  30, 30, body + 20, 'RedPillar')
     for y in (-width / 6, width / 6):
-        local('PorchPost' + str(y), -depth / 2 + 30, y, 245, 24, 24, 330, 'Timber')
-    local('FrontBeam', -depth / 2 + 30, 0, 406, 30, width + 30, 28, 'Timber', solid=False)
+        local('PorchPost' + str(y), -depth / 2 + 30, y, base + body / 2 + 10,
+              30, 30, body + 20, 'RedPillar')
+    local('FrontBeam', -depth / 2 + 30, 0, base + body + 26, 38, width + 35, 34, 'JadeTrim', solid=False)
+    for index, y in enumerate((-width / 2 + 40, -width / 6, width / 6, width / 2 - 40)):
+        local('ColumnFoot' + str(index), -depth / 2 + 30, y, base + 22, 48, 48, 44, 'RoofEdge')
+        local('Bracket' + str(index), -depth / 2 + 25, y, base + body + 15, 110, 75, 35, 'JadeTrim', solid=False)
+    if main:
+        local('Plaque', -depth / 2 + 7, 0, base + body - 10, 14, 300, 70, 'Timber', solid=False)
     # 20cm 계단은 현재 이동 컴포넌트의 최대 보행 단차 45cm보다 낮게 둔다.
-    for step in range(3):
+    steps, run = (9, 45) if main else (3, 40)
+    for step in range(steps):
         height = 20 * (step + 1)
-        local('Step' + str(step), -depth / 2 - 100 + step * 40, 0, height / 2,
-              40, 320, height, 'Stone')
-    run = depth / 2 + 95
-    rise = 145
-    slope = math.degrees(math.atan2(rise, run))
-    span = math.hypot(run, rise)
-    for sign in (-1, 1):
-        local('Roof' + str(sign), sign * run / 2, 0, 440 + rise / 2,
-              span + 10, width + 180, 28, 'Roof', pitch=-sign * slope, solid=False)
-    local('Ridge', 0, 0, 440 + rise + 12, 36, width + 200, 34, 'Roof', solid=False)
+        local('Step' + str(step), -depth / 2 - steps * run + run / 2 + step * run, 0, height / 2,
+              run, 700 if main else 320, height, 'Stone')
+    roof_mass(local, width, depth, base + body + 70, 240 if main else 145)
 
 
 # 약 38×34m의 대지 중앙은 이동과 기능 사이 동선을 위해 비워 둔다.
@@ -142,9 +170,10 @@ for index in range(12):
     piece('ApproachStone_%02d' % index, (-1450 + index * 190, 0, 2),
           (130, 180, 4), 'Stone', '00_Ground', solid=False)
 
-building('01_MainHall', (1430, 0), 1750, 740)
-building('02_EquipmentWing', (-180, -1280), 1350, 520, 90)
-building('03_CrewWing', (-180, 1280), 1350, 520, -90)
+building('01_MainHall', (1430, 0), 1900, 820)
+# 정면은 로컬 -X이므로 음수 Y 쪽 건물은 -90도, 양수 Y 쪽은 +90도로 둔다.
+building('02_EquipmentWing', (-180, -1280), 1350, 520, -90)
+building('03_CrewWing', (-180, 1280), 1350, 520, 90)
 
 # 돌 기단·회벽·담장 덮개의 세 층으로 대지 경계를 나타낸다.
 def wall(name, x, y, sx, sy):
@@ -157,12 +186,37 @@ wall('RearWall', 1980, 0, 40, 3400)
 wall('WestWall', 100, -1680, 3800, 40)
 wall('EastWall', 100, 1680, 3800, 40)
 for sign in (-1, 1):
-    wall('FrontWall' + str(sign), -1780, sign * 990, 40, 1380)
-    piece('GatePost' + str(sign), (-1780, sign * 280, 180), (40, 40, 360), 'Timber', '05_Gate')
-    piece('GateRoof' + str(sign), (-1780 + sign * 155, 0, 415), (325, 750, 24),
-          'Roof', '05_Gate', (-sign * 16, 0, 0), solid=False)
-piece('GateBeam', (-1780, 0, 360), (45, 620, 35), 'Timber', '05_Gate', solid=False)
-piece('GateRidge', (-1780, 0, 465), (35, 780, 30), 'Roof', '05_Gate', solid=False)
+    wall('FrontWall' + str(sign), -1780, sign * 1140, 40, 1080)
+
+
+def gate_local(label, x, y, z, sx, sy, sz, material, pitch=0, solid=True):
+    return piece('Gate_' + label, (-1660 + x, y, z), (sx, sy, sz), material, '05_Gate',
+                 (pitch, 0, 0), solid)
+
+
+# 통로를 세 칸으로 나눈 2층 문루. 상부는 조형 목업이며 중앙 본청보다 낮게 둔다.
+gate_local('Plinth', 0, 0, 20, 440, 1160, 40, 'Stone')
+gate_local('Step', -240, 0, 10, 40, 1040, 20, 'Stone')
+for row, x in enumerate((-150, 150)):
+    for bay, y in enumerate((-480, -160, 160, 480)):
+        gate_local('Pier_%s_%s' % (row, bay), x, y, 115, 52, 52, 150, 'RoofEdge')
+        gate_local('LowerPost_%s_%s' % (row, bay), x, y, 295, 36, 36, 210, 'RedPillar')
+        gate_local('UpperPost_%s_%s' % (row, bay), x, y, 540, 28, 28, 200, 'RedPillar')
+        gate_local('UpperBracket_%s_%s' % (row, bay), x, y, 650, 100, 70, 30, 'JadeTrim', solid=False)
+    gate_local('LowerBeam' + str(row), x, 0, 405, 45, 1050, 38, 'JadeTrim', solid=False)
+    gate_local('Rail' + str(row), x + (-65 if row == 0 else 65), 0, 525, 24, 1080, 20, 'RedPillar', solid=False)
+    for bay in range(11):
+        gate_local('RailPanel_%s_%s' % (row, bay), x + (-65 if row == 0 else 65), -500 + bay * 100,
+                   480, 14, 68, 65, 'JadeTrim', solid=False)
+gate_local('UpperDeck', 0, 0, 420, 470, 1120, 40, 'Timber')
+gate_local('Plaque', -220, 0, 615, 12, 260, 65, 'Timber', solid=False)
+roof_mass(gate_local, 1100, 420, 680, 120)
+# 북과 깃발은 사용자가 준 참고의 형태만 간단한 도형으로 표시한다.
+piece('Gate_Drum', (-1660, 310, 545), (140, 140, 36), 'Paper', '05_Gate', (90, 0, 0), solid=False, mesh=cylinder)
+piece('Gate_DrumCenter', (-1680, 310, 545), (30, 30, 38), 'RedPillar', '05_Gate', (90, 0, 0), solid=False, mesh=cylinder)
+for sign in (-1, 1):
+    gate_local('FlagPole' + str(sign), -220, sign * 465, 560, 12, 12, 240, 'Timber', solid=False)
+    gate_local('Flag' + str(sign), -220, sign * 465, 580, 8, 80, 150, 'RedPillar', solid=False)
 
 # 우물은 통로 바깥에 둔 조형 목업이며 보충 기능은 구현하지 않는다.
 for index in range(10):
@@ -179,7 +233,7 @@ panel.set_actor_location(unreal.Vector(850, -570, 95), False, False)
 panel.set_folder_path(FOLDER + '/08_Functions')
 portal.set_actor_location(unreal.Vector(-1400, 380, 90), False, False)
 portal.set_folder_path(FOLDER + '/08_Functions')
-start.set_actor_location(unreal.Vector(-900, 0, 94), False, False)
+start.set_actor_location(unreal.Vector(-150, 0, 94), False, False)
 start.set_actor_rotation(unreal.Rotator(0, 0, 0), False)
 start.set_folder_path(FOLDER + '/08_Functions')
 for actor in (panel, portal):
@@ -206,6 +260,13 @@ old_floor.static_mesh_component.set_material(0, materials['Earth'])
 assert str(panel.get_editor_property('mission_id')) == mission_id
 assert portal.get_editor_property('use_selected_mission') == selected_mission
 assert world.get_world_settings().get_editor_property('default_game_mode') == original_mode
+by_label = {actor.get_actor_label(): actor for actor in created}
+for name, toward_y in [('02_EquipmentWing', 1), ('03_CrewWing', -1)]:
+    center = by_label['BO_' + name + '_Foundation'].get_actor_location()
+    front = by_label['BO_' + name + '_FrontBeam'].get_actor_location()
+    assert (front.y - center.y) * toward_y > 0, '양옆 건물은 마당을 향해야 합니다.'
+main_top = by_label['BO_01_MainHall_Ridge'].get_actor_bounds(False)[0].z
+assert main_top > by_label['BO_Gate_Ridge'].get_actor_bounds(False)[0].z
 editor.set_selected_level_actors([])
 worlds.set_level_viewport_camera_info(unreal.Vector(-3300, -3400, 3600), unreal.Rotator(pitch=-37, yaw=45, roll=0))
 assert levels.save_current_level()
@@ -214,8 +275,10 @@ audit = {
     'map': MAP, 'generated_actor_count': len(created), 'site_cm': [3800, 3400],
     'mission_id': mission_id, 'selected_mission_portal': selected_mission,
     'game_mode': original_mode.get_path_name(),
-    'player_start': [-900, 0, 94], 'mission_panel': [850, -570, 95], 'dispatch': [-1400, 380, 90],
-    'notes': ['관청 그레이박스 v1. 정식 건축·복식·문양 아트가 아님.',
+    'player_start': [-150, 0, 94], 'mission_panel': [850, -570, 95], 'dispatch': [-1400, 380, 90],
+    'version': 'v002', 'main_hall_platform_cm': 180, 'main_hall_roof_peak_cm': 925,
+    'gate_roof_peak_cm': 835, 'wing_roof_peak_cm': 620,
+    'notes': ['관청 그레이박스 v2. 정식 건축·복식·문양 아트가 아님.',
               '지붕 충돌 없음, 벽·바닥의 카메라 채널 무시. 현재 캐릭터·카메라 기본값 유지.',
               '수동 플레이 결과는 사용자가 확인한다.'],
     'actors': [{'label': a.get_actor_label(), 'folder': str(a.get_folder_path())} for a in created],
