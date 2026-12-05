@@ -1,0 +1,116 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataTable.h"
+#include "GameplayTagContainer.h"
+#include "WItemDefinition.generated.h"
+
+UENUM(BlueprintType)
+enum class EWItemLifetime : uint8
+{
+	Mission,
+	Owner
+};
+
+/** 행 이름은 콘텐츠 정의 ID다. 개별 보유·장착 상태는 인벤토리에만 둔다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWItemDefinition : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FLinearColor Color = FLinearColor::White;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	EWItemLifetime Lifetime = EWItemLifetime::Mission;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTagContainer ItemTags;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTagContainer CompatibleSlotTypes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTagContainer RequiredAbilityTags;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTag RequiredFeature;
+
+	/** 작은 검증 예시: 지원 기능이 있는 물 투사체의 진압량 가산. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float SuppressionBonus = 0;
+};
+
+/** 보관칸·무기/장비 자리·써클 소켓 모두 같은 안정적인 슬롯 ID를 사용한다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWItemSlotDefinition : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	bool bStorage = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTag SlotType;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTagContainer RequiredItemTags;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName CircleId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	bool bInitiallyLocked = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 DisplayOrder = 0;
+};
+
+/** 써클 ID와 술법 ID의 관계. 화면 반지름과 입력 키를 판정에 사용하지 않는다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWCircleDefinition : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TArray<FName> AbilityIds;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	bool bInitiallyUnlocked = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 DisplayOrder = 0;
+};
+
+/** 콘텐츠 위치와 명시적인 개발 지급 목록만 설정한다. 저장/진행도 소유자가 아니다. */
+UCLASS(Config=Game, DefaultConfig)
+class PROJECTW_API UWItemSettings : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> ItemTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> SlotTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> CircleTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TArray<FName> DevelopmentMissionGrants;
+};

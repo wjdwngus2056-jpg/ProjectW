@@ -13,6 +13,7 @@ class UDataTable;
 class UWMissionHUDWidget;
 class UWMissionResultWidget;
 class AGameStateBase;
+class UWMenuHost;
 struct FStreamableHandle;
 
 /** 로컬 HUD 수명의 연결자. 도메인 구독·값 변환·화면 등록 로드와 복귀 요청만 담당한다. */
@@ -25,7 +26,7 @@ public:
 	UWMissionUIBridge();
 
 	/** 현재 상태를 먼저 확보하고, 늦은 화면 로드에도 최신 스냅샷을 전달한다. */
-	void Initialize(APlayerController* OwnerController);
+	void Initialize(APlayerController* OwnerController, UWMenuHost* Host = nullptr);
 	void Shutdown();
 	void RequestReturn();
 
@@ -57,6 +58,7 @@ private:
 
 	// 이 연결자 밖으로 게임플레이 참조를 내보내지 않는다.
 	TWeakObjectPtr<APlayerController> Controller;
+	TWeakObjectPtr<UWMenuHost> MenuHost;
 	TWeakObjectPtr<AWMissionGameState> MissionState;
 	TWeakObjectPtr<UWHealthComponent> HealthSource;
 	FDelegateHandle MissionHandle;

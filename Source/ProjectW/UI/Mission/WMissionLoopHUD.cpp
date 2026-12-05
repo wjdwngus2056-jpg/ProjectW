@@ -1,6 +1,8 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WMissionLoopHUD.h"
 #include "WMissionUIBridge.h"
+#include "ProjectW/UI/Screens/WMenuHost.h"
+#include "ProjectW/UI/Inventory/WInventoryUIBridge.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "InputMappingContext.h"
@@ -13,29 +15,41 @@
 AWMissionLoopHUD::AWMissionLoopHUD()
 {
 	MissionUI = CreateDefaultSubobject<UWMissionUIBridge>(TEXT("MissionUI"));
+	MenuHost = CreateDefaultSubobject<UWMenuHost>(TEXT("MenuHost"));
+	InventoryUI = CreateDefaultSubobject<UWInventoryUIBridge>(TEXT("InventoryUI"));
 }
 
 void AWMissionLoopHUD::BeginPlay()
 {
 	Super::BeginPlay();
-	MissionUI->Initialize(PlayerOwner);
+	MenuHost->Initialize(PlayerOwner);
+	MissionUI->Initialize(PlayerOwner, MenuHost);
+	InventoryUI->Initialize(PlayerOwner, MenuHost);
 	// Pawn 입력이 닫히거나 위젯 로드가 실패해도 복귀 요청은 남긴다.
 	if (PlayerOwner && PlayerOwner->IsLocalController())
 	{
 		EnableInput(PlayerOwner);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ThisClass::RequestReturn);
+		InputComponent->BindKey(EKeys::I, IE_Pressed, this, &ThisClass::ToggleInventory);
 	}
 }
 
 void AWMissionLoopHUD::EndPlay(const EEndPlayReason::Type Reason)
 {
 	MissionUI->Shutdown();
+	InventoryUI->Shutdown();
+	MenuHost->Shutdown();
 	Super::EndPlay(Reason);
 }
 
 void AWMissionLoopHUD::RequestReturn()
 {
 	MissionUI->RequestReturn();
+}
+
+void AWMissionLoopHUD::ToggleInventory()
+{
+	InventoryUI->ToggleInventory();
 }
 
 void AWMissionLoopHUD::NotifyHitBoxClick(FName BoxName)
@@ -74,7 +88,7 @@ void AWMissionLoopHUD::DrawHUD()
 				if (Value.bCanReturn)
 				{
 					DrawRect(FLinearColor(0.08f, 0.28f, 0.4f), 30, Y, 400, 42);
-					Line(TEXT("소방서로 복귀 / 이동 재시도 [R] (클릭)"));
+					Line(TEXT("소방군 거점로 복귀 / 이동 재시도 [R] (클릭)"));
 					AddHitBox(FVector2D(30, Y - 28), FVector2D(400, 42), TEXT("ReturnToStation"), true);
 				}
 			}
@@ -89,12 +103,12 @@ void AWMissionLoopHUD::DrawHUD()
 		return;
 	}
 
-	// 소방서 화면은 후속 범위이므로 기존 정보와 상호작용 안내만 좁게 유지한다.
+	// 소방군 거점 화면은 후속 범위이므로 기존 정보와 상호작용 안내만 좁게 유지한다.
 	const auto* Station = GetWorld()->GetAuthGameMode<AWFireStationGameMode>();
 	DrawRect(FLinearColor(0.01f, 0.02f, 0.03f, 0.86f), 16, 16, Canvas->SizeX - 32, 250);
 	if (Station)
 	{
-		Line(TEXT("소방서  |  미션 패널 선택 → 출동 포탈"));
+		Line(TEXT("소방군 거점  |  미션 패널 선택 → 출동 포탈"));
 		Line(FString::Printf(TEXT("선택: %s"), *Station->GetSelectedMissionId().ToString()));
 		if (Station->HasLastResult())
 		{

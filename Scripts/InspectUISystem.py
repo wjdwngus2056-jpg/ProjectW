@@ -8,7 +8,7 @@ table = unreal.load_asset('/Game/UI/Data/DT_UIScreens')
 assert table
 original = unreal.DataTableFunctionLibrary.export_data_table_to_json_string(table)
 rows = json.loads(original)
-assert {row['Name'] for row in rows} == {'Mission.HUD', 'Mission.Result'}
+assert {'Mission.HUD', 'Mission.Result'} <= {row['Name'] for row in rows}
 audit = {'scope': 'saved asset contracts and in-memory DataTable row replacement; no gameplay simulation', 'rows': json.loads(original)}
 
 

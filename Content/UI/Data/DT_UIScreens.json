@@ -10,5 +10,11 @@
     "Layer": "Result",
     "WidgetClass": "/Game/UI/Mission/WBP_MissionResult.WBP_MissionResult_C",
     "ZOrder": 0
+  },
+  {
+    "Name": "Items.Inventory",
+    "Layer": "Menu",
+    "WidgetClass": "/Game/UI/Inventory/WBP_Inventory.WBP_Inventory_C",
+    "ZOrder": 0
   }
 ]
