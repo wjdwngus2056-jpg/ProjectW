@@ -15,7 +15,8 @@
 
 namespace
 {
-	UTextBlock* Text(UWidgetTree* Tree, const FString& Value, int32 Size)
+	// Unity 빌드에서 다른 화면의 보조 함수와 충돌하지 않도록 인벤토리 전용 이름을 사용한다.
+	UTextBlock* CreateInventoryLabel(UWidgetTree* Tree, const FString& Value, int32 Size)
 	{
 		auto* Label = Tree->ConstructWidget<UTextBlock>();
 		Label->SetText(FText::FromString(Value));
@@ -25,7 +26,7 @@ namespace
 		return Label;
 	}
 
-	void Place(UCanvasPanel* Canvas, UWidget* Widget, FVector2D Position, FVector2D Size)
+	void PlaceInventoryWidget(UCanvasPanel* Canvas, UWidget* Widget, FVector2D Position, FVector2D Size)
 	{
 		auto* Slot = Canvas->AddChildToCanvas(Widget);
 		Slot->SetPosition(Position);
@@ -40,7 +41,7 @@ void UWItemSlotWidget::NativeOnInitialized()
 	{
 		Frame = WidgetTree->ConstructWidget<UBorder>();
 		Frame->SetPadding(FMargin(6));
-		Label = Text(WidgetTree, TEXT(""), 14);
+		Label = CreateInventoryLabel(WidgetTree, TEXT(""), 14);
 		Label->SetJustification(ETextJustify::Center);
 		Frame->SetContent(Label);
 		WidgetTree->RootWidget = Frame;
@@ -124,11 +125,12 @@ void UWInventoryWidget::NativeOnInitialized()
 	bNativeLayout = true;
 	SetHeader(TEXT("소방군 · 강화석 인벤토리 [I]"));
 	OnRuneMove.AddUObject(this, &ThisClass::RequestMove);
-	Place(RightPanel, Text(WidgetTree, TEXT("보관함 · 강화를 구성할 서클 소켓으로 끌어 놓으세요."), 22), {0, 0}, {770, 65});
+	auto* StorageLabel = CreateInventoryLabel(WidgetTree, TEXT("보관함 · 강화를 구성할 서클 소켓으로 끌어 놓으세요."), 22);
+	PlaceInventoryWidget(RightPanel, StorageLabel, {0, 0}, {770, 65});
 	SlotCanvas = WidgetTree->ConstructWidget<UCanvasPanel>();
-	Place(RightPanel, SlotCanvas, {0, 76}, {790, 390});
-	StatusText = Text(WidgetTree, TEXT("빈 보관칸으로 끌어 해제 · 찬 슬롯은 먼저 비워 주세요."), 17);
-	Place(RightPanel, StatusText, {0, 468}, {780, 86});
+	PlaceInventoryWidget(RightPanel, SlotCanvas, {0, 76}, {790, 390});
+	StatusText = CreateInventoryLabel(WidgetTree, TEXT("빈 보관칸으로 끌어 해제 · 찬 슬롯은 먼저 비워 주세요."), 17);
+	PlaceInventoryWidget(RightPanel, StatusText, {0, 468}, {780, 86});
 }
 
 void UWInventoryWidget::AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size)
@@ -136,7 +138,7 @@ void UWInventoryWidget::AddSlot(const FWItemSlotView& Value, FVector2D Position,
 	auto* SlotWidget = CreateWidget<UWItemSlotWidget>(GetOwningPlayer());
 	SlotWidget->ApplySnapshot(Value);
 	RegisterItemSlot(SlotWidget, Value);
-	Place(SlotCanvas, SlotWidget, Position, Size);
+	PlaceInventoryWidget(SlotCanvas, SlotWidget, Position, Size);
 }
 
 void UWInventoryWidget::ApplySnapshot(const FWInventoryView& Value)
