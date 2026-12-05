@@ -145,7 +145,9 @@ void UWMissionUIBridge::RefreshViews()
 	else
 		Next.Guidance = FText::FromString(TEXT("모든 지정 적을 처치하세요. 화염 진압 수량은 탈출 조건이 아닙니다."));
 	if (!MissionStatus.bHasResult && (MissionStatus.Phase == EWMissionPhase::InProgress || Next.bExtractionAvailable))
-		Next.Guidance = FText::FromString(Next.Guidance.ToString() + TEXT("  [I] 강화석 · 써클"));
+		Next.Guidance = FText::FromString(Next.Guidance.ToString() + TEXT("  [I] 강화석 · 써클  [K] 술법과 수련"));
+	if (!MissionStatus.bHasResult && !MissionStatus.TravelError.IsEmpty())
+		Next.Guidance = FText::FromString(Next.Guidance.ToString() + TEXT("\n") + MissionStatus.TravelError.ToString());
 	if (MissionStatus.bHasResult || (MissionStatus.Phase != EWMissionPhase::InProgress && !Next.bExtractionAvailable))
 		Next.Interaction = FText::GetEmpty();
 
@@ -162,6 +164,7 @@ void UWMissionUIBridge::RefreshViews()
 	Result.CompletedObjectives = MissionStatus.Result.CompletedObjectives;
 	Result.RequiredObjectives = MissionStatus.Result.RequiredObjectives;
 	Result.Message = MissionStatus.Result.Message;
+	Result.CurrencyReward = MissionStatus.Result.CurrencyReward;
 	Result.TravelError = MissionStatus.TravelError;
 	const auto* Mode = GetWorld()->GetAuthGameMode<AWMissionGameMode>();
 	Result.bCanReturn = Mode && Mode->CanReturnToStation();
@@ -173,6 +176,7 @@ void UWMissionUIBridge::RefreshViews()
 		Result.ReturnStatus = FText::FromString(TEXT("소방군 거점로 복귀해 새로 출동할 수 있습니다."));
 
 	const bool bResultChanged = Result.MissionId != ResultView.MissionId || Result.bSucceeded != ResultView.bSucceeded ||
+		Result.CurrencyReward != ResultView.CurrencyReward ||
 		Result.CompletedObjectives != ResultView.CompletedObjectives || Result.RequiredObjectives != ResultView.RequiredObjectives ||
 		Result.bCanReturn != ResultView.bCanReturn || !Result.Message.EqualTo(ResultView.Message) ||
 		!Result.ReturnStatus.EqualTo(ResultView.ReturnStatus) || !Result.TravelError.EqualTo(ResultView.TravelError);

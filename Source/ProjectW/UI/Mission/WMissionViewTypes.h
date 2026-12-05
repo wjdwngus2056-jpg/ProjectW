@@ -67,4 +67,7 @@ struct PROJECTW_API FWMissionResultView
 
 	UPROPERTY(BlueprintReadOnly)
 	bool bCanReturn = false;
+
+	UPROPERTY(BlueprintReadOnly)
+	int64 CurrencyReward = 0;
 };

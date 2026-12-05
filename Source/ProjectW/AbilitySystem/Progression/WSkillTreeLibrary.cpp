@@ -2,8 +2,10 @@
 #include "WSkillTreeLibrary.h"
 #include "WSkillTreeRules.h"
 
-bool UWSkillTreeLibrary::ValidateTable(UDataTable* Table, TArray<FString>& Errors)
+TArray<FString> UWSkillTreeLibrary::ValidateTable(UDataTable* Table)
 {
 	FWSkillTreeRules Rules;
-	return Rules.Initialize(Table, Errors);
+	TArray<FString> Errors;
+	Rules.Initialize(Table, Errors);
+	return Errors;
 }

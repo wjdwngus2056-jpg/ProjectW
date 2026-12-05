@@ -150,6 +150,7 @@ void UWSkillTreeWidget::NativeOnInitialized()
 	{
 		auto* Tab = Button(WidgetTree, Names[Index], FName(*FString::FromInt(Index)));
 		Tab->OnChoice.AddUObject(this, &ThisClass::SelectBranch);
+		BranchButtons.Add(Tab);
 		Tabs->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(0, 0, 12, 0));
 	}
 	auto* Body = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -180,6 +181,8 @@ void UWSkillTreeWidget::NativeOnInitialized()
 void UWSkillTreeWidget::ApplySnapshot(const FWSkillTreeView& Value)
 {
 	Snapshot = Value;
+	if (Graph)
+		Graph->ApplyNodes(Snapshot.Nodes, SelectedBranch);
 	RefreshDisplay();
 	OnSnapshotChanged(Snapshot);
 }
@@ -188,6 +191,8 @@ void UWSkillTreeWidget::SelectBranch(FName BranchId)
 {
 	SelectedBranch = static_cast<EWSkillTreeBranch>(FCString::Atoi(*BranchId.ToString()));
 	SelectedNode = NAME_None;
+	if (Graph)
+		Graph->ApplyNodes(Snapshot.Nodes, SelectedBranch);
 	RefreshDisplay();
 }
 
@@ -201,9 +206,11 @@ void UWSkillTreeWidget::RefreshDisplay()
 {
 	if (!CurrencyText)
 		return;
+	for (int32 Index = 0; Index < BranchButtons.Num(); ++Index)
+		BranchButtons[Index]->SetBackgroundColor(Index == static_cast<int32>(SelectedBranch) ?
+			FLinearColor(0.12f, 0.5f, 0.42f) : FLinearColor(0.06f, 0.22f, 0.21f));
 	CurrencyText->SetText(FText::FromString(FString::Printf(TEXT("임무 보상 재화 %lld  ·  영구 진행"), Snapshot.Currency)));
 	StatusText->SetText(Snapshot.Status);
-	Graph->ApplyNodes(Snapshot.Nodes, SelectedBranch);
 	const auto* Node = Snapshot.Nodes.FindByPredicate([this](const auto& Item) { return Item.NodeId == SelectedNode; });
 	PurchaseButton->SetIsEnabled(Snapshot.bReady && Node && Node->State == EWSkillNodeDisplayState::Affordable);
 	EquipButton->SetIsEnabled(Snapshot.bReady && Node && Node->bActive && !Node->bEquipped && Node->State == EWSkillNodeDisplayState::Learned);
@@ -243,7 +250,12 @@ void UWSkillTreeWidget::RequestEquip(FName NodeId)
 	OnEquipRequested.Broadcast(NodeId);
 }
 
-void UWSkillTreeWidget::RequestClose()
+FReply UWSkillTreeWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
-	OnCloseRequested.Broadcast();
+	if (Event.GetKey() == EKeys::K)
+	{
+		RequestClose();
+		return FReply::Handled();
+	}
+	return Super::NativeOnPreviewKeyDown(Geometry, Event);
 }

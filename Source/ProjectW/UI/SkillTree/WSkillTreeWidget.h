@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/Button.h"
+#include "ProjectW/UI/Screens/WMenuWidget.h"
 #include "WSkillTreeViewTypes.h"
 #include "WSkillTreeWidget.generated.h"
 
@@ -12,7 +13,6 @@ class UTextBlock;
 class UVerticalBox;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWSkillTreeNodeRequest, FName);
-DECLARE_MULTICAST_DELEGATE(FWSkillTreeCloseRequest);
 
 /** 네이티브 임시 배치의 버튼도 ID만 전달한다. 장착·구매 판정은 소유하지 않는다. */
 UCLASS()
@@ -55,7 +55,7 @@ private:
 
 /** 값 스냅샷·ID 요청 전용 UMG 계약. 공용 메뉴의 생성·포커스 정책은 외부에서 연결한다. */
 UCLASS(Blueprintable)
-class PROJECTW_API UWSkillTreeWidget : public UUserWidget
+class PROJECTW_API UWSkillTreeWidget : public UWMenuWidget
 {
 	GENERATED_BODY()
 
@@ -63,7 +63,6 @@ public:
 	void ApplySnapshot(const FWSkillTreeView& Value);
 	FWSkillTreeNodeRequest OnPurchaseRequested;
 	FWSkillTreeNodeRequest OnEquipRequested;
-	FWSkillTreeCloseRequest OnCloseRequested;
 
 	UFUNCTION(BlueprintCallable, Category="SkillTree")
 	void RequestPurchase(FName NodeId);
@@ -71,11 +70,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="SkillTree")
 	void RequestEquip(FName NodeId);
 
-	UFUNCTION(BlueprintCallable, Category="SkillTree")
-	void RequestClose();
-
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 
 	UFUNCTION(BlueprintImplementableEvent, Category="SkillTree")
 	void OnSnapshotChanged(const FWSkillTreeView& Value);
@@ -108,4 +105,7 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWSkillTreeChoiceButton> EquipButton;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UWSkillTreeChoiceButton>> BranchButtons;
 };

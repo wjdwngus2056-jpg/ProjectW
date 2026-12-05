@@ -15,5 +15,5 @@ class PROJECTW_API UWSkillTreeLibrary : public UBlueprintFunctionLibrary
 
 public:
 	UFUNCTION(BlueprintCallable, Category="SkillTree")
-	static bool ValidateTable(UDataTable* Table, TArray<FString>& Errors);
+	static TArray<FString> ValidateTable(UDataTable* Table);
 };

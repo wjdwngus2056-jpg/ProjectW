@@ -7,6 +7,7 @@
 class UWMissionUIBridge;
 class UWMenuHost;
 class UWInventoryUIBridge;
+class UWSkillTreeUIBridge;
 
 /**
  * 등록 UMG 화면의 진입점. 소방군 거점 정보·화염 진단만 테스트용 임시 UI로 유지한다.
@@ -34,6 +35,7 @@ private:
 	/** 결과·요청자·중복 판정과 실제 이동은 GameMode에 맡긴다. */
 	void RequestReturn();
 	void ToggleInventory();
+	void ToggleSkillTree();
 
 	/** 다음 스킬트리 화면도 같은 등록/메뉴 수명을 사용한다. */
 	UPROPERTY(VisibleAnywhere, Category="UI")
@@ -41,6 +43,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category="UI")
 	TObjectPtr<UWInventoryUIBridge> InventoryUI;
+
+	UPROPERTY(VisibleAnywhere, Category="UI")
+	TObjectPtr<UWSkillTreeUIBridge> SkillTreeUI;
 
 	/** 월드/HUD와 같은 수명으로 구독과 화면을 정리한다. */
 	UPROPERTY(VisibleAnywhere, Category="UI")

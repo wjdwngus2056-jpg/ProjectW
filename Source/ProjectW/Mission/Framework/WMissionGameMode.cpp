@@ -351,10 +351,12 @@ bool AWMissionGameMode::TryFinishDevelopmentMission(APlayerController* Requester
 bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, APlayerController* RewardOwner)
 {
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
-	if (!State || State->bHasResult || (State->Phase != EWMissionPhase::Preparing &&
+	if (!State || bFinalizingResult || State->bHasResult || (State->Phase != EWMissionPhase::Preparing &&
 		State->Phase != EWMissionPhase::InProgress && State->Phase != EWMissionPhase::ExtractionAvailable))
 		return false;
 
+	// 저장 알림에서 재진입하더라도 같은 탈출의 결과·보상 확정을 중첩하지 않는다.
+	TGuardValue<bool> FinalizeGuard(bFinalizingResult, true);
 	FWMissionResult Result;
 	Result.AttemptId = State->AttemptId;
 	Result.MissionId = State->MissionId;

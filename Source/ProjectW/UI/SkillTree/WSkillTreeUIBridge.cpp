@@ -4,6 +4,10 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "ProjectW/Systems/Progression/WPlayerProgression.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Mission/Framework/WMissionGameState.h"
+#include "ProjectW/UI/Screens/WMenuHost.h"
+#include "GameFramework/Pawn.h"
 
 namespace
 {
@@ -21,35 +25,97 @@ namespace
 	}
 }
 
-void UWSkillTreeUIBridge::Initialize(APlayerController* Controller, UWSkillTreeWidget* Screen)
+UWSkillTreeUIBridge::UWSkillTreeUIBridge()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UWSkillTreeUIBridge::Initialize(APlayerController* OwnerController, UWMenuHost* Host)
 {
 	Shutdown();
-	Widget = Screen;
-	ULocalPlayer* Player = Controller ? Controller->GetLocalPlayer() : nullptr;
+	if (!IsValid(OwnerController) || !OwnerController->IsLocalController() || OwnerController->GetWorld() != GetWorld() || !Host)
+		return;
+	Controller = OwnerController;
+	MenuHost = Host;
+	Host->OnOpened.AddUObject(this, &ThisClass::HandleOpened);
+	Host->OnClosed.AddUObject(this, &ThisClass::HandleClosed);
+	OwnerController->OnPossessedPawnChanged.AddDynamic(this, &ThisClass::HandlePawnChanged);
+	ULocalPlayer* Player = OwnerController->GetLocalPlayer();
 	Progression = Player ? Player->GetSubsystem<UWPlayerProgression>() : nullptr;
 	if (Progression.IsValid())
 		ChangeHandle = Progression->OnChanged.AddUObject(this, &ThisClass::Refresh);
-	if (Screen)
+}
+
+void UWSkillTreeUIBridge::ToggleSkillTree()
+{
+	if (!MenuHost.IsValid() || !Controller.IsValid() || !Controller->GetPawn())
+		return;
+	if (MenuHost->IsOpenOrLoading())
 	{
-		Screen->OnPurchaseRequested.AddUObject(this, &ThisClass::Purchase);
-		Screen->OnEquipRequested.AddUObject(this, &ThisClass::Equip);
+		MenuHost->CloseMenu();
+		return;
+	}
+	const auto* Mission = GetWorld()->GetGameState<AWMissionGameState>();
+	const auto* Health = Controller->GetPawn()->FindComponentByClass<UWHealthComponent>();
+	if ((Health && Health->IsDead()) || (Mission && (Mission->HasResult() ||
+		(Mission->GetPhase() != EWMissionPhase::InProgress && !Mission->IsExtractionAvailable()))))
+		return;
+	MenuHost->OpenMenu(TEXT("Progression.SkillTree"), UWSkillTreeWidget::StaticClass());
+}
+
+void UWSkillTreeUIBridge::HandleOpened(FName ScreenId, UWMenuWidget* Menu)
+{
+	if (ScreenId != TEXT("Progression.SkillTree"))
+		return;
+	Widget = Cast<UWSkillTreeWidget>(Menu);
+	if (Widget.IsValid())
+	{
+		Widget->OnPurchaseRequested.AddUObject(this, &ThisClass::Purchase);
+		Widget->OnEquipRequested.AddUObject(this, &ThisClass::Equip);
 	}
 	Refresh();
 }
 
-void UWSkillTreeUIBridge::Shutdown()
+void UWSkillTreeUIBridge::HandleClosed()
 {
-	if (Progression.IsValid())
-		Progression->OnChanged.Remove(ChangeHandle);
 	if (Widget.IsValid())
 	{
 		Widget->OnPurchaseRequested.RemoveAll(this);
 		Widget->OnEquipRequested.RemoveAll(this);
 	}
-	ChangeHandle.Reset();
-	Progression.Reset();
 	Widget.Reset();
 	RequestStatus = FText::GetEmpty();
+}
+
+void UWSkillTreeUIBridge::HandlePawnChanged(APawn* OldPawn, APawn* NewPawn)
+{
+	if (MenuHost.IsValid())
+		MenuHost->CloseMenu();
+}
+
+void UWSkillTreeUIBridge::Shutdown()
+{
+	if (MenuHost.IsValid())
+	{
+		MenuHost->CloseMenu();
+		MenuHost->OnOpened.RemoveAll(this);
+		MenuHost->OnClosed.RemoveAll(this);
+	}
+	HandleClosed();
+	if (Progression.IsValid())
+		Progression->OnChanged.Remove(ChangeHandle);
+	if (Controller.IsValid())
+		Controller->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePawnChanged);
+	ChangeHandle.Reset();
+	Progression.Reset();
+	Controller.Reset();
+	MenuHost.Reset();
+}
+
+void UWSkillTreeUIBridge::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Shutdown();
+	Super::EndPlay(Reason);
 }
 
 void UWSkillTreeUIBridge::Refresh()

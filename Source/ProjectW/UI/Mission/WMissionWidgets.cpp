@@ -104,8 +104,9 @@ void UWMissionResultWidget::ApplySnapshot(const FWMissionResultView& Value)
 	if (ResultText)
 		ResultText->SetText(FText::FromString(Value.bSucceeded ? TEXT("미션 완료") : TEXT("미션 실패")));
 	if (DetailText)
-		DetailText->SetText(FText::FromString(FString::Printf(TEXT("%s  |  목표 %d / %d\n%s\n%s\n%s"),
+		DetailText->SetText(FText::FromString(FString::Printf(TEXT("%s  |  목표 %d / %d  |  임무 보상 재화 +%lld\n%s\n%s\n%s"),
 			*Value.MissionId.ToString(), Value.CompletedObjectives, Value.RequiredObjectives,
+			Value.CurrencyReward,
 			*Value.Message.ToString(), *Value.ReturnStatus.ToString(), *Value.TravelError.ToString())));
 	if (ReturnButton)
 		ReturnButton->SetIsEnabled(Value.bCanReturn);
