@@ -1,20 +1,24 @@
 [
   {
-    "DisplayName": "1써클 · 물 볼트 [좌클릭]",
+    "DisplayName": "1서클",
     "AbilityIds": [
       "Test_Bolt"
     ],
     "bInitiallyUnlocked": true,
     "DisplayOrder": 1,
-    "Name": "Circle.1"
+    "Name": "Circle.1",
+    "SkillSlotId": "Circle.1.Skill",
+    "InitialNodeId": "Fire.BasicBolt"
   },
   {
-    "DisplayName": "2써클 · 범위 술법 [우클릭]",
+    "DisplayName": "2서클",
     "AbilityIds": [
       "PrototypeAreaPulse"
     ],
     "bInitiallyUnlocked": true,
     "DisplayOrder": 2,
-    "Name": "Circle.2"
+    "Name": "Circle.2",
+    "SkillSlotId": "Circle.2.Skill",
+    "InitialNodeId": "Fire.WaterPulse"
   }
 ]

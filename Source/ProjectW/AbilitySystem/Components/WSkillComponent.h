@@ -10,8 +10,9 @@
 class UWAbility;
 
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWAbilityEnded, FName, uint64, bool);
+DECLARE_MULTICAST_DELEGATE(FWLoadoutChanged);
 
-/** 고정 장착 슬롯과 캐릭터별 Ability 인스턴스·쿨다운의 소유자입니다. */
+/** 캐릭터별 서클 장착·Ability 인스턴스·쿨다운의 소유자다. 기존 AI 슬롯 요청도 같은 실행을 사용한다. */
 UCLASS(ClassGroup = (Ability), meta = (BlueprintSpawnableComponent))
 class PROJECTW_API UWSkillComponent : public UActorComponent
 {
@@ -32,6 +33,14 @@ public:
 	/** 장착 요청자의 사용 자격 판정 후 호출한다. 교체에도 스킬 ID별 쿨다운은 보존한다. */
 	bool TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass);
 
+	/** 플레이어의 서클 구성 전체를 적용한다. 이동한 인스턴스와 ID별 쿨다운은 유지한다. */
+	bool ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes);
+	FName FindCircleForAbility(FName AbilityId) const;
+	UWAbility* FindAbility(FName AbilityId) const;
+	FWAbilityRequestResult TryActivateAbility(FName AbilityId, const FWAbilityContext& Request);
+	void ReleaseAbility(FName AbilityId, uint64 ExecutionId);
+	FWLoadoutChanged OnLoadoutChanged;
+
 	UFUNCTION(BlueprintPure, Category = "Ability")
 	UWAbility* GetEquippedAbility(EWAbilitySlot Slot) const;
 
@@ -47,6 +56,7 @@ protected:
 private:
 	friend class UWAbility;
 	void InitializeSlot(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass);
+	FWAbilityRequestResult ActivateInstance(UWAbility* Ability, const FWAbilityContext& Request);
 	EWAbilityRequestStatus CanUseAbility(const UWAbility& Ability) const;
 	void StartAbilityCooldown(const UWAbility& Ability, float Duration);
 
@@ -58,6 +68,12 @@ private:
 
 	UPROPERTY(Transient)
 	TMap<EWAbilitySlot, TObjectPtr<UWAbility>> EquippedAbilities;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UWAbility>> CircleAbilities;
+
+	// 기존 AI 구성도 현재 장착 인스턴스와 서클 관계를 초기화해 사용한다.
+	TMap<FName, FName> LegacyCircles;
 
 	// 슬롯이 아닌 안정적인 스킬 ID에 기록합니다. 장착 변경과 별개인 캐릭터 수명 상태입니다.
 	TMap<FName, double> CooldownEndTimes;

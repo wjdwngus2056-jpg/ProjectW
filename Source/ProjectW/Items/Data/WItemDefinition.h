@@ -88,6 +88,14 @@ struct PROJECTW_API FWCircleDefinition : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TArray<FName> AbilityIds;
 
+	/** 입력과 독립적인 스킬 자리. AbilityIds는 이전 에셋 호환용이며 효과 판정에는 쓰지 않는다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName SkillSlotId;
+
+	/** 기존 기본 제공 술법을 새 저장 형식으로 옮길 때만 사용하는 검증용 구성이다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName InitialNodeId;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	bool bInitiallyUnlocked = false;
 

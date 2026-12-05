@@ -2,6 +2,11 @@
 #include "WMissionUIBridge.h"
 
 #include "WMissionHUDWidget.h"
+#include "Engine/LocalPlayer.h"
+#include "ProjectW/Systems/Progression/WPlayerProgression.h"
+#include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+#include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "WMissionResultWidget.h"
 #include "ProjectW/UI/Screens/WMenuHost.h"
 #include "Engine/AssetManager.h"
@@ -187,6 +192,35 @@ void UWMissionUIBridge::RefreshViews()
 
 void UWMissionUIBridge::RefreshInteraction()
 {
+	// 기존 저빈도 표시 갱신에서 단축바 값만 읽는다. 위젯에는 도메인 참조를 전달하지 않는다.
+	const APawn* Pawn = Controller.IsValid() ? Controller->GetPawn().Get() : nullptr;
+	const auto* Player = Controller.IsValid() ? Controller->GetLocalPlayer() : nullptr;
+	const auto* Profile = Player ? Player->GetSubsystem<UWPlayerProgression>() : nullptr;
+	const auto* Input = Pawn ? Pawn->FindComponentByClass<UWHotbarInputComponent>() : nullptr;
+	const auto* Skills = Pawn ? Pawn->FindComponentByClass<UWSkillComponent>() : nullptr;
+	FString Bar;
+	if (Profile && Profile->IsReady() && Input && Skills)
+	{
+		const auto Benefits = Profile->GetBenefits();
+		for (FName Id : Profile->GetLoadoutRules().OrderedHotbar())
+		{
+			const FName NodeId = Profile->GetState().HotbarNodes.FindRef(Id);
+			const auto* Node = Profile->GetRules().GetNodes().Find(NodeId);
+			const auto* Class = Benefits.AbilitiesByNode.Find(NodeId);
+			const bool bEquipped = Class && Skills->FindAbility(Class->GetDefaultObject()->GetAbilityId());
+			Bar += FString::Printf(TEXT("%s[%s] %s%s"), Bar.IsEmpty() ? TEXT("") : TEXT("    |    "),
+				*Input->GetKey(Id).GetDisplayName().ToString(), Node ? *Node->DisplayName.ToString() : TEXT("비어 있음"),
+				Node && !bEquipped ? TEXT(" (미장착)") : TEXT(""));
+		}
+	}
+	const FText BarText = FText::FromString(Bar);
+	if (!BarText.EqualTo(HUDView.Hotbar))
+	{
+		HUDView.Hotbar = BarText;
+		if (HUDWidget)
+			HUDWidget->ApplySnapshot(HUDView);
+	}
+
 	FText Text;
 	if (IsMissionActive() && !HasResult() && (MissionStatus.Phase == EWMissionPhase::InProgress || HUDView.bExtractionAvailable))
 	{

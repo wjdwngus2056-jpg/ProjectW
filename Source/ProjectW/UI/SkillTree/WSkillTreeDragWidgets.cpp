@@ -75,7 +75,7 @@ void UWSkillTreeNodeCard::NativeOnDragDetected(const FGeometry& Geometry, const 
 		return;
 	auto* Drag = NewObject<UWSkillDragOperation>(this);
 	Drag->Request = Snapshot.Drag;
-	Drag->PreviewSlot = Snapshot.AllowedSlot;
+	Drag->EligibleTargets = Snapshot.EligibleTargets;
 	// 원본 카드는 그대로 두고 시각 사본만 끈다. 범위 밖·취소·실패에는 원상 복구 작업도 필요 없다.
 	auto* Visual = CreateWidget<UWSkillTreeNodeCard>(GetOwningPlayer());
 	Visual->ApplySnapshot(Snapshot);
@@ -84,6 +84,7 @@ void UWSkillTreeNodeCard::NativeOnDragDetected(const FGeometry& Geometry, const 
 	Drag->DefaultDragVisual = Visual;
 	Drag->Pivot = EDragPivot::CenterCenter;
 	Operation = Drag;
+	OnDragStarted.Broadcast(Drag);
 }
 
 void UWSkillTreeEquipSlot::NativeOnInitialized()

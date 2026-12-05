@@ -5,6 +5,7 @@
 #include "Blueprint/DragDropOperation.h"
 #include "Blueprint/UserWidget.h"
 #include "WSkillTreeViewTypes.h"
+#include "WCircleMenuWidget.h"
 #include "WSkillTreeDragWidgets.generated.h"
 
 class UBorder;
@@ -26,6 +27,9 @@ public:
 	// 드롭 강조 표시 전용 힌트다. 실제 슬롯 호환성은 도메인이 정의에서 다시 검사한다.
 	UPROPERTY(BlueprintReadOnly)
 	EWAbilitySlot PreviewSlot = EWAbilitySlot::BasicAttack;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FName> EligibleTargets;
 };
 
 /** 클릭은 상세 선택, 습득한 액티브의 끌기는 장착 요청을 준비한다. 취소에는 상태 변경이 없다. */
@@ -37,6 +41,7 @@ class PROJECTW_API UWSkillTreeNodeCard : public UUserWidget
 public:
 	void ApplySnapshot(const FWSkillTreeNodeView& Value);
 	FWSkillCardSelected OnSelected;
+	FWLoadoutDragStarted OnDragStarted;
 
 protected:
 	virtual void NativeOnInitialized() override;

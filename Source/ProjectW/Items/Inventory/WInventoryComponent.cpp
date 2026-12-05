@@ -2,6 +2,7 @@
 #include "WInventoryComponent.h"
 
 #include "GameFramework/Actor.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 
 DEFINE_LOG_CATEGORY(LogWItems);
@@ -32,16 +33,9 @@ bool UWInventoryComponent::LoadDefinitions()
 		UE_LOG(LogWItems, Warning, TEXT("Item definition tables missing or wrong row types"));
 		return false;
 	}
-	TSet<FName> AbilityIds;
 	for (FName Id : CircleTable->GetRowNames())
 	{
 		const auto& Row = *CircleTable->FindRow<FWCircleDefinition>(Id, TEXT("Circles"));
-		for (FName Ability : Row.AbilityIds)
-		{
-			if (Ability.IsNone() || AbilityIds.Contains(Ability))
-				return false;
-			AbilityIds.Add(Ability);
-		}
 		Circles.Add(Id, Row);
 		if (Row.bInitiallyUnlocked)
 			UnlockedCircles.Add(Id);
@@ -147,13 +141,13 @@ bool UWInventoryComponent::TryGrantItem(FName DefinitionId)
 	return false;
 }
 
-bool UWInventoryComponent::TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason)
+bool UWInventoryComponent::CanMoveItem(const FWItemMoveRequest& Request, FText& OutReason) const
 {
 	auto Reject = [&OutReason](const TCHAR* Reason) { OutReason = FText::FromString(Reason); return false; };
 	// 모든 검증이 끝날 때까지 상태와 리비전을 건드리지 않는다. 취소/잘못된 드롭은 요청 자체가 없다.
 	if (!CanInteract() || Request.OwnerId != OwnerId || Request.AttemptId != ActiveAttempt || Request.Revision != Revision)
 		return Reject(TEXT("현재 보유 상태가 바뀌었습니다. 다시 드래그하세요."));
-	FWOwnedItem* Item = Items.FindByPredicate([&Request](const FWOwnedItem& Value) { return Value.Id == Request.ItemId; });
+	const FWOwnedItem* Item = Items.FindByPredicate([&Request](const FWOwnedItem& Value) { return Value.Id == Request.ItemId; });
 	if (!Item || !Request.ItemId.IsValid() || Item->SlotId != Request.SourceSlotId ||
 		(Item->MissionId.IsValid() && Item->MissionId != ActiveAttempt))
 		return Reject(TEXT("현재 보유 아이템과 출발 위치가 일치하지 않습니다."));
@@ -165,6 +159,17 @@ bool UWInventoryComponent::TryMoveItem(const FWItemMoveRequest& Request, FText& 
 		return Reject(TEXT("이 아이템과 호환되지 않는 슬롯입니다."));
 	if (FindAt(Request.TargetSlotId))
 		return Reject(TEXT("찬 슬롯은 교체하지 않습니다. 먼저 빈 보관칸으로 해제하세요. (임시 규칙)"));
+
+	OutReason = FText::GetEmpty();
+	return true;
+}
+
+bool UWInventoryComponent::TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason)
+{
+	if (!CanMoveItem(Request, OutReason))
+		return false;
+	auto* Item = Items.FindByPredicate([&Request](const FWOwnedItem& Value) { return Value.Id == Request.ItemId; });
+	const auto* Target = Slots.Find(Request.TargetSlotId);
 
 	UE_LOG(LogWItems, Log, TEXT("Move Owner=%s Item=%s Definition=%s From=%s To=%s Revision=%lld"),
 		*OwnerId.ToString(), *Item->Id.ToString(), *Item->DefinitionId.ToString(),
@@ -212,6 +217,14 @@ FWInventoryView UWInventoryComponent::GetSnapshot() const
 				Value.Color = Definition->Color;
 			}
 		}
+		for (FName Target : Ids)
+		{
+			auto Request = Value.Drag;
+			Request.TargetSlotId = Target;
+			FText Reason;
+			if (CanMoveItem(Request, Reason))
+				Value.EligibleTargets.Add(Target);
+		}
 		View.Slots.Add(Value);
 	}
 	Circles.GetKeys(Ids);
@@ -231,12 +244,9 @@ float UWInventoryComponent::GetSuppressionBonus(FName AbilityId, const FGameplay
 {
 	if (!CanInteract() || !ActiveAttempt.IsValid())
 		return 0;
-	FName CircleId;
-	for (const auto& Entry : Circles)
-	{
-		if (UnlockedCircles.Contains(Entry.Key) && Entry.Value.AbilityIds.Contains(AbilityId))
-			CircleId = Entry.Key;
-	}
+	// 효과는 실제 장착 인스턴스의 서클을 조회한다. 입력 키와 이전 고정 ID 목록은 판정에 쓰지 않는다.
+	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
+	const FName CircleId = Skills ? Skills->FindCircleForAbility(AbilityId) : NAME_None;
 	if (CircleId.IsNone())
 		return 0;
 	float Bonus = 0;

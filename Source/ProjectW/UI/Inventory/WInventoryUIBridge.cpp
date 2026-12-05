@@ -2,6 +2,9 @@
 #include "WInventoryUIBridge.h"
 
 #include "WInventoryWidget.h"
+#include "Engine/LocalPlayer.h"
+#include "ProjectW/Systems/Progression/WPlayerProgression.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
@@ -61,6 +64,12 @@ void UWInventoryUIBridge::HandleOpened(FName ScreenId, UWMenuWidget* Menu)
 	if (Screen.IsValid())
 	{
 		Screen->OnMoveRequested.AddDynamic(this, &ThisClass::RequestMove);
+		Progression = Controller->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>();
+		Skills = Controller->GetPawn() ? Controller->GetPawn()->FindComponentByClass<UWSkillComponent>() : nullptr;
+		if (Progression.IsValid())
+			Progression->OnChanged.AddUObject(this, &ThisClass::RefreshSnapshot);
+		if (Skills.IsValid())
+			Skills->OnLoadoutChanged.AddUObject(this, &ThisClass::RefreshSnapshot);
 		RefreshSnapshot();
 	}
 }
@@ -69,13 +78,22 @@ void UWInventoryUIBridge::HandleClosed()
 {
 	if (Screen.IsValid())
 		Screen->OnMoveRequested.RemoveAll(this);
+	if (Progression.IsValid())
+		Progression->OnChanged.RemoveAll(this);
+	if (Skills.IsValid())
+		Skills->OnLoadoutChanged.RemoveAll(this);
+	Progression.Reset();
+	Skills.Reset();
 	Screen.Reset();
 }
 
 void UWInventoryUIBridge::RefreshSnapshot()
 {
 	if (Screen.IsValid() && Source.IsValid())
+	{
+		Screen->ApplyLoadout(WBuildCircleLoadoutView(Controller.Get()), false);
 		Screen->ApplySnapshot(Source->GetSnapshot());
+	}
 }
 
 void UWInventoryUIBridge::RequestMove(const FWItemMoveRequest& Request)

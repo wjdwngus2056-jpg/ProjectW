@@ -42,4 +42,6 @@ private:
 	TWeakObjectPtr<UWInventoryComponent> Source;
 	TWeakObjectPtr<UWInventoryWidget> Screen;
 	FDelegateHandle ChangeHandle;
+	TWeakObjectPtr<class UWPlayerProgression> Progression;
+	TWeakObjectPtr<class UWSkillComponent> Skills;
 };
