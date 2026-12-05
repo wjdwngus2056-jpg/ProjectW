@@ -31,18 +31,24 @@
     "shared_registry_changed": false
   },
   "user_play": {
-    "status": "pending",
+    "status": "one window launched; awaiting user feedback",
     "checks": [
       "I/K same circles and mode restrictions",
       "drag dimming, valid target glow and cancellation",
       "hotbar assignment and key selection",
       "key persistence after restart",
       "mission roundtrip"
+    ],
+    "startup_checks": [
+      "existing progression migration ready",
+      "4 hotbar mappings registered",
+      "FireStation world started"
     ]
   },
   "limitations": [
     "prototype counts and balance",
     "one instance per AbilityId",
     "EnhancedInput key save API does not report persistence success"
-  ]
+  ],
+  "pull_request": "https://github.com/wjdwngus2056-jpg/ProjectW/pull/10"
 }
