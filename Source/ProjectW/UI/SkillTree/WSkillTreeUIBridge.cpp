@@ -8,6 +8,8 @@
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "ProjectW/UI/Screens/WMenuHost.h"
 #include "GameFramework/Pawn.h"
+#include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 
 namespace
 {
@@ -20,6 +22,9 @@ namespace
 		case EWProgressionResult::MissingPrerequisite: return FText::FromString(TEXT("선행 노드를 먼저 습득하세요."));
 		case EWProgressionResult::InsufficientCurrency: return FText::FromString(TEXT("임무 보상 재화가 부족합니다."));
 		case EWProgressionResult::SaveFailed: return FText::FromString(TEXT("저장에 실패했습니다. 진행을 변경하지 않았습니다."));
+		case EWProgressionResult::WrongSlot: return FText::FromString(TEXT("이 스킬은 해당 슬롯에 장착할 수 없습니다. 기본/특수 슬롯을 확인하세요."));
+		case EWProgressionResult::NotLearned: return FText::FromString(TEXT("먼저 스킬을 습득하세요. 패시브는 슬롯 장착 없이 적용됩니다."));
+		case EWProgressionResult::StaleRequest: return FText::FromString(TEXT("끌기 이후 진행 상태가 바뀌었습니다. 스킬을 다시 끌어 주세요."));
 		default: return FText::FromString(TEXT("현재 요청을 처리할 수 없습니다. 정의와 진행 상태를 확인하세요."));
 		}
 	}
@@ -124,13 +129,35 @@ void UWSkillTreeUIBridge::Refresh()
 		return;
 	FWSkillTreeView View;
 	View.bReady = Progression.IsValid() && Progression->IsReady();
-	View.Status = RequestStatus.IsEmpty() ? FText::FromString(TEXT("테스트용 임시 UI · 재시작 뒤에도 습득과 잔액을 유지합니다.")) : RequestStatus;
+	View.Status = RequestStatus.IsEmpty() ? FText::FromString(TEXT("습득한 액티브를 아래 기본/특수 슬롯으로 끌어 장착 · 테스트용 임시 UI")) : RequestStatus;
 	if (Progression.IsValid())
 	{
 		View.Currency = Progression->GetState().Currency;
 		if (!View.bReady)
 			View.Status = FText::FromString(Progression->GetError());
 		const auto Benefits = Progression->GetBenefits();
+		const APawn* Pawn = Controller.IsValid() ? Controller->GetPawn() : nullptr;
+		const auto* Skills = Pawn ? Pawn->FindComponentByClass<UWSkillComponent>() : nullptr;
+		// 기본 제공 구성도 포함해 현재 실제 실행 슬롯을 표시한다. 저장 선택만으로 적용 성공을 꾸미지 않는다.
+		for (EWAbilitySlot SlotId : { EWAbilitySlot::BasicAttack, EWAbilitySlot::SpecialAttack })
+		{
+			FWSkillTreeSlotView SlotView;
+			SlotView.Slot = SlotId;
+			SlotView.Label = FText::FromString(SlotId == EWAbilitySlot::BasicAttack ? TEXT("기본공격 [좌클릭]") : TEXT("특수공격 [우클릭]"));
+			const UWAbility* Equipped = Skills ? Skills->GetEquippedAbility(SlotId) : nullptr;
+			SlotView.AbilityName = Equipped ? FText::FromName(Equipped->GetAbilityId()) : FText::FromString(TEXT("비어 있음"));
+			for (const auto& Entry : Progression->GetRules().GetNodes())
+			{
+				const auto* Unlock = Cast<UWLearnAbilityEffect>(Entry.Value.Effect.Get());
+				if (Equipped && Unlock && Unlock->AbilityClass == Equipped->GetClass())
+				{
+					SlotView.NodeId = Entry.Key;
+					SlotView.AbilityName = Entry.Value.DisplayName;
+					break;
+				}
+			}
+			View.Slots.Add(SlotView);
+		}
 		for (const auto& Entry : Progression->GetRules().GetNodes())
 		{
 			FWSkillTreeNodeView Node;
@@ -143,8 +170,13 @@ void UWSkillTreeUIBridge::Refresh()
 			Node.Prerequisites = Entry.Value.Prerequisites;
 			Node.bDevelopmentSample = Entry.Value.bDevelopmentSample;
 			Node.bActive = Benefits.AbilitiesByNode.Contains(Entry.Key) || Cast<UWLearnAbilityEffect>(Entry.Value.Effect.Get()) != nullptr;
-			for (const auto& Equipped : Progression->GetState().EquippedNodes)
-				Node.bEquipped |= Equipped.Value == Entry.Key;
+			Node.Drag.OwnerId = Progression->GetOwnerId();
+			Node.Drag.Revision = Progression->GetRevision();
+			Node.Drag.NodeId = Entry.Key;
+			if (const auto* Unlock = Cast<UWLearnAbilityEffect>(Entry.Value.Effect.Get()); Unlock && Unlock->AbilityClass)
+				Node.AllowedSlot = Unlock->AbilityClass.GetDefaultObject()->GetAllowedSlot();
+			for (const auto& Equipped : View.Slots)
+				Node.bEquipped |= Equipped.NodeId == Entry.Key;
 			const auto Status = Progression->GetRules().CanPurchase(Progression->GetState(), Entry.Key);
 			Node.State = Status == EWProgressionResult::AlreadyLearned ? EWSkillNodeDisplayState::Learned :
 				(Status == EWProgressionResult::Accepted ? EWSkillNodeDisplayState::Affordable :
@@ -162,8 +194,8 @@ void UWSkillTreeUIBridge::Purchase(FName NodeId)
 	Refresh();
 }
 
-void UWSkillTreeUIBridge::Equip(FName NodeId)
+void UWSkillTreeUIBridge::Equip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot)
 {
-	RequestStatus = RequestText(Progression.IsValid() ? Progression->TryEquip(NodeId) : EWProgressionResult::Unavailable);
+	RequestStatus = RequestText(Progression.IsValid() && Widget.IsValid() ? Progression->TryEquip(Request, TargetSlot) : EWProgressionResult::Unavailable);
 	Refresh();
 }

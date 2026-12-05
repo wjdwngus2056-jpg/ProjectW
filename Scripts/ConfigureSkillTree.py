@@ -1,5 +1,6 @@
 """스킬트리 소유 에셋만 최초 생성한다. 공용 메뉴 등록·미션 테이블은 여기서 수정하지 않는다."""
 from pathlib import Path
+import json
 import unreal
 
 root = Path(unreal.Paths.project_dir())
@@ -25,6 +26,9 @@ def effect(name, cls, **values):
 water = unreal.load_asset('/Game/AbilitySystem/Prototype/AS_PrototypeAreaPulse')
 assert water
 effect('DA_LearnWaterPulse', unreal.WLearnAbilityEffect, ability_class=water.generated_class())
+bolt = unreal.load_asset('/Game/AbilitySystem/Bolts/AS_Test_Bolt')
+assert bolt
+effect('DA_LearnBasicBolt', unreal.WLearnAbilityEffect, ability_class=bolt.generated_class())
 effect('DA_LearnFirstAid', unreal.WLearnAbilityEffect, ability_class=unreal.WAbility_FirstAid)
 effect('DA_LearnMelee', unreal.WLearnAbilityEffect, ability_class=unreal.WAbility_Melee)
 effect('DA_FirstAidBonus', unreal.WFirstAidBonusEffect, healing_bonus=15.0)
@@ -33,6 +37,13 @@ effect('DA_CurrencyBonus', unreal.WMissionCurrencyBonusEffect, bonus_basis_point
 table_path = '/Game/AbilitySystem/Progression/DT_SkillTree'
 if unreal.EditorAssetLibrary.does_asset_exist(table_path):
     table = unreal.load_asset(table_path)
+    # 후속 추가 노드만 보강하고 기존 비용·효과·위치와 사용자 편집은 그대로 유지한다.
+    rows = json.loads(unreal.DataTableFunctionLibrary.export_data_table_to_json_string(table))
+    if not any(row['Name'] == 'Fire.BasicBolt' for row in rows):
+        source_rows = json.loads((root / 'Content/AbilitySystem/Progression/DT_SkillTree.json').read_text(encoding='utf-8-sig'))
+        rows.append(next(row for row in source_rows if row['Name'] == 'Fire.BasicBolt'))
+        assert unreal.DataTableFunctionLibrary.fill_data_table_from_json_string(table, json.dumps(rows))
+        assert unreal.EditorAssetLibrary.save_loaded_asset(table, only_if_is_dirty=False)
 else:
     factory = unreal.DataTableFactory()
     factory.set_editor_property('struct', unreal.load_object(None, '/Script/ProjectW.WSkillTreeNode'))

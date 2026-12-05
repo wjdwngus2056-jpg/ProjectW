@@ -7,6 +7,7 @@
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/ScaleBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -15,17 +16,6 @@
 
 namespace
 {
-	FLinearColor NodeColor(EWSkillNodeDisplayState State)
-	{
-		switch (State)
-		{
-		case EWSkillNodeDisplayState::Affordable: return FLinearColor(0.05f, 0.4f, 0.35f);
-		case EWSkillNodeDisplayState::Learned: return FLinearColor(0.55f, 0.37f, 0.12f);
-		case EWSkillNodeDisplayState::InsufficientCurrency: return FLinearColor(0.23f, 0.19f, 0.14f);
-		default: return FLinearColor(0.08f, 0.11f, 0.12f);
-		}
-	}
-
 	const TCHAR* StateText(EWSkillNodeDisplayState State)
 	{
 		switch (State)
@@ -44,6 +34,7 @@ namespace
 		Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.94f, 0.88f, 0.7f)));
 		Label->SetText(FText::FromString(Value));
 		Label->SetAutoWrapText(true);
+		Label->SetVisibility(ESlateVisibility::HitTestInvisible);
 		return Label;
 	}
 
@@ -84,10 +75,9 @@ void UWSkillTreeGraphWidget::ApplyNodes(const TArray<FWSkillTreeNodeView>& Nodes
 		if (Node.Branch != Branch)
 			continue;
 		VisibleNodes.Add(Node);
-		auto* Card = Button(WidgetTree, FString::Printf(TEXT("%s\n%s · %s\n비용 %lld%s"), *Node.DisplayName.ToString(),
-			Node.bActive ? TEXT("액티브") : TEXT("패시브"), StateText(Node.State), Node.Cost, Node.bEquipped ? TEXT(" · 장착 중") : TEXT("")), Node.NodeId);
-		Card->SetBackgroundColor(NodeColor(Node.State));
-		Card->OnChoice.AddWeakLambda(this, [this](FName Id) { OnNodeSelected.Broadcast(Id); });
+		auto* Card = CreateWidget<UWSkillTreeNodeCard>(GetOwningPlayer());
+		Card->ApplySnapshot(Node);
+		Card->OnSelected.AddWeakLambda(this, [this](FName Id) { OnNodeSelected.Broadcast(Id); });
 		auto* CardSlot = Canvas->AddChildToCanvas(Card);
 		CardSlot->SetPosition(Node.Position);
 		CardSlot->SetSize(FVector2D(220, 96));
@@ -129,15 +119,19 @@ void UWSkillTreeWidget::NativeOnInitialized()
 	if (WidgetTree->RootWidget)
 		return;
 	// 테스트용 임시 UI: 소방군의 청록·크림·황토색 비도트 화면이다. 정식 프레임·콘텐츠로 교체한다.
-	auto* Root = WidgetTree->ConstructWidget<UCanvasPanel>();
+	auto* Root = WidgetTree->ConstructWidget<UBorder>();
+	Root->SetBrushColor(FLinearColor(0.008f, 0.02f, 0.02f, 0.96f));
 	WidgetTree->RootWidget = Root;
+	auto* Scale = WidgetTree->ConstructWidget<UScaleBox>();
+	Root->SetContent(Scale);
+	auto* Size = WidgetTree->ConstructWidget<USizeBox>();
+	Size->SetWidthOverride(1120);
+	Size->SetHeightOverride(740);
+	Scale->SetContent(Size);
 	auto* Panel = WidgetTree->ConstructWidget<UBorder>();
 	Panel->SetBrushColor(FLinearColor(0.015f, 0.055f, 0.05f, 0.98f));
 	Panel->SetPadding(FMargin(24));
-	auto* PanelSlot = Root->AddChildToCanvas(Panel);
-	PanelSlot->SetAnchors(FAnchors(0.5f));
-	PanelSlot->SetAlignment(FVector2D(0.5f));
-	PanelSlot->SetSize(FVector2D(1120, 680));
+	Size->SetContent(Panel);
 	auto* Lines = WidgetTree->ConstructWidget<UVerticalBox>();
 	Panel->SetContent(Lines);
 	Lines->AddChildToVerticalBox(Text(WidgetTree, TEXT("소방군 · 술법과 수련"), 28));
@@ -157,7 +151,7 @@ void UWSkillTreeWidget::NativeOnInitialized()
 	Lines->AddChildToVerticalBox(Body)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 	auto* GraphSize = WidgetTree->ConstructWidget<USizeBox>();
 	GraphSize->SetWidthOverride(740);
-	GraphSize->SetHeightOverride(420);
+	GraphSize->SetHeightOverride(360);
 	Graph = CreateWidget<UWSkillTreeGraphWidget>(GetOwningPlayer());
 	Graph->OnNodeSelected.AddUObject(this, &ThisClass::SelectNode);
 	GraphSize->SetContent(Graph);
@@ -166,12 +160,30 @@ void UWSkillTreeWidget::NativeOnInitialized()
 	Body->AddChildToHorizontalBox(DetailText)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 	StatusText = Text(WidgetTree, TEXT(""), 16);
 	Lines->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(0, 8));
+	auto* Slots = WidgetTree->ConstructWidget<UHorizontalBox>();
+	Lines->AddChildToVerticalBox(Slots)->SetPadding(FMargin(0, 0, 0, 10));
+	for (EWAbilitySlot SlotId : { EWAbilitySlot::BasicAttack, EWAbilitySlot::SpecialAttack })
+	{
+		auto* EquipSlot = CreateWidget<UWSkillTreeEquipSlot>(GetOwningPlayer());
+		FWSkillTreeSlotView InitialSlot;
+		InitialSlot.Slot = SlotId;
+		InitialSlot.Label = FText::FromString(SlotId == EWAbilitySlot::BasicAttack ? TEXT("기본공격 [좌클릭]") : TEXT("특수공격 [우클릭]"));
+		InitialSlot.AbilityName = FText::FromString(TEXT("연결 대기"));
+		EquipSlot->ApplySnapshot(InitialSlot);
+		EquipSlot->OnEquipRequested.AddUObject(this, &ThisClass::RequestEquip);
+		auto* SlotSize = WidgetTree->ConstructWidget<USizeBox>();
+		SlotSize->SetHeightOverride(72);
+		SlotSize->SetContent(EquipSlot);
+		auto* Layout = Slots->AddChildToHorizontalBox(SlotSize);
+		Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		Layout->SetPadding(FMargin(0, 0, 12, 0));
+		EquipSlots.Add(EquipSlot);
+	}
 	auto* Actions = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Lines->AddChildToVerticalBox(Actions);
 	PurchaseButton = Button(WidgetTree, TEXT("배우기 / 강화"), TEXT("Buy"));
-	EquipButton = Button(WidgetTree, TEXT("액티브 장착"), TEXT("Equip"));
 	auto* Close = Button(WidgetTree, TEXT("닫기"), TEXT("Close"));
-	for (auto* Action : { PurchaseButton.Get(), EquipButton.Get(), Close })
+	for (auto* Action : { PurchaseButton.Get(), Close })
 	{
 		Action->OnChoice.AddUObject(this, &ThisClass::HandleAction);
 		Actions->AddChildToHorizontalBox(Action)->SetPadding(FMargin(0, 0, 16, 0));
@@ -211,9 +223,13 @@ void UWSkillTreeWidget::RefreshDisplay()
 			FLinearColor(0.12f, 0.5f, 0.42f) : FLinearColor(0.06f, 0.22f, 0.21f));
 	CurrencyText->SetText(FText::FromString(FString::Printf(TEXT("임무 보상 재화 %lld  ·  영구 진행"), Snapshot.Currency)));
 	StatusText->SetText(Snapshot.Status);
+	for (int32 Index = 0; Index < EquipSlots.Num() && Index < Snapshot.Slots.Num(); ++Index)
+	{
+		EquipSlots[Index]->ApplySnapshot(Snapshot.Slots[Index]);
+		EquipSlots[Index]->SetIsEnabled(Snapshot.bReady);
+	}
 	const auto* Node = Snapshot.Nodes.FindByPredicate([this](const auto& Item) { return Item.NodeId == SelectedNode; });
 	PurchaseButton->SetIsEnabled(Snapshot.bReady && Node && Node->State == EWSkillNodeDisplayState::Affordable);
-	EquipButton->SetIsEnabled(Snapshot.bReady && Node && Node->bActive && !Node->bEquipped && Node->State == EWSkillNodeDisplayState::Learned);
 	if (!Node)
 	{
 		DetailText->SetText(FText::FromString(TEXT("노드를 선택하면 효과와 선행 조건을 확인합니다.")));
@@ -234,8 +250,6 @@ void UWSkillTreeWidget::HandleAction(FName Action)
 {
 	if (Action == TEXT("Buy"))
 		RequestPurchase(SelectedNode);
-	else if (Action == TEXT("Equip"))
-		RequestEquip(SelectedNode);
 	else
 		RequestClose();
 }
@@ -245,9 +259,9 @@ void UWSkillTreeWidget::RequestPurchase(FName NodeId)
 	OnPurchaseRequested.Broadcast(NodeId);
 }
 
-void UWSkillTreeWidget::RequestEquip(FName NodeId)
+void UWSkillTreeWidget::RequestEquip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot)
 {
-	OnEquipRequested.Broadcast(NodeId);
+	OnEquipRequested.Broadcast(Request, TargetSlot);
 }
 
 FReply UWSkillTreeWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)

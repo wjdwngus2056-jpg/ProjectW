@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "WSkillTreeDefinition.h"
 #include "WSkillTreeEffect.h"
+#include "WSkillEquipRequest.h"
 #include "ProjectW/Systems/Progression/WProgressionState.h"
 
 class UDataTable;
@@ -17,7 +18,10 @@ public:
 	bool ValidateState(const FWProgressionState& State, FString& Error) const;
 	EWProgressionResult CanPurchase(const FWProgressionState& State, FName NodeId) const;
 	EWProgressionResult Purchase(FWProgressionState& Candidate, FName NodeId) const;
-	EWProgressionResult Equip(FWProgressionState& Candidate, FName NodeId) const;
+	/** 취소·호환되지 않는 슬롯·오래된 드래그에는 후보 상태도 바꾸지 않는다. */
+	EWProgressionResult Equip(FWProgressionState& Candidate, const FWLearnedSkillDrag& Request,
+		const FGuid& OwnerId, int64 Revision, EWAbilitySlot TargetSlot) const;
+	bool AddInitialNodes(FWProgressionState& Candidate) const;
 	EWProgressionResult Reward(FWProgressionState& Candidate, const FGuid& AttemptId, FName MissionId,
 		int64 BaseAmount, int64& GrantedAmount) const;
 	FWSkillTreeBenefits GetBenefits(const FWProgressionState& State) const;

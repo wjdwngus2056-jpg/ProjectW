@@ -9,6 +9,7 @@ DEFINE_LOG_CATEGORY(LogWProgression);
 void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	OwnerId = FGuid::NewGuid();
 	NodeTable = GetDefault<UWProgressionSettings>()->NodeTable.LoadSynchronous();
 	TArray<FString> Errors;
 	if (!Rules.Initialize(NodeTable, Errors))
@@ -25,6 +26,10 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		UE_LOG(LogWProgression, Error, TEXT("Progression load blocked: %s"), *LastError);
 		return;
 	}
+	// 기존 진행·장착 선택을 보존하며 새 기본 제공 노드만 같은 저장 거래로 보강한다.
+	auto Candidate = State;
+	if (Rules.AddInitialNodes(Candidate) && Commit(Candidate) != EWProgressionResult::Accepted)
+		return;
 	bReady = true;
 	UE_LOG(LogWProgression, Log, TEXT("Progression ready revision=%lld currency=%lld learned=%d receipts=%d"),
 		Revision, State.Currency, State.LearnedNodes.Num(), State.RewardReceipts.Num());
@@ -77,7 +82,7 @@ EWProgressionResult UWPlayerProgression::TryPurchase(FName NodeId)
 	return Result == EWProgressionResult::Accepted ? Commit(Candidate) : Result;
 }
 
-EWProgressionResult UWPlayerProgression::TryEquip(FName NodeId)
+EWProgressionResult UWPlayerProgression::TryEquip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot)
 {
 	if (!bReady)
 		return EWProgressionResult::Unavailable;
@@ -85,8 +90,13 @@ EWProgressionResult UWPlayerProgression::TryEquip(FName NodeId)
 		return EWProgressionResult::Busy;
 	TGuardValue<bool> Guard(bTransaction, true);
 	auto Candidate = State;
-	const auto Result = Rules.Equip(Candidate, NodeId);
-	return Result == EWProgressionResult::Accepted ? Commit(Candidate) : Result;
+	const auto Result = Rules.Equip(Candidate, Request, OwnerId, Revision, TargetSlot);
+	if (Result != EWProgressionResult::Accepted)
+		return Result;
+	// 같은 슬롯에 다시 놓는 것은 성공한 무변경 요청이다. 세대·쿨다운·저장을 반복하지 않는다.
+	if (State.EquippedNodes.FindRef(TargetSlot) == Request.NodeId)
+		return EWProgressionResult::Accepted;
+	return Commit(Candidate);
 }
 
 EWProgressionResult UWPlayerProgression::TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount)

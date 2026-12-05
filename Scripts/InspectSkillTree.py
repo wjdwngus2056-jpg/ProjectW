@@ -15,10 +15,15 @@ def rows(path):
 table, nodes = rows('/Game/AbilitySystem/Progression/DT_SkillTree')
 errors = unreal.WSkillTreeLibrary.validate_table(table)
 assert errors is not None and not errors, errors
-assert len(nodes) == 5
+assert len(nodes) == 6
 assert {node['Branch'] for node in nodes} == {'Firefighting', 'Rescue', 'Melee', 'Strategy'}
 assert all(node['NodeId'] == node['Name'] and node['bDevelopmentSample'] for node in nodes)
 assert next(node for node in nodes if node['Name'] == 'Rescue.FirstAid.II')['Prerequisites'] == ['Rescue.FirstAid']
+starter = next(node for node in nodes if node['Name'] == 'Fire.BasicBolt')
+assert starter['bInitiallyLearned'] and starter['Cost'] == 0 and not starter['Prerequisites']
+bolt_effect = unreal.load_asset('/Game/AbilitySystem/Progression/Effects/DA_LearnBasicBolt')
+bolt_class = unreal.load_class(None, '/Game/AbilitySystem/Bolts/AS_Test_Bolt.AS_Test_Bolt_C')
+assert bolt_effect.get_editor_property('ability_class') == bolt_class
 _, registered = rows('/Game/UI/Data/DT_UIScreens')
 assert {'Mission.HUD', 'Mission.Result', 'Items.Inventory', 'Progression.SkillTree'} <= {row['Name'] for row in registered}
 menu = next(row for row in registered if row['Name'] == 'Progression.SkillTree')

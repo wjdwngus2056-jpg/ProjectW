@@ -9,7 +9,8 @@
         "Cost": 20,
         "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnWaterPulse.DA_LearnWaterPulse",
         "Position": {"X": 220, "Y": 30},
-        "bDevelopmentSample": true
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
     },
     {
         "Name": "Rescue.FirstAid",
@@ -21,7 +22,8 @@
         "Cost": 20,
         "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnFirstAid.DA_LearnFirstAid",
         "Position": {"X": 220, "Y": 30},
-        "bDevelopmentSample": true
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
     },
     {
         "Name": "Rescue.FirstAid.II",
@@ -33,7 +35,8 @@
         "Cost": 30,
         "Effect": "/Game/AbilitySystem/Progression/Effects/DA_FirstAidBonus.DA_FirstAidBonus",
         "Position": {"X": 220, "Y": 230},
-        "bDevelopmentSample": true
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
     },
     {
         "Name": "Melee.Strike",
@@ -45,7 +48,8 @@
         "Cost": 20,
         "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnMelee.DA_LearnMelee",
         "Position": {"X": 220, "Y": 30},
-        "bDevelopmentSample": true
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
     },
     {
         "Name": "Strategy.Resources",
@@ -57,6 +61,20 @@
         "Cost": 25,
         "Effect": "/Game/AbilitySystem/Progression/Effects/DA_CurrencyBonus.DA_CurrencyBonus",
         "Position": {"X": 220, "Y": 30},
-        "bDevelopmentSample": true
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
+    },
+    {
+        "Name": "Fire.BasicBolt",
+        "NodeId": "Fire.BasicBolt",
+        "Branch": "Firefighting",
+        "DisplayName": "아이스볼트 · 기본공격",
+        "Description": "처음부터 배운 기본 볼트입니다. 기본공격 슬롯으로 끌어 다시 장착할 수 있습니다. 현재 기존 물속성 진압 판정과 투사체를 유지하며 별도 빙결 효과는 없습니다.",
+        "Prerequisites": [],
+        "Cost": 0,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnBasicBolt.DA_LearnBasicBolt",
+        "Position": {"X": 20, "Y": 190},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": true
     }
 ]

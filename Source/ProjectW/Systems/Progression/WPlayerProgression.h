@@ -35,11 +35,13 @@ public:
 	const FString& GetError() const { return LastError; }
 	const FWProgressionState& GetState() const { return State; }
 	const FWSkillTreeRules& GetRules() const { return Rules; }
+	const FGuid& GetOwnerId() const { return OwnerId; }
+	int64 GetRevision() const { return Revision; }
 	FWSkillTreeBenefits GetBenefits() const { return bReady ? Rules.GetBenefits(State) : FWSkillTreeBenefits(); }
 
 	/** UI는 ID만 전달한다. 잔액·선행·중복을 재검사하고 저장 성공 뒤 한 번 게시한다. */
 	EWProgressionResult TryPurchase(FName NodeId);
-	EWProgressionResult TryEquip(FName NodeId);
+	EWProgressionResult TryEquip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot);
 
 	/** 미션 승인자가 확정하려는 성공 값만 받는다. UI에는 보상 쓰기 API를 노출하지 않는다. */
 	EWProgressionResult TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount);
@@ -51,6 +53,7 @@ private:
 	FWProgressionState State;
 	FString Slot;
 	FString LastError;
+	FGuid OwnerId;
 	int64 Revision = 0;
 	bool bReady = false;
 	bool bTransaction = false;

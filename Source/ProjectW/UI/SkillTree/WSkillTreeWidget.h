@@ -6,6 +6,7 @@
 #include "Components/Button.h"
 #include "ProjectW/UI/Screens/WMenuWidget.h"
 #include "WSkillTreeViewTypes.h"
+#include "WSkillTreeDragWidgets.h"
 #include "WSkillTreeWidget.generated.h"
 
 class UCanvasPanel;
@@ -62,13 +63,13 @@ class PROJECTW_API UWSkillTreeWidget : public UWMenuWidget
 public:
 	void ApplySnapshot(const FWSkillTreeView& Value);
 	FWSkillTreeNodeRequest OnPurchaseRequested;
-	FWSkillTreeNodeRequest OnEquipRequested;
+	FWSkillTreeEquipRequest OnEquipRequested;
 
 	UFUNCTION(BlueprintCallable, Category="SkillTree")
 	void RequestPurchase(FName NodeId);
 
 	UFUNCTION(BlueprintCallable, Category="SkillTree")
-	void RequestEquip(FName NodeId);
+	void RequestEquip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot);
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -104,7 +105,7 @@ private:
 	TObjectPtr<UWSkillTreeChoiceButton> PurchaseButton;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UWSkillTreeChoiceButton> EquipButton;
+	TArray<TObjectPtr<UWSkillTreeEquipSlot>> EquipSlots;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UWSkillTreeChoiceButton>> BranchButtons;

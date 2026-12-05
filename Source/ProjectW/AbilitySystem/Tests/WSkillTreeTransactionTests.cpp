@@ -9,6 +9,11 @@
 #include "Misc/Paths.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_FirstAid.h"
 #include "ProjectW/Systems/Progression/WProgressionSaveStore.h"
+#include "ProjectW/AbilitySystem/Skill/WAbility_Melee.h"
+#include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "Components/BoxComponent.h"
+#include "WSkillTestWorld.h"
 
 // 화면에서 재현하기 어려운 영구 거래 불변식만 한 검사에서 확인한다. 플레이 검증을 대체하지 않는다.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWSkillTreeTransactionTest, "ProjectW.SkillTree.Transactions",
@@ -40,11 +45,20 @@ bool FWSkillTreeTransactionTest::RunTest(const FString& Parameters)
 	Table->AddRow(Aid.NodeId, Aid);
 	Table->AddRow(Boost.NodeId, Boost);
 	Table->AddRow(Supply.NodeId, Supply);
+	FWSkillTreeNode Starter;
+	Starter.NodeId = TEXT("Starter");
+	Starter.Effect = Active;
+	Starter.bInitiallyLearned = true;
+	Table->AddRow(Starter.NodeId, Starter);
 	FWSkillTreeRules Rules;
 	TArray<FString> Errors;
 	if (!TestTrue(TEXT("Valid complete graph"), Rules.Initialize(Table, Errors)))
 		return false;
 	FWProgressionState State;
+	FWProgressionState Fresh;
+	TestTrue(TEXT("Starter skill granted"), Rules.AddInitialNodes(Fresh));
+	TestTrue(TEXT("Starter preserves zero currency"), Fresh.Currency == 0 && Fresh.LearnedNodes.Contains(Starter.NodeId));
+	TestFalse(TEXT("Starter grant is idempotent"), Rules.AddInitialNodes(Fresh));
 	TestEqual(TEXT("No funds rejects"), Rules.Purchase(State, Aid.NodeId), EWProgressionResult::InsufficientCurrency);
 	TestTrue(TEXT("Rejected purchase leaves balance and learned set"), State.Currency == 0 && State.LearnedNodes.IsEmpty());
 	TestEqual(TEXT("Unknown ID rejects"), Rules.Purchase(State, TEXT("Absent")), EWProgressionResult::UnknownNode);
@@ -60,8 +74,20 @@ bool FWSkillTreeTransactionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Buy once"), Rules.Purchase(State, Aid.NodeId), EWProgressionResult::AlreadyLearned);
 	TestEqual(TEXT("Buy upgrade"), Rules.Purchase(State, Boost.NodeId), EWProgressionResult::Accepted);
 	TestEqual(TEXT("Real first aid passive value"), Rules.GetBenefits(State).FirstAidBonus, 15.0f);
-	TestEqual(TEXT("Learned active can equip"), Rules.Equip(State, Aid.NodeId), EWProgressionResult::Accepted);
-	TestEqual(TEXT("Passive cannot equip"), Rules.Equip(State, Boost.NodeId), EWProgressionResult::UnknownNode);
+	const FGuid RequestOwner = FGuid::NewGuid();
+	FWLearnedSkillDrag Drag;
+	Drag.OwnerId = RequestOwner;
+	Drag.Revision = 17;
+	Drag.NodeId = Aid.NodeId;
+	TestEqual(TEXT("Learned active can drop into matching slot"), Rules.Equip(State, Drag, RequestOwner, 17, EWAbilitySlot::SpecialAttack), EWProgressionResult::Accepted);
+	TestEqual(TEXT("Incompatible slot rejects"), Rules.Equip(State, Drag, RequestOwner, 17, EWAbilitySlot::BasicAttack), EWProgressionResult::WrongSlot);
+	TestEqual(TEXT("Old drag rejects"), Rules.Equip(State, Drag, RequestOwner, 18, EWAbilitySlot::SpecialAttack), EWProgressionResult::StaleRequest);
+	TestEqual(TEXT("Other owner rejects"), Rules.Equip(State, Drag, FGuid::NewGuid(), 17, EWAbilitySlot::SpecialAttack), EWProgressionResult::StaleRequest);
+	TestTrue(TEXT("Rejected drops preserve equipment"), State.EquippedNodes.Num() == 1 && State.EquippedNodes.FindRef(EWAbilitySlot::SpecialAttack) == Aid.NodeId);
+	Drag.NodeId = Boost.NodeId;
+	TestEqual(TEXT("Passive cannot equip"), Rules.Equip(State, Drag, RequestOwner, 17, EWAbilitySlot::SpecialAttack), EWProgressionResult::UnknownNode);
+	Drag.NodeId = Supply.NodeId;
+	TestEqual(TEXT("Unlearned node cannot equip"), Rules.Equip(State, Drag, RequestOwner, 17, EWAbilitySlot::SpecialAttack), EWProgressionResult::NotLearned);
 	TestEqual(TEXT("Buy currency passive"), Rules.Purchase(State, Supply.NodeId), EWProgressionResult::Accepted);
 	TestEqual(TEXT("Later reward bonus"), Rules.Reward(State, FGuid::NewGuid(), TEXT("Mission"), 101, Granted), EWProgressionResult::Accepted);
 	TestEqual(TEXT("Integer reward rounding"), Granted, int64(111));
@@ -112,6 +138,61 @@ bool FWSkillTreeTransactionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Torn newest file recovers previous complete record"), FWProgressionSaveStore::Load(SlotName, Loaded, Revision, Error) && Revision == 1 && Loaded.Currency == 136);
 	UGameplayStatics::DeleteGameInSlot(SlotName + TEXT("_0"), 0);
 	UGameplayStatics::DeleteGameInSlot(SlotName + TEXT("_1"), 0);
+
+	// 실제 슬롯·타이머·충돌·체력 경로로 플레이어의 무대상 방향 공격과 기존 AI 요청을 함께 확인한다.
+	FWSkillTestWorld Combat;
+	UWSkillComponent* Skills = Combat.AddSkills(UWAbility_Melee::StaticClass());
+	AActor* Attacker = Skills->GetOwner();
+	auto* AttackerTeam = NewObject<UWCombatTeamComponent>(Attacker);
+	Attacker->AddInstanceComponent(AttackerTeam);
+	AttackerTeam->RegisterComponent();
+	AActor* Target = Combat.World->SpawnActor<AActor>();
+	auto* Body = NewObject<USphereComponent>(Target);
+	Target->AddInstanceComponent(Body);
+	Target->SetRootComponent(Body);
+	Body->InitSphereRadius(20);
+	Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+	Body->RegisterComponent();
+	Target->SetActorLocation(FVector(120, 0, 100));
+	auto* TargetTeam = NewObject<UWCombatTeamComponent>(Target);
+	Target->AddInstanceComponent(TargetTeam);
+	TargetTeam->TeamId = 2;
+	TargetTeam->HostileTeamIds = { 1 };
+	TargetTeam->RegisterComponent();
+	auto* Health = NewObject<UWHealthComponent>(Target);
+	Target->AddInstanceComponent(Health);
+	Health->RegisterComponent();
+	TestTrue(TEXT("Player directional melee starts without explicit target"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector).IsAccepted());
+	Combat.Advance(0.9f);
+	TestEqual(TEXT("Directional melee deals real damage once"), Health->GetHealth(), 80.0f);
+	Combat.Advance(1.5f);
+	Target->SetActorLocation(FVector(-120, 0, 100));
+	TestTrue(TEXT("Empty forward swing is allowed"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector).IsAccepted());
+	Combat.Advance(0.9f);
+	TestEqual(TEXT("Target behind cone is not hit"), Health->GetHealth(), 80.0f);
+	TestTrue(TEXT("Miss still starts cooldown"), Skills->GetCooldownRemaining(TEXT("PrototypeMelee")) > 0);
+	Combat.Advance(1.5f);
+	Target->SetActorLocation(FVector(120, 0, 100));
+	AActor* Wall = Combat.World->SpawnActor<AActor>();
+	auto* Box = NewObject<UBoxComponent>(Wall);
+	Wall->AddInstanceComponent(Box);
+	Wall->SetRootComponent(Box);
+	Box->SetBoxExtent(FVector(8, 80, 80));
+	Box->SetCollisionProfileName(TEXT("BlockAll"));
+	Box->RegisterComponent();
+	Wall->SetActorLocation(FVector(60, 0, 100));
+	TestTrue(TEXT("Wall does not prevent free swing"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector).IsAccepted());
+	Combat.Advance(0.9f);
+	TestEqual(TEXT("Melee cannot damage through wall"), Health->GetHealth(), 80.0f);
+	Combat.Advance(1.5f);
+	FWAbilityContext AIRequest;
+	AIRequest.TargetActor = Target;
+	AIRequest.AimDirection = FVector::ForwardVector;
+	TestEqual(TEXT("AI explicit target still checks wall"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, AIRequest).Status, EWAbilityRequestStatus::CustomConditionFailed);
+	Wall->Destroy();
+	TestTrue(TEXT("AI explicit target still attacks"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, AIRequest).IsAccepted());
+	Combat.Advance(0.9f);
+	TestEqual(TEXT("AI path deals real damage"), Health->GetHealth(), 60.0f);
 	return true;
 }
 #endif

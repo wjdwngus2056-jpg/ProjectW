@@ -73,5 +73,8 @@ enum class EWProgressionResult : uint8
 	Overflow,
 	SaveFailed,
 	Unavailable,
-	Busy
+	Busy,
+	StaleRequest,
+	WrongSlot,
+	NotLearned
 };

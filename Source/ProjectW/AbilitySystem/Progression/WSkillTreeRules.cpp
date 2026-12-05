@@ -155,17 +155,41 @@ EWProgressionResult FWSkillTreeRules::Purchase(FWProgressionState& Candidate, FN
 	return Result;
 }
 
-EWProgressionResult FWSkillTreeRules::Equip(FWProgressionState& Candidate, FName NodeId) const
+bool FWSkillTreeRules::AddInitialNodes(FWProgressionState& Candidate) const
+{
+	bool bChanged = false;
+	if (bValid)
+	{
+		for (const auto& Entry : Nodes)
+		{
+			if (Entry.Value.bInitiallyLearned && !Candidate.LearnedNodes.Contains(Entry.Key))
+			{
+				Candidate.LearnedNodes.Add(Entry.Key);
+				bChanged = true;
+			}
+		}
+	}
+	return bChanged;
+}
+
+EWProgressionResult FWSkillTreeRules::Equip(FWProgressionState& Candidate, const FWLearnedSkillDrag& Request,
+	const FGuid& OwnerId, int64 Revision, EWAbilitySlot TargetSlot) const
 {
 	if (!bValid)
 		return EWProgressionResult::InvalidDefinition;
+	if (!OwnerId.IsValid() || Request.OwnerId != OwnerId || Request.Revision != Revision)
+		return EWProgressionResult::StaleRequest;
+	if (!Candidate.LearnedNodes.Contains(Request.NodeId))
+		return EWProgressionResult::NotLearned;
 	const auto Benefits = GetBenefits(Candidate);
-	const auto* Class = Benefits.AbilitiesByNode.Find(NodeId);
+	const auto* Class = Benefits.AbilitiesByNode.Find(Request.NodeId);
 	if (!Class)
 		return EWProgressionResult::UnknownNode;
 	const UWAbility* Definition = Class->GetDefaultObject();
+	if (Definition->GetAllowedSlot() != TargetSlot)
+		return EWProgressionResult::WrongSlot;
 	auto Prepared = Candidate;
-	Prepared.EquippedNodes.Add(Definition->GetAllowedSlot(), NodeId);
+	Prepared.EquippedNodes.Add(TargetSlot, Request.NodeId);
 	FString Error;
 	if (!ValidateState(Prepared, Error))
 		return EWProgressionResult::InvalidState;

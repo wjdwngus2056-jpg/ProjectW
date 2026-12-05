@@ -3,6 +3,8 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "ProjectW/AbilitySystem/Progression/WSkillEquipRequest.h"
+#include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
 #include "WSkillTreeUIBridge.generated.h"
 
 class UWPlayerProgression;
@@ -35,7 +37,7 @@ private:
 
 	void Refresh();
 	void Purchase(FName NodeId);
-	void Equip(FName NodeId);
+	void Equip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot);
 	TWeakObjectPtr<UWPlayerProgression> Progression;
 	TWeakObjectPtr<UWSkillTreeWidget> Widget;
 	TWeakObjectPtr<APlayerController> Controller;

@@ -12,6 +12,11 @@ bool FWSkillTreeNode::ValidateDefinition(FString& Error) const
 		return false;
 	}
 	TSet<FName> Unique;
+	if (bInitiallyLearned && (Cost != 0 || !Prerequisites.IsEmpty()))
+	{
+		Error = TEXT("기본 제공 노드는 비용 0이고 선행 조건이 없어야 합니다.");
+		return false;
+	}
 	for (FName Id : Prerequisites)
 	{
 		if (Id.IsNone() || Id == NodeId || Unique.Contains(Id))

@@ -27,5 +27,7 @@ protected:
 	float WindupSeconds = 0.8f;
 
 private:
+	/** 지정 대상 없는 방향 공격은 타격 순간 부채꼴 안의 가장 가까운 적 한 명을 찾는다. */
+	AActor* FindDirectionalTarget(const FWAbilityContext& Context) const;
 	void Strike(FWAbilityContext Context);
 };

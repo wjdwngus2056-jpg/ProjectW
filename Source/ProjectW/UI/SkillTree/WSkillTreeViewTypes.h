@@ -3,6 +3,8 @@
 
 #include "CoreMinimal.h"
 #include "ProjectW/AbilitySystem/Progression/WSkillTreeDefinition.h"
+#include "ProjectW/AbilitySystem/Progression/WSkillEquipRequest.h"
+#include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
 #include "WSkillTreeViewTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -52,6 +54,31 @@ struct PROJECTW_API FWSkillTreeNodeView
 
 	UPROPERTY(BlueprintReadOnly)
 	bool bDevelopmentSample = false;
+
+	UPROPERTY(BlueprintReadOnly)
+	FWLearnedSkillDrag Drag;
+
+	UPROPERTY(BlueprintReadOnly)
+	EWAbilitySlot AllowedSlot = EWAbilitySlot::BasicAttack;
+};
+
+/** 장착 슬롯에는 실제 캐릭터가 사용하는 현재 스킬 이름을 값으로 전달한다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWSkillTreeSlotView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	EWAbilitySlot Slot = EWAbilitySlot::BasicAttack;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Label;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText AbilityName;
+
+	UPROPERTY(BlueprintReadOnly)
+	FName NodeId;
 };
 
 USTRUCT(BlueprintType)
@@ -70,4 +97,7 @@ struct PROJECTW_API FWSkillTreeView
 
 	UPROPERTY(BlueprintReadOnly)
 	FText Status;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FWSkillTreeSlotView> Slots;
 };
