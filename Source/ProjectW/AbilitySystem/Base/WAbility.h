@@ -31,6 +31,10 @@ public:
 
 	uint64 GetActiveExecutionId() const { return ActiveContext.ExecutionId; }
 
+	// 해금·장착 정의 검사도 실행 컴포넌트와 같은 기준을 사용한다.
+	EWAbilitySlot GetAllowedSlot() const { return AllowedSlot; }
+	bool IsDefinitionValid() const;
+
 	// AI가 사용할 접근 거리 힌트다. 최종 사거리 승인은 자식 Ability가 다시 수행한다.
 	virtual float GetAIUseRange() const { return 0; }
 

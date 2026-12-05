@@ -79,7 +79,7 @@ private:
 	bool RequestStationTravel();
 
 	/** 초기화 실패 또는 진행 중 종료를 한 번만 확정한다. 맵 이동은 별도 요청에서 처리한다. */
-	bool FinalizeResult(bool bSucceeded, const FText& Message);
+	bool FinalizeResult(bool bSucceeded, const FText& Message, APlayerController* RewardOwner = nullptr);
 
 	/** 결과 이후 플레이를 중단하되 HUD의 복귀 요청 경로는 남긴다. */
 	void StopMissionGameplay();
@@ -98,6 +98,8 @@ private:
 	TWeakObjectPtr<AWMissionExtractionPoint> RegisteredExtraction;
 	FName RegisteredExtractionId;
 	bool bReturnSequenceCompleted = false;
+	int64 SuccessCurrencyReward = 0;
+	bool bFinalizingResult = false;
 
 	UPROPERTY(VisibleAnywhere, Category = "Mission|Sequence")
 	TObjectPtr<UWMissionSequenceComponent> SequencePlayer;

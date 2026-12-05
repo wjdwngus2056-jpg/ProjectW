@@ -12,7 +12,7 @@ enum class EWMissionPhase : uint8
 	EntrySequence, ExtractionAvailable, ReturnSequence
 };
 
-/** 월드 참조가 없는 확정 결과. 보상과 영구 진행도는 후속 범위다. */
+/** 월드 참조가 없는 확정 결과. 성공 재화는 지급 영수증과 함께 확정한 값이다. */
 USTRUCT(BlueprintType)
 struct PROJECTW_API FWMissionResult
 {
@@ -35,6 +35,9 @@ struct PROJECTW_API FWMissionResult
 
 	UPROPERTY(BlueprintReadOnly)
 	FText Message;
+
+	UPROPERTY(BlueprintReadOnly)
+	int64 CurrencyReward = 0;
 };
 
 /** 미션의 조회·변경 알림 값. 월드 객체나 화면 정의를 포함하지 않는다. */

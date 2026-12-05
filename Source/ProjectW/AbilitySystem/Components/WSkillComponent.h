@@ -29,6 +29,9 @@ public:
 	// 사망/미션 종료 담당 객체가 새 요청을 막고 현재 실행을 정리할 때 사용합니다.
 	void SetSkillsEnabled(bool bEnabled);
 
+	/** 장착 요청자의 사용 자격 판정 후 호출한다. 교체에도 스킬 ID별 쿨다운은 보존한다. */
+	bool TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass);
+
 	UFUNCTION(BlueprintPure, Category = "Ability")
 	UWAbility* GetEquippedAbility(EWAbilitySlot Slot) const;
 

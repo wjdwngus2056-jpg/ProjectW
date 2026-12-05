@@ -32,6 +32,17 @@ void UWHealthComponent::SetMaxHealth(float NewMaxHealth)
 	OnHealthChanged.Broadcast(Health, MaxHealth);
 }
 
+bool UWHealthComponent::TryRestoreHealth(float Amount)
+{
+	if (!CanReceiveHealing() || !FMath::IsFinite(Amount) || Amount <= 0)
+		return false;
+	const float Applied = FMath::Min(MaxHealth - Health, Amount);
+	Health += Applied;
+	UE_LOG(LogTemp, Log, TEXT("FirstAid Target=%s Restored=%.1f Health=%.1f"), *GetNameSafe(GetOwner()), Applied, Health);
+	OnHealthChanged.Broadcast(Health, MaxHealth);
+	return true;
+}
+
 void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const UDamageType* Type,
 	AController* Instigator, AActor* Causer)
 {

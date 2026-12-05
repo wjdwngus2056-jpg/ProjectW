@@ -16,5 +16,11 @@
     "Layer": "Menu",
     "WidgetClass": "/Game/UI/Inventory/WBP_Inventory.WBP_Inventory_C",
     "ZOrder": 0
+  },
+  {
+    "Name": "Progression.SkillTree",
+    "Layer": "Menu",
+    "WidgetClass": "/Game/UI/SkillTree/WBP_SkillTree.WBP_SkillTree_C",
+    "ZOrder": 0
   }
 ]

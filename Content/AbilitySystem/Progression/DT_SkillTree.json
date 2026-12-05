@@ -1,0 +1,80 @@
+[
+    {
+        "Name": "Fire.WaterPulse",
+        "NodeId": "Fire.WaterPulse",
+        "Branch": "Firefighting",
+        "DisplayName": "수속성 파동 · 예시",
+        "Description": "기존 수속성 범위 술법을 해금합니다. 액티브 장착 뒤 우클릭으로 지정 지점을 진압합니다.",
+        "Prerequisites": [],
+        "Cost": 20,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnWaterPulse.DA_LearnWaterPulse",
+        "Position": {"X": 220, "Y": 30},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
+    },
+    {
+        "Name": "Rescue.FirstAid",
+        "NodeId": "Rescue.FirstAid",
+        "Branch": "Rescue",
+        "DisplayName": "응급처치 · 예시",
+        "Description": "특수 슬롯에 장착해 자신을 25 회복합니다. 우클릭으로 사용하며 재사용 대기는 8초입니다. WATER 소모는 후속 기획입니다.",
+        "Prerequisites": [],
+        "Cost": 20,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnFirstAid.DA_LearnFirstAid",
+        "Position": {"X": 220, "Y": 30},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
+    },
+    {
+        "Name": "Rescue.FirstAid.II",
+        "NodeId": "Rescue.FirstAid.II",
+        "Branch": "Rescue",
+        "DisplayName": "응급처치 숙련 · 예시",
+        "Description": "패시브: 실제 응급처치의 회복량이 15 증가합니다. 자신이 배운 응급처치에 적용됩니다.",
+        "Prerequisites": ["Rescue.FirstAid"],
+        "Cost": 30,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_FirstAidBonus.DA_FirstAidBonus",
+        "Position": {"X": 220, "Y": 230},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
+    },
+    {
+        "Name": "Melee.Strike",
+        "NodeId": "Melee.Strike",
+        "Branch": "Melee",
+        "DisplayName": "근접 타격 · 예시",
+        "Description": "기존 근접 공격을 해금합니다. 기본 슬롯에 장착하면 좌클릭으로 기존 예고·타격 경로를 실행합니다.",
+        "Prerequisites": [],
+        "Cost": 20,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnMelee.DA_LearnMelee",
+        "Position": {"X": 220, "Y": 30},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
+    },
+    {
+        "Name": "Strategy.Resources",
+        "NodeId": "Strategy.Resources",
+        "Branch": "Strategy",
+        "DisplayName": "보급 계획 · 예시",
+        "Description": "패시브: 이후 성공 미션의 재화 기본 보상에 10%를 가산합니다. 소수 재화는 버립니다. 경험치·강화석 드롭에는 아직 적용되지 않습니다.",
+        "Prerequisites": [],
+        "Cost": 25,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_CurrencyBonus.DA_CurrencyBonus",
+        "Position": {"X": 220, "Y": 30},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
+    },
+    {
+        "Name": "Fire.BasicBolt",
+        "NodeId": "Fire.BasicBolt",
+        "Branch": "Firefighting",
+        "DisplayName": "아이스볼트 · 기본공격",
+        "Description": "처음부터 배운 기본 볼트입니다. 기본공격 슬롯으로 끌어 다시 장착할 수 있습니다. 현재 기존 물속성 진압 판정과 투사체를 유지하며 별도 빙결 효과는 없습니다.",
+        "Prerequisites": [],
+        "Cost": 0,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnBasicBolt.DA_LearnBasicBolt",
+        "Position": {"X": 20, "Y": 190},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": true
+    }
+]

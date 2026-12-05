@@ -7,6 +7,12 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
 
+bool UWAbility::IsDefinitionValid() const
+{
+	return !AbilityId.IsNone() && FMath::IsFinite(BaseCooldownSeconds) && BaseCooldownSeconds >= 0 &&
+		(AllowedSlot == EWAbilitySlot::BasicAttack || AllowedSlot == EWAbilitySlot::SpecialAttack);
+}
+
 UWorld* UWAbility::GetWorld() const
 {
 	const UWSkillComponent* Skills = Cast<UWSkillComponent>(GetOuter());

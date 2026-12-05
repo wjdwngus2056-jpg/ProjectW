@@ -7,6 +7,7 @@
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PawnMovementComponent.h"
@@ -26,6 +27,7 @@
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "ProjectW/Mission/Travel/WMissionResultTransfer.h"
 #include "ProjectW/UI/Mission/WMissionLoopHUD.h"
+#include "ProjectW/Systems/Progression/WPlayerProgression.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWMissionGameMode::AWMissionGameMode()
@@ -191,6 +193,12 @@ void AWMissionGameMode::InitializeMission()
 	RegisteredExtractionId = Definition->ExtractionPointId;
 	EntrySequence = Definition->EntrySequence;
 	ReturnSequence = Definition->ReturnSequence;
+	if (Definition->SuccessCurrencyReward < 0)
+	{
+		Fail(TEXT("성공 재화 보상 정의가 음수입니다."));
+		return;
+	}
+	SuccessCurrencyReward = Definition->SuccessCurrencyReward;
 
 	for (const auto& Entry : RegisteredObjectives)
 		Entry.Value->BeginAttempt(State->AttemptId);
@@ -319,7 +327,8 @@ bool AWMissionGameMode::TryExtract(AWMissionExtractionPoint* Source, APawn* Play
 	if (!CanExtract(Source, Player))
 		return false;
 
-	if (!FinalizeResult(true, NSLOCTEXT("Mission", "Extracted", "필수 목표를 마치고 지정 지점에서 탈출했습니다.")))
+	if (!FinalizeResult(true, NSLOCTEXT("Mission", "Extracted", "필수 목표를 마치고 지정 지점에서 탈출했습니다."),
+		Cast<APlayerController>(Player->GetController())))
 		return false;
 
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop ExtractionAccepted Attempt=%s Point=%s"),
@@ -339,21 +348,42 @@ bool AWMissionGameMode::TryFinishDevelopmentMission(APlayerController* Requester
 	return false;
 }
 
-bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message)
+bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, APlayerController* RewardOwner)
 {
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
-	if (!State || State->bHasResult || (State->Phase != EWMissionPhase::Preparing &&
+	if (!State || bFinalizingResult || State->bHasResult || (State->Phase != EWMissionPhase::Preparing &&
 		State->Phase != EWMissionPhase::InProgress && State->Phase != EWMissionPhase::ExtractionAvailable))
 		return false;
+
+	// 저장 알림에서 재진입하더라도 같은 탈출의 결과·보상 확정을 중첩하지 않는다.
+	TGuardValue<bool> FinalizeGuard(bFinalizingResult, true);
+	FWMissionResult Result;
+	Result.AttemptId = State->AttemptId;
+	Result.MissionId = State->MissionId;
+	Result.bSucceeded = bSucceeded;
+	Result.CompletedObjectives = State->GetCompletedObjectives();
+	Result.RequiredObjectives = State->RequiredObjectives;
+	Result.Message = Message;
+	if (bSucceeded)
+	{
+		// 유효한 탈출을 승인한 플레이어에게만 지급한다. 저장 실패 때는 탈출 대기를 유지해 재시도한다.
+		ULocalPlayer* LocalPlayer = RewardOwner ? RewardOwner->GetLocalPlayer() : nullptr;
+		auto* Progression = LocalPlayer ? LocalPlayer->GetSubsystem<UWPlayerProgression>() : nullptr;
+		const auto RewardStatus = Progression ? Progression->TryRewardSuccess(Result, SuccessCurrencyReward, Result.CurrencyReward) :
+			EWProgressionResult::Unavailable;
+		if (RewardStatus != EWProgressionResult::Accepted && RewardStatus != EWProgressionResult::AlreadyRewarded)
+		{
+			State->TravelError = FText::FromString(FString::Printf(TEXT("보상을 저장하지 못했습니다. 탈출을 다시 요청하세요. %s"),
+				Progression ? *Progression->GetError() : TEXT("플레이어 진행 상태가 없습니다.")));
+			State->NotifyStateChanged();
+			return false;
+		}
+	}
 	// 먼저 결과를 확정한 뒤 실행을 중단하여 중복 보고나 정리 중 재진입이 결과를 바꾸지 못하게 한다.
 	State->Phase = bSucceeded ? EWMissionPhase::Succeeded : EWMissionPhase::Failed;
 	State->bHasResult = true;
-	State->Result.AttemptId = State->AttemptId;
-	State->Result.MissionId = State->MissionId;
-	State->Result.bSucceeded = bSucceeded;
-	State->Result.CompletedObjectives = State->GetCompletedObjectives();
-	State->Result.RequiredObjectives = State->RequiredObjectives;
-	State->Result.Message = Message;
+	State->Result = Result;
+	State->TravelError = FText::GetEmpty();
 	// 결과 통지 전에 미션 개체를 제거해 열린 메뉴와 다음 실행 후보에 장착 효과가 남지 않게 한다.
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
