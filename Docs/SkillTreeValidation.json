@@ -20,6 +20,8 @@
   "sampleMissionBaseReward": 100,
   "allSampleNumbersAreFinalBalance": false,
   "userGameplay": "pending",
+  "singleUserPlayWindowStarted": true,
+  "startupObserved": ["local player progression ready with zero initial balance", "fire station map ready"],
   "packaging": "not run",
   "futureIntegrations": ["experience reward owner", "formal rune drop owner", "profile selection and migration"]
 }
