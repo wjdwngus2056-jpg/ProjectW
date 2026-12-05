@@ -12,6 +12,7 @@ class USpringArmComponent;
 class UWSkillComponent;
 class UWHealthComponent;
 class UWCombatTeamComponent;
+class UWLearnedSkillsComponent;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -26,6 +27,7 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void UnPossessed() override;
+	virtual void PossessedBy(AController* NewController) override;
 	
 public:
 	AActor* FindInteractionTarget() const;	
@@ -48,6 +50,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Ability")
 	TObjectPtr<UWSkillComponent> SkillComponent;
+
+	// 캐릭터에는 영구 진행의 적용·구독 수명만 둔다. 저장 원본은 로컬 플레이어가 소유한다.
+	UPROPERTY(VisibleAnywhere, Category = "Ability")
+	TObjectPtr<UWLearnedSkillsComponent> LearnedSkills;
 
 	// 체력·피아 관계는 AI도 조합하는 컴포넌트가 소유한다.
 	UPROPERTY(VisibleAnywhere, Category = "Combat")

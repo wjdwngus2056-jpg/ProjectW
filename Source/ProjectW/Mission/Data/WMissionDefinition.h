@@ -31,4 +31,8 @@ struct PROJECTW_API FWMissionDefinition : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Sequence")
 	TSoftObjectPtr<ULevelSequence> ReturnSequence;
+
+	/** 성공 탈출의 영구 재화 기본량. 0은 미설정이며 개발 샘플과 최종 밸런스를 구분한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Reward", meta=(ClampMin="0"))
+	int64 SuccessCurrencyReward = 0;
 };

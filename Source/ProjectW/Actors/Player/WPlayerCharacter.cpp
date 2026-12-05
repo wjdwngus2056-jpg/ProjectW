@@ -11,6 +11,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+#include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
@@ -23,6 +24,7 @@ AWPlayerCharacter::AWPlayerCharacter()
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
 	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
 	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
+	LearnedSkills = CreateDefaultSubobject<UWLearnedSkillsComponent>(TEXT("LearnedSkills"));
 
 	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);
@@ -50,6 +52,8 @@ AWPlayerCharacter::AWPlayerCharacter()
 void AWPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	// 모든 컴포넌트의 BeginPlay 이후 장착한다. 생성 컴포넌트의 초기화 순서에 의존하지 않는다.
+	LearnedSkills->BindToController(GetController());
 	// 사망은 캐릭터 조작만 닫는다. 실패 결과와 복귀는 미션 소유자가 별도로 처리한다.
 	HealthComponent->OnDied.AddWeakLambda(this, [this]()
 	{
@@ -101,10 +105,17 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 
 void AWPlayerCharacter::UnPossessed()
 {
+	LearnedSkills->Unbind();
 	BasicAttackExecutionId = 0;
 	SpecialAttackExecutionId = 0;
 	SkillComponent->CancelAllAbilities();
 	Super::UnPossessed();
+}
+
+void AWPlayerCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	LearnedSkills->BindToController(NewController);
 }
 
 AActor* AWPlayerCharacter::FindInteractionTarget() const

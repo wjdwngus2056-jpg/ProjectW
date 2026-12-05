@@ -6,6 +6,12 @@
 #include "TimerManager.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 
+bool UWAbility::IsDefinitionValid() const
+{
+	return !AbilityId.IsNone() && FMath::IsFinite(BaseCooldownSeconds) && BaseCooldownSeconds >= 0 &&
+		(AllowedSlot == EWAbilitySlot::BasicAttack || AllowedSlot == EWAbilitySlot::SpecialAttack);
+}
+
 UWorld* UWAbility::GetWorld() const
 {
 	const UWSkillComponent* Skills = Cast<UWSkillComponent>(GetOuter());

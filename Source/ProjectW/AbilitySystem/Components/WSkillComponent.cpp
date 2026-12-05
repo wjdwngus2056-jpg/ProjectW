@@ -45,6 +45,32 @@ void UWSkillComponent::InitializeSlot(EWAbilitySlot Slot, TSubclassOf<UWAbility>
 	EquippedAbilities.Add(Slot, NewObject<UWAbility>(this, AbilityClass));
 }
 
+bool UWSkillComponent::TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass)
+{
+	if (!HasBegunPlay() || bEndingPlay || bCancelling || !AbilityClass || AbilityClass->HasAnyClassFlags(CLASS_Abstract))
+		return false;
+	const UWAbility* Definition = AbilityClass.GetDefaultObject();
+	if (!Definition->IsDefinitionValid() || Definition->GetAllowedSlot() != Slot)
+		return false;
+	UWAbility* Previous = GetEquippedAbility(Slot);
+	if (Previous && Previous->GetClass() == AbilityClass)
+		return true;
+	for (const auto& Entry : EquippedAbilities)
+	{
+		if (Entry.Key != Slot && Entry.Value->GetAbilityId() == Definition->GetAbilityId())
+			return false;
+	}
+	// 새 인스턴스 준비가 끝난 뒤 기존 실행을 정리한다. 종료 알림의 재진입 교체는 닫는다.
+	UWAbility* Prepared = NewObject<UWAbility>(this, AbilityClass);
+	TGuardValue<bool> Guard(bCancelling, true);
+	if (Previous)
+		Previous->CancelAbility(Previous->GetActiveExecutionId());
+	if (bEndingPlay || !IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed())
+		return false;
+	EquippedAbilities.Add(Slot, Prepared);
+	return true;
+}
+
 void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	bEndingPlay = true;

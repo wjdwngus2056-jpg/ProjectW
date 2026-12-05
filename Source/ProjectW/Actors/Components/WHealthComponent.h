@@ -30,6 +30,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Health")
 	void SetMaxHealth(float NewMaxHealth);
 
+	/** 실제 회복 요청도 생존·미션 실행·최대값을 검사한다. 부활이나 음수 피해로 처리하지 않는다. */
+	bool CanReceiveHealing() const { return bDamageEnabled && !bDead && Health < MaxHealth; }
+	bool TryRestoreHealth(float Amount);
+
 	/** 미션 종료 시나 활성화 전에는 피해 접수를 막는다. 이 설정은 사망 상태를 바꾸지 않는다. */
 	void SetDamageEnabled(bool bEnabled) { bDamageEnabled = bEnabled; }
 
