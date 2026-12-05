@@ -37,7 +37,11 @@ private:
 
 	void Refresh();
 	void Purchase(FName NodeId);
-	void Equip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot);
+	void Place(const FWLearnedSkillDrag& Request, FName Target, bool bHotbar);
+	void SetKey(FName Target, FKey Key);
+	TWeakObjectPtr<class UWInventoryComponent> Inventory;
+	TWeakObjectPtr<class UWSkillComponent> Skills;
+	TWeakObjectPtr<class UWHotbarInputComponent> HotbarInput;
 	TWeakObjectPtr<UWPlayerProgression> Progression;
 	TWeakObjectPtr<UWSkillTreeWidget> Widget;
 	TWeakObjectPtr<APlayerController> Controller;

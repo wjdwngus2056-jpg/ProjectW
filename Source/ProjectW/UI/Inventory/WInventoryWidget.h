@@ -3,7 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/DragDropOperation.h"
-#include "ProjectW/UI/Screens/WMenuWidget.h"
+#include "ProjectW/UI/SkillTree/WCircleMenuWidget.h"
 #include "ProjectW/Items/Inventory/WInventoryTypes.h"
 #include "WInventoryWidget.generated.h"
 
@@ -22,6 +22,9 @@ class PROJECTW_API UWItemDragOperation : public UDragDropOperation
 public:
 	UPROPERTY(BlueprintReadOnly)
 	FWItemMoveRequest Request;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FName> EligibleTargets;
 };
 
 /** 슬롯은 값만 표시하며 드롭 대상 ID를 붙여 요청한다. 보유·호환성 판정은 하지 않는다. */
@@ -33,6 +36,8 @@ class PROJECTW_API UWItemSlotWidget : public UUserWidget
 public:
 	UFUNCTION(BlueprintCallable, Category="UI")
 	void ApplySnapshot(const FWItemSlotView& Value);
+	FWLoadoutDragStarted OnDragStarted;
+	bool bInteractive = true;
 
 	UPROPERTY(BlueprintAssignable, Category="UI")
 	FWItemMoveRequested OnMoveRequested;
@@ -72,7 +77,7 @@ protected:
 
 /** 테스트용 임시 UI: 심장·동심원 써클과 보관칸의 실제 드래그 경로를 검증한다. BP로 표현을 교체한다. */
 UCLASS(Blueprintable)
-class PROJECTW_API UWInventoryWidget : public UWMenuWidget
+class PROJECTW_API UWInventoryWidget : public UWCircleMenuWidget
 {
 	GENERATED_BODY()
 

@@ -59,6 +59,9 @@ struct PROJECTW_API FWSkillTreeNodeView
 	FWLearnedSkillDrag Drag;
 
 	UPROPERTY(BlueprintReadOnly)
+	TArray<FName> EligibleTargets;
+
+	UPROPERTY(BlueprintReadOnly)
 	EWAbilitySlot AllowedSlot = EWAbilitySlot::BasicAttack;
 };
 

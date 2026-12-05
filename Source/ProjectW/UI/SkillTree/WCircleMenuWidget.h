@@ -1,0 +1,165 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ProjectW/UI/Screens/WMenuWidget.h"
+#include "ProjectW/Items/Inventory/WInventoryTypes.h"
+#include "ProjectW/AbilitySystem/Progression/WSkillEquipRequest.h"
+#include "Components/InputKeySelector.h"
+#include "WCircleMenuWidget.generated.h"
+
+class UCanvasPanel;
+class UTextBlock;
+class UBorder;
+class UDragDropOperation;
+class APlayerController;
+DECLARE_MULTICAST_DELEGATE_OneParam(FWLoadoutDragStarted, UDragDropOperation*);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FWCirclePlaceRequested, const FWLearnedSkillDrag&, FName, bool);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FWHotbarKeyRequested, FName, FKey);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWCircleRuneMove, const FWItemMoveRequest&);
+
+/** 왼쪽 공통 서클·단축바의 값 계약. 입력 키는 서클 표시값에 포함하지 않는다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWCircleSkillView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	FName TargetId;
+
+	UPROPERTY(BlueprintReadOnly)
+	FName CircleId;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Label;
+
+	UPROPERTY(BlueprintReadOnly)
+	FWLearnedSkillDrag Drag;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FName> EligibleTargets;
+
+	UPROPERTY(BlueprintReadOnly)
+	bool bAvailable = false;
+
+	UPROPERTY(BlueprintReadOnly)
+	bool bHotbar = false;
+
+	UPROPERTY(BlueprintReadOnly)
+	FKey Key;
+};
+
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWCircleLoadoutView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	FWInventoryView Inventory;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FWCircleSkillView> Skills;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FWCircleSkillView> Hotbar;
+};
+
+/** 브리지만 도메인을 조회해 공통 값 계약을 만든다. 위젯에서 호출하지 않는다. */
+PROJECTW_API FWCircleLoadoutView WBuildCircleLoadoutView(APlayerController* Controller);
+PROJECTW_API TArray<FName> WSkillDropTargets(APlayerController* Controller, const FWLearnedSkillDrag& Drag);
+
+/** 테스트용 슬롯. 실제 장착 규칙을 구현하지 않고 안정 ID 요청만 전달한다. */
+UCLASS()
+class PROJECTW_API UWCircleSkillSlotWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	void Apply(const FWCircleSkillView& Value, bool bEditable);
+	FWCirclePlaceRequested OnPlaceRequested;
+	FWLoadoutDragStarted OnDragStarted;
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual void NativeOnDragDetected(const FGeometry& Geometry, const FPointerEvent& Event, UDragDropOperation*& Operation) override;
+	virtual bool NativeOnDrop(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation) override;
+
+private:
+	FWCircleSkillView Snapshot;
+	bool bInteractive = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> Label;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UBorder> Frame;
+};
+
+UCLASS()
+class PROJECTW_API UWHotbarKeySelector : public UInputKeySelector
+{
+	GENERATED_BODY()
+
+public:
+	void InitializeKey(FName Slot, FKey Key);
+	FWHotbarKeyRequested OnRequested;
+
+private:
+	UFUNCTION()
+	void HandleKey(FInputChord Chord);
+
+	FName SlotId;
+};
+
+/** I/K 공통 테스트용 임시 틀. 왼쪽 서클·단축바와 드래그 조명만 소유한다. */
+UCLASS(Abstract)
+class PROJECTW_API UWCircleMenuWidget : public UWMenuWidget
+{
+	GENERATED_BODY()
+
+public:
+	void ApplyLoadout(const FWCircleLoadoutView& Value, bool bSkillMode);
+	void BeginHighlight(UDragDropOperation* Operation);
+	void RegisterTarget(FName Id, UWidget* Widget, const FText& Label);
+	FWCirclePlaceRequested OnPlaceRequested;
+	FWHotbarKeyRequested OnKeyRequested;
+	FWCircleRuneMove OnRuneMove;
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
+	void SetHeader(const FString& Title);
+	void RegisterItemSlot(class UWItemSlotWidget* Widget, const FWItemSlotView& Value);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCanvasPanel> RightPanel;
+
+private:
+	UFUNCTION()
+	void EndHighlight(UDragDropOperation* Operation);
+
+	UFUNCTION()
+	void ForwardMove(const FWItemMoveRequest& Request);
+
+	struct FTarget { TWeakObjectPtr<UWidget> Widget; FText Label; };
+	TMap<FName, FTarget> Targets;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCanvasPanel> Layout;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCanvasPanel> CirclePanel;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCanvasPanel> BarPanel;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCanvasPanel> Highlight;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> Header;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDragDropOperation> ActiveDrag;
+};

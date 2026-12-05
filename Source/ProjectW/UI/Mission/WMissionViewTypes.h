@@ -36,6 +36,10 @@ struct PROJECTW_API FWMissionHUDView
 
 	UPROPERTY(BlueprintReadOnly)
 	FText Interaction;
+
+	/** 실제 단축바와 사용자 키 설정의 표시 사본이다. */
+	UPROPERTY(BlueprintReadOnly)
+	FText Hotbar;
 };
 
 /** 결과와 복귀 가능 여부의 표시 값. 버튼은 요청만 보내고 값을 수정하지 않는다. */

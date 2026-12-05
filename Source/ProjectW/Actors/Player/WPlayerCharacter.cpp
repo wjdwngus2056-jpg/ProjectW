@@ -1,9 +1,10 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 
 #include "WPlayerCharacter.h"
 
 #include "EnhancedInputComponent.h"
+#include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -26,6 +27,7 @@ AWPlayerCharacter::AWPlayerCharacter()
 	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
 	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
 	LearnedSkills = CreateDefaultSubobject<UWLearnedSkillsComponent>(TEXT("LearnedSkills"));
+	HotbarInput = CreateDefaultSubobject<UWHotbarInputComponent>(TEXT("HotbarInput"));
 	Inventory = CreateDefaultSubobject<UWInventoryComponent>(TEXT("Inventory"));
 
 	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
@@ -85,31 +87,15 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 				&AWPlayerCharacter::OnInteractionAction
 			);
 
-			if (PC->BasicAttackAction)
-			{
-				IC->BindAction(
-					PC->BasicAttackAction,
-					ETriggerEvent::Started,
-					this,
-					&AWPlayerCharacter::OnBasicAttackAction);
-				IC->BindAction(PC->BasicAttackAction, ETriggerEvent::Completed, this, &AWPlayerCharacter::OnBasicAttackReleased);
-				IC->BindAction(PC->BasicAttackAction, ETriggerEvent::Canceled, this, &AWPlayerCharacter::OnBasicAttackReleased);
-			}
-			if (PC->SpecialAttackAction)
-			{
-				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Started, this, &ThisClass::OnSpecialAttackAction);
-				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Completed, this, &ThisClass::OnSpecialAttackReleased);
-				IC->BindAction(PC->SpecialAttackAction, ETriggerEvent::Canceled, this, &ThisClass::OnSpecialAttackReleased);
-			}
+			HotbarInput->BindInput(IC);
 		}
 	}
 }
 
 void AWPlayerCharacter::UnPossessed()
 {
+	HotbarInput->Shutdown();
 	LearnedSkills->Unbind();
-	BasicAttackExecutionId = 0;
-	SpecialAttackExecutionId = 0;
 	SkillComponent->CancelAllAbilities();
 	Super::UnPossessed();
 }
@@ -210,58 +196,4 @@ void AWPlayerCharacter::OnInteractionAction(const FInputActionValue& value)
 	{
 		const bool bAccepted = Interactable->TryInteract(this);
 	}
-}
-
-void AWPlayerCharacter::OnBasicAttackAction()
-{
-	const AWPlayerController* PlayerController = Cast<AWPlayerController>(GetController());
-	FVector AimDirection;
-	if (PlayerController && PlayerController->TryGetCursorAimDirection(AimDirection))
-	{
-		const FWAbilityRequestResult Result = SkillComponent->TryActivateSlot(EWAbilitySlot::BasicAttack, AimDirection);
-		if (Result.IsAccepted())
-		{
-			BasicAttackExecutionId = Result.ExecutionId;
-		}
-	}
-}
-
-void AWPlayerCharacter::OnBasicAttackReleased()
-{
-	SkillComponent->ReleaseSlot(EWAbilitySlot::BasicAttack, BasicAttackExecutionId);
-	BasicAttackExecutionId = 0;
-}
-
-void AWPlayerCharacter::OnSpecialAttackAction()
-{
-	const auto* PC = Cast<AWPlayerController>(GetController());
-	FWAbilityContext Request;
-
-	FHitResult SurfaceHit;
-	if (!PC || !PC->TryGetCursorSurfaceHit(SurfaceHit))
-		return;
-
-	// 바닥에 닿는 범위 스킬 요청은 실제 표면을 사용한다. 볼트의 기존 수평 조준은 유지한다.
-	Request.AimLocation = SurfaceHit.ImpactPoint + SurfaceHit.ImpactNormal * 3;
-	Request.TargetActor = SurfaceHit.GetActor();
-	Request.bHasAimLocation = true;
-	Request.AimDirection = (Request.AimLocation - GetActorLocation()).GetSafeNormal2D();
-
-	if (Request.AimDirection.IsNearlyZero())
-		Request.AimDirection = GetActorForwardVector();
-
-	const auto Result = SkillComponent->TryActivateSlot(EWAbilitySlot::SpecialAttack, Request);
-
-	if (Result.IsAccepted())
-		SpecialAttackExecutionId = Result.ExecutionId;
-	else
-	{
-		UE_LOG(LogWSkills, Verbose, TEXT("Special attack rejected Actor=%s Status=%d"), *GetName(), static_cast<int32>(Result.Status));
-	}
-}
-
-void AWPlayerCharacter::OnSpecialAttackReleased()
-{
-	SkillComponent->ReleaseSlot(EWAbilitySlot::SpecialAttack, SpecialAttackExecutionId);
-	SpecialAttackExecutionId = 0;
 }

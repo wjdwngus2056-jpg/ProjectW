@@ -1,0 +1,272 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#include "WCircleMenuWidget.h"
+#include "WSkillTreeDragWidgets.h"
+#include "ProjectW/UI/Inventory/WInventoryWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/TextBlock.h"
+#include "Components/ScaleBox.h"
+#include "Components/SizeBox.h"
+#include "Styling/CoreStyle.h"
+
+namespace
+{
+	UTextBlock* Label(UWidgetTree* Tree, const FString& Text, int32 Size = 16)
+	{
+		auto* Value = Tree->ConstructWidget<UTextBlock>();
+		Value->SetText(FText::FromString(Text));
+		Value->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
+		Value->SetAutoWrapText(true);
+		Value->SetColorAndOpacity(FLinearColor(0.93f, 0.87f, 0.72f));
+		Value->SetVisibility(ESlateVisibility::HitTestInvisible);
+		return Value;
+	}
+
+	void Place(UCanvasPanel* Canvas, UWidget* Widget, FVector2D Position, FVector2D Size, int32 Z = 0)
+	{
+		auto* Slot = Canvas->AddChildToCanvas(Widget);
+		Slot->SetPosition(Position);
+		Slot->SetSize(Size);
+		Slot->SetZOrder(Z);
+	}
+}
+
+void UWCircleSkillSlotWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	Frame = WidgetTree->ConstructWidget<UBorder>();
+	Frame->SetPadding(FMargin(5));
+	Label = ::Label(WidgetTree, TEXT(""), 15);
+	Label->SetJustification(ETextJustify::Center);
+	Frame->SetContent(Label);
+	WidgetTree->RootWidget = Frame;
+}
+
+void UWCircleSkillSlotWidget::Apply(const FWCircleSkillView& Value, bool bEditable)
+{
+	Snapshot = Value;
+	bInteractive = bEditable;
+	Label->SetText(Value.Label);
+	Frame->SetBrushColor(Value.bAvailable ? FLinearColor(0.08f, 0.29f, 0.26f) : FLinearColor(0.10f, 0.13f, 0.14f));
+}
+
+FReply UWCircleSkillSlotWidget::NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (bInteractive && Snapshot.bAvailable && !Snapshot.Drag.NodeId.IsNone())
+		return UWidgetBlueprintLibrary::DetectDragIfPressed(Event, this, EKeys::LeftMouseButton).NativeReply;
+	return FReply::Handled();
+}
+
+void UWCircleSkillSlotWidget::NativeOnDragDetected(const FGeometry& Geometry, const FPointerEvent& Event, UDragDropOperation*& Operation)
+{
+	if (!bInteractive || !Snapshot.bAvailable || Snapshot.Drag.NodeId.IsNone())
+		return;
+	auto* Drag = NewObject<UWSkillDragOperation>(this);
+	Drag->Request = Snapshot.Drag;
+	Drag->EligibleTargets = Snapshot.EligibleTargets;
+	auto* Visual = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer());
+	Visual->Apply(Snapshot, false);
+	Visual->SetDesiredSizeInViewport({150, 76});
+	Visual->SetVisibility(ESlateVisibility::HitTestInvisible);
+	Drag->DefaultDragVisual = Visual;
+	Drag->Pivot = EDragPivot::CenterCenter;
+	Operation = Drag;
+	OnDragStarted.Broadcast(Drag);
+}
+
+bool UWCircleSkillSlotWidget::NativeOnDrop(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation)
+{
+	const auto* Drag = Cast<UWSkillDragOperation>(Operation);
+	if (!bInteractive || !Drag || !Drag->EligibleTargets.Contains(Snapshot.TargetId))
+		return false;
+	OnPlaceRequested.Broadcast(Drag->Request, Snapshot.TargetId, Snapshot.bHotbar);
+	return true;
+}
+
+void UWHotbarKeySelector::InitializeKey(FName TargetSlot, FKey Key)
+{
+	SlotId = TargetSlot;
+	SetAllowModifierKeys(false);
+	SetAllowGamepadKeys(false);
+	SetSelectedKey(FInputChord(Key));
+	SetKeySelectionText(FText::FromString(TEXT("키 입력…")));
+	OnKeySelected.AddUniqueDynamic(this, &ThisClass::HandleKey);
+}
+
+void UWHotbarKeySelector::HandleKey(FInputChord Chord)
+{
+	OnRequested.Broadcast(SlotId, Chord.Key);
+}
+
+void UWCircleMenuWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	if (WidgetTree->RootWidget)
+		return;
+	// 동일한 공통 틀을 두 등록 화면이 상속한다. 정식 조선풍 아트로 교체할 테스트용 임시 UI다.
+	auto* Shade = WidgetTree->ConstructWidget<UBorder>();
+	Shade->SetBrushColor(FLinearColor(0.008f, 0.02f, 0.025f, 0.98f));
+	WidgetTree->RootWidget = Shade;
+	auto* Scale = WidgetTree->ConstructWidget<UScaleBox>();
+	Shade->SetContent(Scale);
+	auto* Size = WidgetTree->ConstructWidget<USizeBox>();
+	Size->SetWidthOverride(1420);
+	Size->SetHeightOverride(840);
+	Scale->SetContent(Size);
+	Layout = WidgetTree->ConstructWidget<UCanvasPanel>();
+	Size->SetContent(Layout);
+	Header = Label(WidgetTree, TEXT("소방군 · 서클 장착"), 26);
+	Place(Layout, Header, {26, 18}, {1300, 44});
+	Place(Layout, Label(WidgetTree, TEXT("서클은 강화를 구성하고, 단축바는 장착한 술법을 사용합니다.")), {26, 65}, {1300, 30});
+	CirclePanel = WidgetTree->ConstructWidget<UCanvasPanel>();
+	Place(Layout, CirclePanel, {16, 106}, {550, 530});
+	RightPanel = WidgetTree->ConstructWidget<UCanvasPanel>();
+	Place(Layout, RightPanel, {590, 108}, {800, 570});
+	BarPanel = WidgetTree->ConstructWidget<UCanvasPanel>();
+	Place(Layout, BarPanel, {26, 680}, {1360, 126});
+	Place(Layout, Label(WidgetTree, TEXT("테스트용 임시 UI · 서클/소켓/단축바 수와 지급 술법은 검증용 구성 · [I/K] 또는 [Esc] 닫기"), 14), {26, 812}, {1360, 26});
+	Highlight = WidgetTree->ConstructWidget<UCanvasPanel>();
+	Place(Layout, Highlight, {0, 0}, {1420, 840}, 10000);
+	Highlight->SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UWCircleMenuWidget::SetHeader(const FString& Title)
+{
+	if (Header)
+		Header->SetText(FText::FromString(Title));
+}
+
+void UWCircleMenuWidget::RegisterTarget(FName Id, UWidget* Widget, const FText& Text)
+{
+	Targets.Add(Id, { Widget, Text });
+}
+
+void UWCircleMenuWidget::RegisterItemSlot(UWItemSlotWidget* Widget, const FWItemSlotView& Value)
+{
+	RegisterTarget(Value.SlotId, Widget, FText::FromString(Value.Label.ToString() + TEXT("\n") +
+		(Value.bLocked ? TEXT("잠김") : Value.Drag.ItemId.IsValid() ? Value.ItemName.ToString() : TEXT("비어 있음"))));
+	Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
+	Widget->OnMoveRequested.AddDynamic(this, &ThisClass::ForwardMove);
+}
+
+void UWCircleMenuWidget::ForwardMove(const FWItemMoveRequest& Request)
+{
+	OnRuneMove.Broadcast(Request);
+}
+
+void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSkillMode)
+{
+	EndHighlight(ActiveDrag);
+	if (!CirclePanel || !BarPanel)
+		return;
+	Targets.Empty();
+	CirclePanel->ClearChildren();
+	BarPanel->ClearChildren();
+	auto* Diagram = CreateWidget<UWCircleDiagram>(GetOwningPlayer());
+	Diagram->CircleCount = Value.Inventory.Circles.Num();
+	Diagram->SetVisibility(ESlateVisibility::HitTestInvisible);
+	Place(CirclePanel, Diagram, {0, 0}, {520, 520});
+	auto* Heart = Label(WidgetTree, TEXT("심장"), 25);
+	Heart->SetColorAndOpacity(FLinearColor(0.95f, 0.36f, 0.32f));
+	Place(CirclePanel, Heart, {237, 240}, {80, 40});
+	for (int32 Index = 0; Index < Value.Inventory.Circles.Num(); ++Index)
+	{
+		const auto& Circle = Value.Inventory.Circles[Index];
+		const auto* Skill = Value.Skills.FindByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId; });
+		const float Radius = Value.Inventory.Circles.Num() == 1 ? 120 : 120 + Index * 90.0f / FMath::Max(1, Value.Inventory.Circles.Num() - 1);
+		if (Skill)
+		{
+			auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer());
+			Widget->Apply(*Skill, bSkillMode && Circle.bUnlocked);
+			Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
+			Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
+			Place(CirclePanel, Widget, {185, 260 - Radius - 34}, {150, 68});
+			RegisterTarget(Skill->TargetId, Widget, Skill->Label);
+		}
+		const auto Sockets = Value.Inventory.Slots.FilterByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId && !S.bStorage; });
+		for (int32 Socket = 0; Socket < Sockets.Num(); ++Socket)
+		{
+			const float Angle = -PI / 2 + 2 * PI * (Socket + 1) / (Sockets.Num() + 1);
+			auto* Widget = CreateWidget<UWItemSlotWidget>(GetOwningPlayer());
+			Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
+			Widget->ApplySnapshot(Sockets[Socket]);
+			Place(CirclePanel, Widget, {260 + FMath::Cos(Angle) * Radius - 53, 260 + FMath::Sin(Angle) * Radius - 36}, {106, 72});
+			RegisterItemSlot(Widget, Sockets[Socket]);
+		}
+	}
+	Place(BarPanel, Label(WidgetTree, TEXT("단축바 · 장착한 술법을 끌어 배정 / 키 버튼을 눌러 변경"), 17), {0, 0}, {1200, 28});
+	for (int32 Index = 0; Index < Value.Hotbar.Num(); ++Index)
+	{
+		const auto& BarSlot = Value.Hotbar[Index];
+		auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer());
+		Widget->Apply(BarSlot, bSkillMode);
+		Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
+		Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
+		Place(BarPanel, Widget, {Index * 305.0f, 32}, {195, 76});
+		RegisterTarget(BarSlot.TargetId, Widget, BarSlot.Label);
+		auto* Selector = WidgetTree->ConstructWidget<UWHotbarKeySelector>();
+		Selector->InitializeKey(BarSlot.TargetId, BarSlot.Key);
+		Selector->OnRequested.AddWeakLambda(this, [this](FName Id, FKey Key) { OnKeyRequested.Broadcast(Id, Key); });
+		Selector->SetIsEnabled(bSkillMode && BarSlot.Key.IsValid());
+		Place(BarPanel, Selector, {Index * 305.0f + 200, 32}, {96, 76});
+	}
+}
+
+void UWCircleMenuWidget::BeginHighlight(UDragDropOperation* Operation)
+{
+	EndHighlight(ActiveDrag);
+	if (!Operation || !Highlight || !Layout)
+		return;
+	ActiveDrag = Operation;
+	Operation->OnDrop.AddUniqueDynamic(this, &ThisClass::EndHighlight);
+	Operation->OnDragCancelled.AddUniqueDynamic(this, &ThisClass::EndHighlight);
+	const auto* Skill = Cast<UWSkillDragOperation>(Operation);
+	const auto* Item = Cast<UWItemDragOperation>(Operation);
+	const TArray<FName> Eligible = Skill ? Skill->EligibleTargets : Item ? Item->EligibleTargets : TArray<FName>();
+	auto* Shade = WidgetTree->ConstructWidget<UBorder>();
+	Shade->SetBrushColor(FLinearColor(0, 0, 0, 0.78f));
+	Place(Highlight, Shade, {0, 0}, {1420, 840});
+	// 표시 사본만 어둠막 위에 그린다. 히트 테스트는 원래 슬롯에 전달되어 실제 요청 경로가 유지된다.
+	for (FName Id : Eligible)
+	{
+		const auto* Target = Targets.Find(Id);
+		if (!Target || !Target->Widget.IsValid())
+			continue;
+		const auto& Geometry = Target->Widget->GetCachedGeometry();
+		const auto& Root = Layout->GetCachedGeometry();
+		const FVector2D Position = Root.AbsoluteToLocal(Geometry.LocalToAbsolute(FVector2D::ZeroVector));
+		const FVector2D Extent = Root.AbsoluteToLocal(Geometry.LocalToAbsolute(Geometry.GetLocalSize())) - Position;
+		auto* Glow = WidgetTree->ConstructWidget<UBorder>();
+		Glow->SetBrushColor(FLinearColor(0.38f, 1, 0.72f));
+		Glow->SetPadding(FMargin(3));
+		auto* Inner = WidgetTree->ConstructWidget<UBorder>();
+		Inner->SetBrushColor(FLinearColor(0.035f, 0.25f, 0.20f));
+		auto* Text = Label(WidgetTree, Target->Label.ToString(), 15);
+		Text->SetJustification(ETextJustify::Center);
+		Inner->SetContent(Text);
+		Glow->SetContent(Inner);
+		Place(Highlight, Glow, Position - FVector2D(3), Extent + FVector2D(6), 1);
+	}
+}
+
+void UWCircleMenuWidget::EndHighlight(UDragDropOperation* Operation)
+{
+	if (ActiveDrag)
+	{
+		ActiveDrag->OnDrop.RemoveAll(this);
+		ActiveDrag->OnDragCancelled.RemoveAll(this);
+	}
+	ActiveDrag = nullptr;
+	if (Highlight)
+		Highlight->ClearChildren();
+}
+
+void UWCircleMenuWidget::NativeDestruct()
+{
+	EndHighlight(ActiveDrag);
+	Targets.Empty();
+	Super::NativeDestruct();
+}
