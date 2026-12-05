@@ -67,6 +67,9 @@ struct PROJECTW_API FWItemSlotView
 
 	UPROPERTY(BlueprintReadOnly)
 	FWItemMoveRequest Drag;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FName> EligibleTargets;
 };
 
 USTRUCT(BlueprintType)

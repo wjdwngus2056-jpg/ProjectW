@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #pragma once
 
@@ -14,6 +14,7 @@ class UWHealthComponent;
 class UWCombatTeamComponent;
 class UWLearnedSkillsComponent;
 class UWInventoryComponent;
+class UWHotbarInputComponent;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -45,13 +46,9 @@ private:
 	/** 상호작용 */
 	void OnInteractionAction(const FInputActionValue& value);
 
-	void OnBasicAttackAction();
-	void OnBasicAttackReleased();
-	void OnSpecialAttackAction();
-	void OnSpecialAttackReleased();
-
-	uint64 BasicAttackExecutionId = 0;
-	uint64 SpecialAttackExecutionId = 0;
+	// 단축바 입력은 서클 배치와 독립적으로 해석한다.
+	UPROPERTY(VisibleAnywhere, Category = "Ability")
+	TObjectPtr<UWHotbarInputComponent> HotbarInput;
 
 	UPROPERTY(VisibleAnywhere, Category = "Ability")
 	TObjectPtr<UWSkillComponent> SkillComponent;

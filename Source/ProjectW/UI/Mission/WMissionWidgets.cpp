@@ -57,6 +57,16 @@ void UWMissionHUDWidget::NativeOnInitialized()
 		GuidanceText = AddText(WidgetTree, Lines, TEXT("GuidanceText"), 18);
 		InteractionText = AddText(WidgetTree, Lines, TEXT("InteractionText"), 20);
 		InteractionText->SetColorAndOpacity(FSlateColor(FLinearColor(0.25f, 1, 0.7f)));
+		// 메뉴를 닫아도 현재 키/스킬 대응을 확인하는 테스트용 표시다. 판정이나 입력은 소유하지 않는다.
+		HotbarText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("HotbarText"));
+		HotbarText->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", 19));
+		HotbarText->SetAutoWrapText(true);
+		HotbarText->SetJustification(ETextJustify::Center);
+		auto* HotbarLayout = CastChecked<UCanvasPanel>(WidgetTree->RootWidget)->AddChildToCanvas(HotbarText);
+		HotbarLayout->SetAnchors(FAnchors(0.5f, 1));
+		HotbarLayout->SetAlignment({0.5f, 1});
+		HotbarLayout->SetPosition({0, -25});
+		HotbarLayout->SetSize({1100, 80});
 	}
 	// HUD의 빈 영역과 문구는 마우스 조준·공격 입력을 가로채지 않는다.
 	SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -73,6 +83,8 @@ void UWMissionHUDWidget::ApplySnapshot(const FWMissionHUDView& Value)
 		GuidanceText->SetText(Value.Guidance);
 	if (InteractionText)
 		InteractionText->SetText(Value.Interaction);
+	if (HotbarText)
+		HotbarText->SetText(Value.Hotbar);
 	OnSnapshotChanged(Snapshot);
 }
 

@@ -40,12 +40,12 @@ void UWLearnedSkillsComponent::Refresh()
 	Benefits = Progression->GetBenefits();
 	if (auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>())
 	{
-		for (const auto& Entry : Progression->GetState().EquippedNodes)
-		{
-			const auto* Ability = Benefits.AbilitiesByNode.Find(Entry.Value);
-			if (Ability && !Skills->TryEquipAbility(Entry.Key, *Ability))
-				UE_LOG(LogWProgression, Warning, TEXT("Learned ability application deferred: %s"), *Entry.Value.ToString());
-		}
+		TMap<FName, TSubclassOf<UWAbility>> Classes;
+		for (const auto& Entry : Progression->GetState().CircleNodes)
+			if (const auto* Ability = Benefits.AbilitiesByNode.Find(Entry.Value))
+				Classes.Add(Entry.Key, *Ability);
+		if (!Skills->ApplyCircleLoadout(Classes))
+			UE_LOG(LogWProgression, Warning, TEXT("Circle loadout application deferred"));
 	}
 }
 

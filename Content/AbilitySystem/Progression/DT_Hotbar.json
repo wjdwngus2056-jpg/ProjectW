@@ -1,0 +1,34 @@
+[
+  {
+    "Name": "Hotbar.1",
+    "DisplayName": "술법 1",
+    "DefaultKey": {
+      "KeyName": "LeftMouseButton"
+    },
+    "DisplayOrder": 0
+  },
+  {
+    "Name": "Hotbar.2",
+    "DisplayName": "술법 2",
+    "DefaultKey": {
+      "KeyName": "RightMouseButton"
+    },
+    "DisplayOrder": 1
+  },
+  {
+    "Name": "Hotbar.3",
+    "DisplayName": "술법 3",
+    "DefaultKey": {
+      "KeyName": "Q"
+    },
+    "DisplayOrder": 2
+  },
+  {
+    "Name": "Hotbar.4",
+    "DisplayName": "술법 4",
+    "DefaultKey": {
+      "KeyName": "F"
+    },
+    "DisplayOrder": 3
+  }
+]

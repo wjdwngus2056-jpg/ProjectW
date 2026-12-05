@@ -37,6 +37,17 @@ struct PROJECTW_API FWProgressionState
 	UPROPERTY(SaveGame)
 	TMap<EWAbilitySlot, FName> EquippedNodes;
 
+	/** 0은 구형 기본/특수 슬롯 저장이다. 한 번의 저장 거래로만 이행한다. */
+	UPROPERTY(SaveGame)
+	int32 LoadoutVersion = 0;
+
+	UPROPERTY(SaveGame)
+	TMap<FName, FName> CircleNodes;
+
+	/** 서클 이동에도 보존하는 노드 참조. 미장착 노드는 단축바에서 비활성 상태로 남는다. */
+	UPROPERTY(SaveGame)
+	TMap<FName, FName> HotbarNodes;
+
 	UPROPERTY(SaveGame)
 	TMap<FGuid, FWProgressionRewardReceipt> RewardReceipts;
 };
@@ -49,7 +60,7 @@ class PROJECTW_API UWProgressionSaveGame : public USaveGame
 
 public:
 	UPROPERTY(SaveGame)
-	int32 SchemaVersion = 1;
+	int32 SchemaVersion = 2;
 
 	UPROPERTY(SaveGame)
 	int64 Revision = 0;

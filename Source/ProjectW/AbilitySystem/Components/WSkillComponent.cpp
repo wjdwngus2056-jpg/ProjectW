@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Items/Data/WItemDefinition.h"
 
 UWSkillComponent::UWSkillComponent()
 {
@@ -17,6 +18,14 @@ void UWSkillComponent::BeginPlay()
 	Super::BeginPlay();
 	InitializeSlot(EWAbilitySlot::BasicAttack, BasicAbilityClass);
 	InitializeSlot(EWAbilitySlot::SpecialAttack, SpecialAbilityClass);
+	// 기존 AI의 데이터 구성도 실행 소유자가 관계를 보유한다. 플레이어 서클 적용 시 이행된다.
+	if (const auto* Table = GetDefault<UWItemSettings>()->CircleTable.LoadSynchronous())
+	{
+		if (Table->GetRowStruct() == FWCircleDefinition::StaticStruct())
+			for (FName Id : Table->GetRowNames())
+				for (FName Ability : Table->FindRow<FWCircleDefinition>(Id, TEXT("LegacyCircles"))->AbilityIds)
+					LegacyCircles.Add(Ability, Id);
+	}
 }
 
 void UWSkillComponent::InitializeSlot(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass)
@@ -76,6 +85,8 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	bEndingPlay = true;
 	SetSkillsEnabled(false);
 	EquippedAbilities.Empty();
+	CircleAbilities.Empty();
+	OnLoadoutChanged.Clear();
 	CooldownEndTimes.Empty();
 	Super::EndPlay(EndPlayReason);
 }
@@ -95,12 +106,21 @@ FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, con
 
 FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, const FWAbilityContext& Request)
 {
+	return ActivateInstance(GetEquippedAbility(Slot), Request);
+}
+
+FWAbilityRequestResult UWSkillComponent::TryActivateAbility(FName AbilityId, const FWAbilityContext& Request)
+{
+	return ActivateInstance(FindAbility(AbilityId), Request);
+}
+
+FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, const FWAbilityContext& Request)
+{
 	if (!bSkillsEnabled || bCancelling || bEndingPlay || !HasBegunPlay() ||
 		!IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed())
 	{
 		return { EWAbilityRequestStatus::Unavailable, 0 };
 	}
-	UWAbility* Ability = GetEquippedAbility(Slot);
 	if (!IsValid(Ability))
 	{
 		return { EWAbilityRequestStatus::EmptySlot, 0 };
@@ -123,8 +143,7 @@ FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, con
 	Context.ExecutionId = LastExecutionId;
 	Context.AimDirection = Direction;
 	const EWAbilityRequestStatus Status = Ability->TryActivate(Context);
-	UE_LOG(LogWSkills, Verbose, TEXT("Slot=%d ability=%s execution=%llu result=%d"),
-		static_cast<int32>(Slot), *Ability->GetAbilityId().ToString(), Context.ExecutionId, static_cast<int32>(Status));
+	UE_LOG(LogWSkills, Verbose, TEXT("Ability=%s execution=%llu result=%d"), *Ability->GetAbilityId().ToString(), Context.ExecutionId, static_cast<int32>(Status));
 	return { Status, Status == EWAbilityRequestStatus::Accepted ? Context.ExecutionId : 0 };
 }
 
@@ -146,6 +165,8 @@ void UWSkillComponent::CancelAllAbilities()
 	// 종료 알림에서 소유자가 제거되어 슬롯 맵이 비워져도 안전하게 순회합니다.
 	TArray<TObjectPtr<UWAbility>> Abilities;
 	EquippedAbilities.GenerateValueArray(Abilities);
+	for (const auto& Entry : CircleAbilities)
+		Abilities.AddUnique(Entry.Value);
 	for (UWAbility* Ability : Abilities)
 	{
 		if (IsValid(Ability))
@@ -181,7 +202,7 @@ EWAbilityRequestStatus UWSkillComponent::CanUseAbility(const UWAbility& Ability)
 
 	if (!bSkillsEnabled || bCancelling || bEndingPlay || !HasBegunPlay() || !GetWorld() ||
 		!IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed() ||
-		GetEquippedAbility(Ability.AllowedSlot) != &Ability)
+		FindAbility(Ability.AbilityId) != &Ability)
 	{
 		return EWAbilityRequestStatus::Unavailable;
 	}
@@ -198,4 +219,68 @@ void UWSkillComponent::StartAbilityCooldown(const UWAbility& Ability, float Dura
 	{
 		CooldownEndTimes.Add(Ability.AbilityId, GetWorld()->GetTimeSeconds() + Duration);
 	}
+}
+
+UWAbility* UWSkillComponent::FindAbility(FName AbilityId) const
+{
+	for (const auto& Entry : CircleAbilities)
+		if (Entry.Value->GetAbilityId() == AbilityId)
+			return Entry.Value;
+	for (const auto& Entry : EquippedAbilities)
+		if (Entry.Value->GetAbilityId() == AbilityId)
+			return Entry.Value;
+	return nullptr;
+}
+
+FName UWSkillComponent::FindCircleForAbility(FName AbilityId) const
+{
+	for (const auto& Entry : CircleAbilities)
+		if (Entry.Value->GetAbilityId() == AbilityId)
+			return Entry.Key;
+	return EquippedAbilities.IsEmpty() || !FindAbility(AbilityId) ? NAME_None : LegacyCircles.FindRef(AbilityId);
+}
+
+void UWSkillComponent::ReleaseAbility(FName AbilityId, uint64 ExecutionId)
+{
+	if (auto* Ability = FindAbility(AbilityId))
+		Ability->ReleaseAbility(ExecutionId);
+}
+
+bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes)
+{
+	if (!HasBegunPlay() || bEndingPlay || bCancelling)
+		return false;
+	TMap<FName, TObjectPtr<UWAbility>> Prepared;
+	TSet<FName> Ids;
+	bool bChanged = Classes.Num() != CircleAbilities.Num() || !EquippedAbilities.IsEmpty();
+	for (const auto& Entry : Classes)
+	{
+		const UWAbility* Definition = Entry.Value ? Entry.Value.GetDefaultObject() : nullptr;
+		if (Entry.Key.IsNone() || !Definition || Entry.Value->HasAnyClassFlags(CLASS_Abstract) ||
+			!Definition->IsDefinitionValid() || Ids.Contains(Definition->GetAbilityId()))
+			return false;
+		Ids.Add(Definition->GetAbilityId());
+		UWAbility* Instance = FindAbility(Definition->GetAbilityId());
+		if (!Instance || Instance->GetClass() != Entry.Value)
+			Instance = NewObject<UWAbility>(this, Entry.Value);
+		Prepared.Add(Entry.Key, Instance);
+		bChanged |= CircleAbilities.FindRef(Entry.Key) != Instance;
+	}
+	if (!bChanged)
+		return true;
+	// 이동한 인스턴스는 그대로 둔다. 해제/교체된 실행만 취소하며 쿨다운은 지우지 않는다.
+	TGuardValue<bool> Guard(bCancelling, true);
+	TArray<TObjectPtr<UWAbility>> Previous;
+	CircleAbilities.GenerateValueArray(Previous);
+	for (const auto& Entry : EquippedAbilities)
+		Previous.AddUnique(Entry.Value);
+	for (UWAbility* Ability : Previous)
+		if (!Prepared.FindKey(Ability))
+			Ability->CancelAbility(Ability->GetActiveExecutionId());
+	if (bEndingPlay || !IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed())
+		return false;
+	EquippedAbilities.Empty();
+	CircleAbilities = MoveTemp(Prepared);
+	OnLoadoutChanged.Broadcast();
+	return true;
 }

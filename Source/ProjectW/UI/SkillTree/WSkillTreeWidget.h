@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/Button.h"
-#include "ProjectW/UI/Screens/WMenuWidget.h"
+#include "WCircleMenuWidget.h"
 #include "WSkillTreeViewTypes.h"
 #include "WSkillTreeDragWidgets.h"
 #include "WSkillTreeWidget.generated.h"
@@ -41,6 +41,7 @@ class PROJECTW_API UWSkillTreeGraphWidget : public UUserWidget
 public:
 	void ApplyNodes(const TArray<FWSkillTreeNodeView>& Nodes, EWSkillTreeBranch Branch);
 	FWSkillTreeNodeRequest OnNodeSelected;
+	FWLoadoutDragStarted OnDragStarted;
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -56,7 +57,7 @@ private:
 
 /** 값 스냅샷·ID 요청 전용 UMG 계약. 공용 메뉴의 생성·포커스 정책은 외부에서 연결한다. */
 UCLASS(Blueprintable)
-class PROJECTW_API UWSkillTreeWidget : public UWMenuWidget
+class PROJECTW_API UWSkillTreeWidget : public UWCircleMenuWidget
 {
 	GENERATED_BODY()
 
