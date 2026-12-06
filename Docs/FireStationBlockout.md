@@ -44,3 +44,15 @@ Epic의 [Blockout and Asset Production](https://www.youtube.com/watch?v=R5TsbnW4
 수정 전 맵은 `Saved/FireStationBlockout/BeforeAuthorityPass`에 있다. 실제 수정한 목업 캡처와 참고 이미지, 생성 프롬프트 및 컨셉 결과는 `D:/MyProject/artifacts/sobanggun-gwancheong-authority-20261206/v002`에 정리한다. 컨셉 이미지는 모델링 형태·재질 참고이며 정확한 치수는 Unreal 목업을 기준으로 한다.
 
 사용자의 Esc 입력으로 에디터 조작이 중단되어, 문루 깃발이 지붕 위로 튀어나오지 않게 높이를 낮추는 마지막 보정은 생성 스크립트에만 반영했다. 현재 맵의 깃발 위치 보정과 직접 플레이 확인은 남아 있다.
+
+## 마당 동선과 높낮이 목업 v3
+
+기존 맵에 쿼터뷰 시안의 동선을 적용했다. 문루부터 본청 첫 계단까지 폭과 각도가 조금씩 다른 돌을 두 줄로 배치하고, 마당 중간에서 우물 옆을 돌아 장비동 정면으로 이어지는 짧은 길을 냈다. 장비동 계단 앞의 디딤터는 12cm 높이다. 문루 옆 낮은 돌수로, 게시판 위 처마, 따뜻한 햇빛으로 공간의 쓰임과 경계를 표시한다.
+
+기존 본청·문루·양옆 건물과 `PlayerStart`, 미션 게시판, 출동 포탈의 배치를 바탕으로 마당을 수정했다. 돌길·수로·게시판 처마는 표시용이며, 디딤터는 걸을 수 있다. 에디터 검토 구도는 피치 -45°, 요 35°로 저장했다. 실제 플레이 화면은 플레이어 블루프린트의 카메라 설정을 따른다.
+
+`Scripts/RefineFireStationCourtyard.py`는 현재 거점에서 마당 부품만 갱신한다. 기존 돌길 액터를 재사용하고, 추가 부품은 `Sobanggun.FireStation.Courtyard.V3` 태그로 표시한다. 적용 전 맵 사본은 `Saved/FireStationBlockout/BeforeCourtyardPass`, 배치 기록은 `Saved/FireStationBlockout/CourtyardAudit.json`에 있다. 기본 생성 스크립트로 거점을 재생성했다면 마당 스크립트를 다시 실행해 주 동선과 우물 위치를 맞춘다.
+
+시안의 동선과 높낮이는 [거점 플레이 시점 시안](D:/MyProject/artifacts/sobanggun-gwancheong-authority-20261206/v003/courtyard-gameplay-camera-v003.png)을 참고했다. [Epic 레벨 블록아웃 가이드](https://dev.epicgames.com/documentation/en-us/unreal-engine/designer-01-project-setup-and-level-blockout-in-unreal-engine)의 규모·가림·시선 유도 기준을 적용했다.
+
+첫 플레이 화면의 카메라를 보정했다. `BP_PlayerCharacter` 스프링암의 검토값은 피치 -45°, 요 -35°, 롤 0°, 길이 14m, 카메라 시야각 80°다. 스프링암은 월드 기준 회전을 사용하므로 캐릭터가 조준할 때 화면 방향을 고정한다. 이 값은 같은 플레이어 블루프린트를 사용하는 미션에도 적용된다. 캐릭터 블루프린트의 보정 전 사본은 `Saved/FireStationBlockout/BeforeCameraPass`에 있다.
