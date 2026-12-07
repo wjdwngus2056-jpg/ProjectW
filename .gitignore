@@ -90,6 +90,10 @@ Plugins/*/Intermediate/*
 # Cache files for the editor to use
 DerivedDataCache/*
 
+# Generated Python bytecode
+__pycache__/
+*.py[cod]
+
 #Content Asset
 Content/Assets/*
 Content/SubstrateMaterials/*

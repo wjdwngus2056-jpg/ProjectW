@@ -1,0 +1,2672 @@
+{
+  "date": "2026-12-07",
+  "branch": "feature/firestation-courtyard-rework",
+  "tag": "checkpoint/firestation-before-courtyard-20261207",
+  "asset_count": 531,
+  "asset_bytes": 535125621.0,
+  "map": {
+    "path": "Content/Level/L_Prototype_FireStation.umap",
+    "bytes": 1059057,
+    "sha256": "fd84e4b9486dde40925fcd80a0d5d78874c028db8b4ff370cafb9f26bab2feaf"
+  },
+  "assets": [
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/idle.uasset",
+      "bytes": 808772,
+      "sha256": "e03fcdf46d9818682d7833f388ddaf1543e82f224ad04ed7ea1b9c39f5177669"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/jump.uasset",
+      "bytes": 589118,
+      "sha256": "c5f46d2fdd8e880f2ed09e3c117ed0044ef1dd4f44b4e89969a0bacc35f71293"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/left_strafe_walking.uasset",
+      "bytes": 410786,
+      "sha256": "1b3456b55bc3303846ce73e6825b03cea23f3e693795d469ad2a441e3eb38b93"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/left_strafe.uasset",
+      "bytes": 360956,
+      "sha256": "55055c0d4f0496d2013c56ab0e7573ffb578d34533966e55ed71a2648467e9bb"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/left_turn_90.uasset",
+      "bytes": 395991,
+      "sha256": "ac2fcd3049e8ed33d93885348e831c28b7516a30e255ec7ad49faeeb3ae0680f"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/left_turn.uasset",
+      "bytes": 498639,
+      "sha256": "f82ffca0219aff731029e4cd6752de0ed1277a3b079c61e6f4c1a5477b513556"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/right_strafe_walking.uasset",
+      "bytes": 410275,
+      "sha256": "6482527eac0834db6931e52c0a251c16c9dc31e0f2bfb62ea83cd579843ac2c9"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/right_strafe.uasset",
+      "bytes": 360255,
+      "sha256": "02f8b32dee8bca51946119d0af2360ab4d5ac846a651aef95d1c5683c29e88e8"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/right_turn_90.uasset",
+      "bytes": 395926,
+      "sha256": "4464c7e3bfea05d8b5c9553ef299acca719c1d2edc79a0d5f7f9364689e5d483"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/right_turn.uasset",
+      "bytes": 498789,
+      "sha256": "e3caa3ede76a9b712c3d7419a17f56fc5af85c9d6fed57edfb85e5440314850e"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/running.uasset",
+      "bytes": 361410,
+      "sha256": "f9bb07ad451330a1281b5952bee999e9816e160a27e9d799693e3de919d20262"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/Sobanggun_CleanSide_v03.uasset",
+      "bytes": 259472,
+      "sha256": "08f3c2642ac9564633ed104680f9c8166d62d56c35b1832a73d61736f989ddcf"
+    },
+    {
+      "path": "Content/Assets/Animations/Locomotion_Pack/walking.uasset",
+      "bytes": 410555,
+      "sha256": "932bf065cab8d25459916e299e53e1d349595f2521dc0c09ce8dfcdbb94ecdf5"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Idle.uasset",
+      "bytes": 462857,
+      "sha256": "96b54b2fa0b5d1b7485fdd500ca30d1b1ec04feadee9511229acb15373e70dbf"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_To_Standing_Idle.uasset",
+      "bytes": 408310,
+      "sha256": "2eecdb0fdae67952bf6851cfb8cd007f3cf93ecdf6cd718dd4b5b6fe24004dbd"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Turn_Left_90.uasset",
+      "bytes": 533350,
+      "sha256": "a494d6023bd11aa9ecd67e6404eae8e2c633fc3f7ec1cc8d83baf30e6e33ef21"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Turn_Right_90.uasset",
+      "bytes": 498493,
+      "sha256": "ea5521aee2a428012dc2a651a85d6be977ece20abf0f4792b5db932ff82fce6e"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Walk_Back.uasset",
+      "bytes": 446551,
+      "sha256": "7d58fa7ef01fdab1dc8f74bbc0f664f8557cc3fb33900270c2efd5987a74641f"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Walk_Forward.uasset",
+      "bytes": 431467,
+      "sha256": "cdd2012161a9ec08f8aba7430d2aabc4dbccfd2d12278ec0cd6e940bb78d7c40"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Walk_Left.uasset",
+      "bytes": 436113,
+      "sha256": "27f7f4b466e3a61ba51c8eb71703aa4dbb3a88eaaa64151d00b54c1b681cd9bf"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Crouch_Walk_Right.uasset",
+      "bytes": 451624,
+      "sha256": "ef916866d380da43d0c8773b00be6d7c85c2e49438abdd3205bbba47954a793c"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Sobanggun_CleanSide_v03.uasset",
+      "bytes": 259644,
+      "sha256": "83cd71d5b61b1745f0e9945cad0c4817ef7a3bbbbf8f3594922bce95108e2c17"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/standing_1H_cast_spell_01.uasset",
+      "bytes": 604861,
+      "sha256": "f669676bd03508c9c2a6667ce9b51d3edd227c6dc8d0845c3ee5cebe7d9df481"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_1H_Magic_Attack_01.uasset",
+      "bytes": 602868,
+      "sha256": "936d9c90bf42f0657f8098b7dd67c359d5b0a48c7368b1d430962ca526d445fb"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_1H_Magic_Attack_02.uasset",
+      "bytes": 594492,
+      "sha256": "c05512b50b74279dec0641546dc4765b672f261194ff1d6acbad7c18637a7919"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_1H_Magic_Attack_03.uasset",
+      "bytes": 596261,
+      "sha256": "d7887131c81edd8773ff5cacddeadef3fea6f06b1c7b5dbb53db5b1804a90d35"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Cast_Spell_01.uasset",
+      "bytes": 589695,
+      "sha256": "caf2de2ec8b63745baeec6c817734e2e66088ebe2579895046708d72df0b8ad4"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Area_Attack_01.uasset",
+      "bytes": 711385,
+      "sha256": "3e23ee46c73f226ed3cde30359b6d1ce6f825c29d6e6a625e96a2d150de68ed0"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Area_Attack_02.uasset",
+      "bytes": 757471,
+      "sha256": "2cbba530b12150fa40665658846ca0d3c152ef323ef09464172314635f991b6b"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Attack_01.uasset",
+      "bytes": 670598,
+      "sha256": "e1fd3d6c65823b5a52df39ec2b37f78d7eba3060913868d46b1b8dd77c126410"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Attack_02.uasset",
+      "bytes": 660440,
+      "sha256": "4ead99257f440b8ea6e65e484648055c3cd6811917259f60f2dd71e2c0a25bf6"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Attack_03.uasset",
+      "bytes": 914645,
+      "sha256": "638e0fceca6d2aa26b04daa27405d154a95189b20f43c067781bda9ee6d7ca75"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Attack_04.uasset",
+      "bytes": 747910,
+      "sha256": "abbd7b0d4b357b95dee3bdd226592d42d2186aa4adbb45389a977893a658e85b"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_2H_Magic_Attack_05.uasset",
+      "bytes": 798452,
+      "sha256": "354c07aa6b87161ebef937ac3d1eea0530c0007122a0bb23dc0ada74a349ed55"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Block_End.uasset",
+      "bytes": 456982,
+      "sha256": "12718c1ae9299706d9d4385bd016f874df72094dffbcd5a44bbaefcc829420f2"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Block_Idle.uasset",
+      "bytes": 567892,
+      "sha256": "9e7e2853811782758dbe336c4cd5c9f62a27041968a94ddc712d32044e35a85b"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Block_React_Large.uasset",
+      "bytes": 462211,
+      "sha256": "18badfc6904846626de5c8a33061e82cb7152533666cd965fec31fec7a85361e"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Block_Start.uasset",
+      "bytes": 335017,
+      "sha256": "d594f6f5f436ae6735a6212d539bf0ec9d642f0b63607491dae62bf0d649ed86"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/standing_idle_02.uasset",
+      "bytes": 1052230,
+      "sha256": "cf6d0dacdefe1b917f5dc4d5fcd63272c924ae7930e1ec73c652aea6e5b722db"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Idle_03.uasset",
+      "bytes": 1998668,
+      "sha256": "d0e332b1765671b2ff9ff7ba6fba89630517c75dece51e2bb49c735d3675aa0a"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Idle_04.uasset",
+      "bytes": 1398131,
+      "sha256": "e6a1f516deb0b7edb2089fab0ee79111ba70d3e26f9e25cbc8c58866697316c1"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Idle_To_Crouch.uasset",
+      "bytes": 408250,
+      "sha256": "71d675f645b342201ab0d58b1b85805a827fd172bba691e77245f48373a27240"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/standing_idle.uasset",
+      "bytes": 543398,
+      "sha256": "1d6ed6e8e89d301ca591953ce3aefde8dddfe1d1e3a84f13cd601a35844ffccf"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Jump_Running_Landing.uasset",
+      "bytes": 467419,
+      "sha256": "d8360387dbde2998f0537fdc2a733f3bc405f7375c1d7b6cb7e6255569e0758a"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Jump_Running.uasset",
+      "bytes": 418502,
+      "sha256": "c54739efd2f29bd519d94438989b50f51160451ed296112dcb6ffca51b618a21"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Jump.uasset",
+      "bytes": 612775,
+      "sha256": "5e0c1ebe6d9a6d0d69e2c873ab1a8b33dea94d9a8ec94d0f3dd699ff2fc380be"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Land_To_Standing_Idle.uasset",
+      "bytes": 426617,
+      "sha256": "1f6774e4530af36435d56dc03da2d1755b88d5e085b73e626788fcea61311979"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Death_Backward.uasset",
+      "bytes": 813438,
+      "sha256": "386157586a1e4abe7c8218d321f6decae7fdebc760ee95823bff242e9277bb1b"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Death_Forward.uasset",
+      "bytes": 818483,
+      "sha256": "d7f23df78facf46cbde816c4a547d42d03ad8c5447d356cfd61be8995a88503f"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Death_Left.uasset",
+      "bytes": 808269,
+      "sha256": "318b6dfca71dcb003122506b400cff4ffd2cc3c9225177e08d9397922de64b6f"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Death_Right.uasset",
+      "bytes": 793045,
+      "sha256": "cc16f4ecba4be1794f8d24e8a91726b2a52ec55f2b21ea40f5cec04d813576d1"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Large_From_Back.uasset",
+      "bytes": 513113,
+      "sha256": "9c66e61507b1f4bfab4441f66c1e507a5327acafaf5d7bc3d8c32f7bc1af47e4"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Large_From_Front.uasset",
+      "bytes": 467379,
+      "sha256": "8d51c4da1058589c552e3cfa7c408d65782269a8b3e9b367be48d2ba1835246c"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Large_From_Left.uasset",
+      "bytes": 497645,
+      "sha256": "420bb25c6728dbc8c8def8a010f00f7b456aa0257398bbb32238aad58161ce89"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Large_From_Right.uasset",
+      "bytes": 508424,
+      "sha256": "d0e7637f6f45c327f44075aeaecdc2f3aaa1768ce1cdafe09dc937d9e25b03bd"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Small_From_Back.uasset",
+      "bytes": 452022,
+      "sha256": "9bd94b2c451daa8dee79d67427bc36dbfa7bb0690ff64aa8f0b3798f8f15bd0e"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Small_From_Front.uasset",
+      "bytes": 438280,
+      "sha256": "4d32faae66f9d43c24b9a286a4c9110029e5ac3b430fd784b7db9975abc7e1a3"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Small_From_Left.uasset",
+      "bytes": 438249,
+      "sha256": "5f5475a88e8f117cc8bd2b6285d1e70c9b1651eadde29b244103a27759dbaea8"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_React_Small_From_Right.uasset",
+      "bytes": 405543,
+      "sha256": "7e0623e97b5fc5d5e5e222528159074dfbe3e235e44fa6b58d7bd24257570f1d"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Run_Back.uasset",
+      "bytes": 355204,
+      "sha256": "e30d14692209e4a6f6fbf413a59e19044356ef90898f886ac4dd86f7e07ccc33"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Run_Forward.uasset",
+      "bytes": 368251,
+      "sha256": "3e135c55f3b81dcf8c7f5897179bc200ed7043b93f1741ccdcd6b4ab92e58e6b"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Run_Left.uasset",
+      "bytes": 368743,
+      "sha256": "b0cfa4e954152491a96b494d2c92a3084d58e2a98305bd35a926a96916255d94"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Run_Right.uasset",
+      "bytes": 372847,
+      "sha256": "b6c0324a8850ae72fbf4877c8bd26026ce872088740a4a039166257d6221ac9a"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Sprint_Forward.uasset",
+      "bytes": 339666,
+      "sha256": "9e02b1ca6d26830709c8a5090178f3ab0498e3478694fafe5daa2a401dcf313f"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Turn_Left_90.uasset",
+      "bytes": 538606,
+      "sha256": "d1bca58f47a6ec903321c584af0f26a8446b4c9a951488a9a83eee31d7df8eb1"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Turn_Right_90.uasset",
+      "bytes": 508278,
+      "sha256": "f26b76630fc837fdfd19fd2b704c76a3ff04d8469de82e9304cf17c9477e9d89"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Walk_Back.uasset",
+      "bytes": 441758,
+      "sha256": "78baaef87ef36bcf4391aeda9c3ee2d0d29f3580df0fe3adb83a401d6327ba01"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Walk_Forward.uasset",
+      "bytes": 431718,
+      "sha256": "561a33706b82fb7228187bfb78e41bf5c895114f8a88f7ec8b7896aa40572627"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Walk_Left.uasset",
+      "bytes": 436754,
+      "sha256": "1794a9de02d7c58b2f73bc9e1479ed52753e29a407a39128fd0c4a036c5b71d7"
+    },
+    {
+      "path": "Content/Assets/Animations/Pro_Magic_Pack/Standing_Walk_Right.uasset",
+      "bytes": 441630,
+      "sha256": "5ddfd11f3e819af1cc444c668ffefd4896842e7f9f3f1a52612746c0262c6510"
+    },
+    {
+      "path": "Content/Assets/FireFighters/M_Sobanggun_HairClean_v03.uasset",
+      "bytes": 63120,
+      "sha256": "4df7a702410cd7c388cd9822e52055604f2ad569bd1959ed9ff5f72feab58177"
+    },
+    {
+      "path": "Content/Assets/FireFighters/Sobanggun_CleanSide_v03_Skeleton.uasset",
+      "bytes": 22505,
+      "sha256": "e924cce6a618df78d33b0a55c1abfc55415050e467013b3a9f2252e1bbdd7f1c"
+    },
+    {
+      "path": "Content/Assets/FireFighters/Sobanggun_CleanSide_v03.uasset",
+      "bytes": 2378877,
+      "sha256": "9ed3e7634d3830cb6240a9d30f54b31a21cf91ea66bcf5d5b1847ddea914bfae"
+    },
+    {
+      "path": "Content/Assets/FireFighters/Sobanggun_Matte_Compatibility_v02.uasset",
+      "bytes": 71504,
+      "sha256": "8f4875dfee821df4b2148d2ef103ec552888cfa5ac06bee1a47861d068958379"
+    },
+    {
+      "path": "Content/Assets/FireFighters/tripo_rgb_7f92d0b3-9e78-42f9-bb4a-2451e8138f1f.uasset",
+      "bytes": 24297779,
+      "sha256": "969dc4a59b0631a4fc401182708c48e4f5138857875a541885b3816af1b6f7c9"
+    },
+    {
+      "path": "Content/Assets/Prototype/Material/M_Prototype_Team.uasset",
+      "bytes": 10994,
+      "sha256": "594dbd894104fc46b0cf1e63c6c02ee514e89d08f4072c246863f58d08a491b7"
+    },
+    {
+      "path": "Content/Assets/Prototype/Material/MI_Enemy.uasset",
+      "bytes": 8496,
+      "sha256": "84a6ab594bfc7954b35bf07a69b07106f6f38dd6c4dbc71a756ab8384729f94a"
+    },
+    {
+      "path": "Content/Assets/Prototype/Material/MI_NPC.uasset",
+      "bytes": 9071,
+      "sha256": "2a876f282c60021d4ad46f9267ba6cfa488bbcf72f51c0f4565323bee284dde5"
+    },
+    {
+      "path": "Content/Assets/Prototype/Material/MI_Player.uasset",
+      "bytes": 9381,
+      "sha256": "b2115be556ca482f8e09a5113bcf5ae6b2232de797ac44fdeb0b52e370a02073"
+    },
+    {
+      "path": "Content/Assets/Prototype/Material/MI_WorldObject.uasset",
+      "bytes": 9182,
+      "sha256": "933a92019e3dda0772bbfa38f217682b8a9aa88eaf2b053165adf05c39a1f1f0"
+    },
+    {
+      "path": "Content/Assets/Prototype/Mesh/SM_Prototype_Cube.uasset",
+      "bytes": 17769,
+      "sha256": "bdbc4fe9637f8c3a543b3236d7e98539b1d21a26c6a42e65adfd289b8335ddad"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Blueprint/BP_Sobanggun_GatePavilion_Cutaway.uasset",
+      "bytes": 129753,
+      "sha256": "25c2f667cb8138c3d8207107ba90e79b5bcfce71b0232f706f0759c4d0badb30"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Blueprint/BP_Sobanggun_GatePavilion.uasset",
+      "bytes": 127119,
+      "sha256": "4b183885e5c6e15dff8977fb118da7c6834dae3ed7bca7551da9979ebfb03cac"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Blueprint/BP_Sobanggun_MainHall_Cutaway.uasset",
+      "bytes": 199970,
+      "sha256": "99e801e43ac17fc357596f194de63e2f6a3e1ece86e9e3aa53858e7d9756e1d4"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Blueprint/BP_Sobanggun_MainHall.uasset",
+      "bytes": 195073,
+      "sha256": "9dd7f9110c0d8c052941d0d36d3477f7c1656cf607fc15b7a700bb8b1e8833de"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_DeckBay.uasset",
+      "bytes": 6476,
+      "sha256": "a8b88162103884b91a8a6acbedbddd892737a0126f7fe8b2c5260a1baf268645"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_DoorFrame.uasset",
+      "bytes": 6504,
+      "sha256": "3bda8000bb82148bd7963694f620a72e4639a2c0f50ef749d5ac0f60f28a8981"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_DoorLeaf.uasset",
+      "bytes": 6490,
+      "sha256": "6a36edd6c78ed12483cd5e2d1e612fb46866cbc98ca672868f4b81f9c386e57d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_PavingBay.uasset",
+      "bytes": 6504,
+      "sha256": "a9276fcab9f3cb1e43f2418362ee0fb45cde9d89601bc9b8f95ea44bef5df436"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_RailingBay.uasset",
+      "bytes": 6518,
+      "sha256": "2948e1b600e11f7e594b28e8bff6f32f45573896faa832b7b55447f9b41abe4d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_RailingLanding.uasset",
+      "bytes": 6574,
+      "sha256": "7fc6e4c2169f25da45866195b80eb6cb4fda8e0ff3f328de92f692cc6cc83b0c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_RoofBay.uasset",
+      "bytes": 6476,
+      "sha256": "1197dca5bcba7445829ffc9f6fc565b8157e70dab81da9272cba379f4dbf48dd"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_RoofEnd.uasset",
+      "bytes": 6476,
+      "sha256": "8eb01370213da0ce9ea9c43b70929b4431e26021ba05049cb8b9607a95d21f16"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_StairFlight.uasset",
+      "bytes": 6532,
+      "sha256": "710449674861a476d21bb594ace378a6caa22d657c4aa0db21e7efecf407e6f8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_StonePier.uasset",
+      "bytes": 6504,
+      "sha256": "3aa37c2c6ac2274728b0eead2be27e3b95c8bfe488d5df91c483fccad860e6bc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GT_UpperColumn.uasset",
+      "bytes": 6532,
+      "sha256": "ba77b831217d226b920dad7ec84b70039a8a374029571205ca06b869eb3901f4"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_GV_BeamBay.uasset",
+      "bytes": 6476,
+      "sha256": "a02c568c2b52fb6807cdac21e5073caf33b2cd7b32527d26c6e7d8ca283ce1fe"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_BeamDepth.uasset",
+      "bytes": 6504,
+      "sha256": "f6fd414b0fd02bb3064b8947907164f771035061180042b368bd7e3595ca8c2c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_Bracket.uasset",
+      "bytes": 6476,
+      "sha256": "8946c46c997caf7632152825aaf12c36f61ac09d2765932cd899b25a4c53956c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_Column.uasset",
+      "bytes": 6462,
+      "sha256": "97d61aad0a29a6de76c4543e7188b0f19c48c4343de0b46ad73c420b276c3315"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_DoorFrame.uasset",
+      "bytes": 6504,
+      "sha256": "467482eed36e2f8c7e1478e43d1d22b6075c4fba854cbc1e5b22e87f62b9aec6"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_DoorLeaf.uasset",
+      "bytes": 6490,
+      "sha256": "dbe1c5e6060e9f73b868cac209dd3b4ea13e9bdd792000e753ab46538dd4c6c8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_FoundationBay.uasset",
+      "bytes": 6560,
+      "sha256": "d6075f67fdda2ad948f9540cf5650900d03c5725497fdfc99df9e82f2b133464"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_RoofBay.uasset",
+      "bytes": 6476,
+      "sha256": "4b912a85497e5ea49648ed6f362f4427cd42cd4879f0880e51856fec89671a52"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_RoofEnd.uasset",
+      "bytes": 6476,
+      "sha256": "631d8baa9b71e7a05c845be2ba5459bb57d7b33a30536cbe40f61817a6ae5cee"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_StairFlight.uasset",
+      "bytes": 6532,
+      "sha256": "19f9c25c8e40aa202de82bc14bf0f56612d33b97a271903c0a023fa020451d52"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_WallDoor.uasset",
+      "bytes": 6490,
+      "sha256": "306e300ea26e15ddfce958043fb4b8e3ec3d09fd484f4714544bb0c7ef760097"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_WallSolid.uasset",
+      "bytes": 6504,
+      "sha256": "7c396023aae9a9ed581ad85977bac034992805615a975db4a78aab2a698b06b0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Material/MI_Sobanggun_MH_WallWindow.uasset",
+      "bytes": 6518,
+      "sha256": "19569e26efe6c7a033df547ea338b3b7af5b42f78ad811bb7889d9e18adc1dbb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_DeckBay.uasset",
+      "bytes": 32005,
+      "sha256": "eb44ffa923ee8bd22ca04f90d7dce3aab90db2d2e4dff94a41d2699d409b68d5"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_DoorFrame.uasset",
+      "bytes": 19652,
+      "sha256": "75f97b7076318532170f232dd187cb33e3ce98022ecef4bb150b3a71c07946f3"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_DoorLeaf.uasset",
+      "bytes": 40161,
+      "sha256": "c5f926ea641c93370a4b539cfd8e012338423347306116a7c936bab22c97bc3b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_PavingBay.uasset",
+      "bytes": 44878,
+      "sha256": "ed68ed1285dda9a7b8e6e4f5da22e17c4886c290b3b2207c0fac200824c83ffc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_RailingBay.uasset",
+      "bytes": 27821,
+      "sha256": "b179e0b0c2df5d85fe4bba9ea98bcb8fc2d134f04a10252552af5c8b264965b7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_RailingLanding.uasset",
+      "bytes": 32899,
+      "sha256": "5f8e0e9b084b49ac9f7d060b8a0341a489b173e85c0174f7a23afe95e824ff59"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_RoofBay.uasset",
+      "bytes": 404889,
+      "sha256": "d627f8ee6be0623ee1a89bab3c47d718f9d7f1407284b5a1a264225f58560417"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_RoofEnd.uasset",
+      "bytes": 651356,
+      "sha256": "fe6d07f86a3ac0def9beddf2b5d906d23c25f49365e9e802c530b737bb2b3f01"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_StairFlight.uasset",
+      "bytes": 84273,
+      "sha256": "bf089a8652b14d3a7a1da63901aa56cf26b4514cccbf3433b677952503361f94"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_StonePier.uasset",
+      "bytes": 24281,
+      "sha256": "4ae3b9e92775754ad58c61c9a8020ce64aee8ddd55d947d5045d4367c94c52a4"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_UpperColumn.uasset",
+      "bytes": 21085,
+      "sha256": "a48425b860bbd9c0955c1e81ab7a5f71e48d838b802def23fe79c8f8286e4896"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GV_BeamBay.uasset",
+      "bytes": 14590,
+      "sha256": "69011b8d91740217e023a10708903faa7fff08b479e4156f68e449ed012e34cc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_BeamDepth.uasset",
+      "bytes": 14603,
+      "sha256": "bb16618e8a1160b3772e9c03ab0de564a35fe4d79524d5229efff7eda0ba3bc9"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_Bracket.uasset",
+      "bytes": 18127,
+      "sha256": "4945186656ecc866dc69ed63e9a7be3f07674787063fefa7bb2169ba5d8dd2c2"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_Column.uasset",
+      "bytes": 21066,
+      "sha256": "49cf4bcbcd27676dc3617d56065abac89ba4da47fc806e71020054d4c30ceba6"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_DoorFrame.uasset",
+      "bytes": 19671,
+      "sha256": "46458c701bb62eb561f9246afaa5d3280758ea6f277317cf8839d11c321ae2df"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_DoorLeaf.uasset",
+      "bytes": 50939,
+      "sha256": "478ac7337a9c4d6027fe5a0806d7875acd15c38bcd8f956e060279463bfbfd0a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_FoundationBay.uasset",
+      "bytes": 399694,
+      "sha256": "fe24472d0631da1909d07ab6110d162be6a0aef5e65872b805c7555c32348a2e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_RoofBay.uasset",
+      "bytes": 686927,
+      "sha256": "5872086d077b5a512a25afba92953d392d388e388574ee138ae21175f00677e8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_RoofEnd.uasset",
+      "bytes": 894162,
+      "sha256": "2ae0a7cad816f71207190dc0b6effcd1381d9612c1c191bbaf07f5f66ba4f25b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_StairFlight.uasset",
+      "bytes": 30383,
+      "sha256": "999f6d0be6c15d25ab7ab969a11b8551c92eb3cbe326ff22f0db4271cd266cdf"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_WallDoor.uasset",
+      "bytes": 21160,
+      "sha256": "110a61bec0335eaa18fa73caf0b1e7c33d8ebe975fcc0b335e065e73df124f8e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_WallSolid.uasset",
+      "bytes": 24954,
+      "sha256": "e387e28d2ec850d6c6829b462f5816492181b4e11f7e490615eb05d32f41216f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_MH_WallWindow.uasset",
+      "bytes": 63306,
+      "sha256": "7ec14aaa601b0cd49076af5cfe484248a9af812913db06f36bad165f276e25ed"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DeckBay_BaseColor.uasset",
+      "bytes": 2856565,
+      "sha256": "14f5750cd97c77a2adfaabf6c3de5ff5c827c12c8e72a6b7c4c9ae12523b3878"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DeckBay_Metallic.uasset",
+      "bytes": 6794,
+      "sha256": "a500ee4dcd7c39ba07734bdd119f249d55639d790ce61b7767e0a4ca77bacdfc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DeckBay_Normal.uasset",
+      "bytes": 1993543,
+      "sha256": "dfb1174c2ff2092277eb6c754fc2fc0cbdddf42bb501a8ff2786b37115d810ad"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DeckBay_Roughness.uasset",
+      "bytes": 367480,
+      "sha256": "aaceb41490664a82b502ebe582d3319e54baa21a721cf54a60520759c99b8fd8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorFrame_BaseColor.uasset",
+      "bytes": 2463984,
+      "sha256": "df5102b47c0d1f040261137139c5b7910239d09253d86b39ed8efbe4ed81ef75"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorFrame_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "0f729a6d977dd1ceda8e5a39ecb6d75a720cb01b4d36bb3d1f95d8f198691b6d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorFrame_Normal.uasset",
+      "bytes": 1712584,
+      "sha256": "03148f03f15e70aba85566b69158073913af1be4c3d03f43e58f4802fbde7ca3"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorFrame_Roughness.uasset",
+      "bytes": 329255,
+      "sha256": "183f56271fae9a6c78a8a69ccaf3066f59b019038ec324f84c149337d4c53ecb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorLeaf_BaseColor.uasset",
+      "bytes": 2194561,
+      "sha256": "71a42ba0fbe10f512c6bebaee157d0ab8bb5935c5c63ad2655941eb555af636e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorLeaf_Metallic.uasset",
+      "bytes": 8180,
+      "sha256": "2dbdd79fd62e0c0255b4064fed5d9df5c862b79d92f111816a40a93521aa6b2f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorLeaf_Normal.uasset",
+      "bytes": 1506471,
+      "sha256": "3af8e72dbff886465457ac82a70bff3dd9d85f3eec4e09b7b1a7031b837adbf7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_DoorLeaf_Roughness.uasset",
+      "bytes": 302521,
+      "sha256": "abbea003772dc5cbfae41ff9a4db52baa81f4a783d5ccc0bfbb96ba9d2c89938"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_PavingBay_BaseColor.uasset",
+      "bytes": 3360077,
+      "sha256": "5880ec81c1682e21fcd1d01606b3464460aad928c5bbf775fba6c74c14c5c4af"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_PavingBay_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "2d184894007285349739d2e3919dbabeb466869790673f5cc689e932e805fe84"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_PavingBay_Normal.uasset",
+      "bytes": 6082345,
+      "sha256": "aaf6b4285349e45069d90baf329a0e4bb7f06c904c4b1609225de8618baa80e3"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_PavingBay_Roughness.uasset",
+      "bytes": 643651,
+      "sha256": "8b1f3e9919fec54cf29e139bef976c0f9c63c95f1da86546097b409fc10cf9cc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingBay_BaseColor.uasset",
+      "bytes": 2624576,
+      "sha256": "85b9d8c4fd98aacb9399f7a48b893fa8c6b5285513b423d4d09ffbdd91d8a98a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingBay_Metallic.uasset",
+      "bytes": 5011,
+      "sha256": "2ed39b67abe5e382e6359e36beb1d51388f6be61d129cc2cef028e5dc08f1029"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingBay_Normal.uasset",
+      "bytes": 1654006,
+      "sha256": "26ab925daf8481cbe4be19e0398f2d52fc32634c2a9aebb064d8bbd526551d45"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingBay_Roughness.uasset",
+      "bytes": 354325,
+      "sha256": "4b293fb8daa8e1a9902df8709a4a222fa49e6d8f7e73a628521f1f7252ae1913"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingLanding_BaseColor.uasset",
+      "bytes": 2532578,
+      "sha256": "0af433bec466adb807d5405c7c19006dc75ba45a492f2047c63183a1c5202067"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingLanding_Metallic.uasset",
+      "bytes": 5047,
+      "sha256": "144b10a5fd3c122cf5dca373f30254f29769a702944f62354f1755255ce3df4f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingLanding_Normal.uasset",
+      "bytes": 1711218,
+      "sha256": "440d04f6882c8f5fc46e1eaa75b6841216eff788d77404c951f1bc689497fb46"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RailingLanding_Roughness.uasset",
+      "bytes": 347466,
+      "sha256": "76a0cf760008e2f9637cf8bd819ce7d5b5df9829e4b5a30a6cee63242ffb6d68"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofBay_BaseColor.uasset",
+      "bytes": 6778561,
+      "sha256": "5d18263d4eabf72804c8c62441234e67a4896967aee84673c344b4030d0283fa"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofBay_Metallic.uasset",
+      "bytes": 4984,
+      "sha256": "62cac60f39869cb3114be839d7fc82a2f9fd7a1b4483125ef6c615ca4869bc20"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofBay_Normal.uasset",
+      "bytes": 2660616,
+      "sha256": "9ec3e8679e8cc169ff7b7f70efeb69a986978bac2d9ac49d5b7cbc4a7068d298"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofBay_Roughness.uasset",
+      "bytes": 478699,
+      "sha256": "d124352bdca4a4e9f637f9a335089936d4ef23fb16dbe42e5af71341520dc64d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofEnd_BaseColor.uasset",
+      "bytes": 6201381,
+      "sha256": "caeceb14f838466fba7e675e8add41000b83a741172a819d29e29e2fec556f6d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofEnd_Metallic.uasset",
+      "bytes": 4984,
+      "sha256": "f4f758f8efd1150c67a08c0addc575112d067e631054d2ca93216c65b4cb5666"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofEnd_Normal.uasset",
+      "bytes": 2341021,
+      "sha256": "94b654ca9492a9db4cdb31d5ad94e7bb88c8df9840da12dc2c5950d8d4fa2611"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_RoofEnd_Roughness.uasset",
+      "bytes": 459544,
+      "sha256": "f4c4e10bebe104fec61d6dede23d09cf54363ed65063ac42fa30d5ae8f84f48d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StairFlight_BaseColor.uasset",
+      "bytes": 3653518,
+      "sha256": "ed5a5028644f86ff917cf8e14537edcebfe685ab45443ac98d50a70fd7b50263"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StairFlight_Metallic.uasset",
+      "bytes": 5020,
+      "sha256": "63df76214f3ab419beb7abfac988fed42bf0c17c31b62a66af8979db976196c6"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StairFlight_Normal.uasset",
+      "bytes": 5323740,
+      "sha256": "557c09373e2a4b44f74d9c1c3e69e482b42e6ede96827f17b1ada991b12588d9"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StairFlight_Roughness.uasset",
+      "bytes": 634042,
+      "sha256": "5d55e5bd58f12ec2c2ba32a7fa0636c539fbcb174f3619ec87557a94b0e4b90c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StonePier_BaseColor.uasset",
+      "bytes": 2632897,
+      "sha256": "fc6cbaefcd92089b3ca14ef1d4d982d87bdd9280f89f9b5d0c7dd8f91e6c820f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StonePier_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "4cfbf2fe2bfc3e43943863cb9c0ea6875cd354cc82ec247baf15b69405a0a92b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StonePier_Normal.uasset",
+      "bytes": 6159476,
+      "sha256": "a62acce7466ffedaedd8b37469d2bb41ebcf281e8b89979b2ecda65da35444b0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_StonePier_Roughness.uasset",
+      "bytes": 581981,
+      "sha256": "1c7481fa274a3dd9b4a95bd0fbbc841cc96bd7b313e8439bc965bbf692dc95af"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_UpperColumn_BaseColor.uasset",
+      "bytes": 2471067,
+      "sha256": "6489bf0196110f5b8ae936aadaa76ded1cd948779cb4c49a1e14ec536c60b82f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_UpperColumn_Metallic.uasset",
+      "bytes": 5020,
+      "sha256": "ca097942e4154723c1ade6b0cb9462dd626b7ed5f0c92726c35f86c27ba16837"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_UpperColumn_Normal.uasset",
+      "bytes": 2426072,
+      "sha256": "3b2e9af9a29130f9cb03a232c8b7b8f863d6fcf00d2624905f41733ef6f79c77"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GT_UpperColumn_Roughness.uasset",
+      "bytes": 397914,
+      "sha256": "64e4e46df66a06635c8d70bcaf9685560704a329d8efcf9b6e1b7e4803bf86dc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GV_BeamBay_BaseColor.uasset",
+      "bytes": 1970263,
+      "sha256": "fa81163c6747b0bc896dbbaab1db5247ef43a8a2eed2f4dbc4932b18557a8ac8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GV_BeamBay_Metallic.uasset",
+      "bytes": 4984,
+      "sha256": "0fd0cd4b2b9961bfe294b211ed23c687f1255502c079bcd8e94eca2d3e208dca"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GV_BeamBay_Normal.uasset",
+      "bytes": 931845,
+      "sha256": "1cde4931a30602790645d9cc28da3387ebc41bda979a61b874aadfdc85021dc3"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_GV_BeamBay_Roughness.uasset",
+      "bytes": 262407,
+      "sha256": "5c9cd9cf43d4973ea10e0f059175a512e321988caf4df798d32922e2c19ff139"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_BeamDepth_BaseColor.uasset",
+      "bytes": 1044011,
+      "sha256": "a08f3d3b545989b756c4a6058947e44b570e850575aaacaa02f54e5358d16b37"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_BeamDepth_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "9b58f04f2a4c400b85dfea3636079140d539935b312f157f68f44c3b362025d2"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_BeamDepth_Normal.uasset",
+      "bytes": 433905,
+      "sha256": "6be81a10e192754b84c82bb17eacdd801f037fa13fca3da35de62a4c45b5b673"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_BeamDepth_Roughness.uasset",
+      "bytes": 137563,
+      "sha256": "ed6c8dbf249f32bca2d45ee12773863e52f4aa0fb43035c9560e1e2c363b78f0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Bracket_BaseColor.uasset",
+      "bytes": 1960251,
+      "sha256": "e531dee9722203adfa4424661a8815c1708394896f2df5f69b0b56f5c5d32065"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Bracket_Metallic.uasset",
+      "bytes": 4984,
+      "sha256": "4261d0fa4917f0bffddc0fff7953846461815db28284fb5941cb796f22cdf3fe"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Bracket_Normal.uasset",
+      "bytes": 1091353,
+      "sha256": "f6517dc68466e294480b740d002db500f874cbeb8ed6c93241ae3b9cf80a7b82"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Bracket_Roughness.uasset",
+      "bytes": 282531,
+      "sha256": "48ed48d65e016263fcd86da6a52677d66deff00e0340e2ddcb21697d623c50c4"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Column_BaseColor.uasset",
+      "bytes": 2013966,
+      "sha256": "3ad47cac25228f3d53f09bd1fafd2a99ba040fd57d56628e9e1c002698cc20f2"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Column_Metallic.uasset",
+      "bytes": 4975,
+      "sha256": "900ddff2ed2f5092f646dde4d474637bb097bb66395aef8f67f2a5e0c7d1b7e8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Column_Normal.uasset",
+      "bytes": 1674578,
+      "sha256": "cf894eb27f581a2cc3ac18f75623491188c531235bf328a286af386805fe86cb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_Column_Roughness.uasset",
+      "bytes": 332300,
+      "sha256": "8287c052551faf532454d185c76a0160dd8c07bfd38a306326ff4159e33d17bc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorFrame_BaseColor.uasset",
+      "bytes": 2231207,
+      "sha256": "16a0c26f8f5ba45088606f62df216dede9df087936f64d0dee4c4a29e79711a2"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorFrame_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "0c691280d4c7df3534237681cefb903ed6861d5dca0ea8eca521cbfb71d3d0c2"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorFrame_Normal.uasset",
+      "bytes": 1529219,
+      "sha256": "60cf98eb31c4c2d72ce03ffae2ceb8374660a79f3b6902ab8821a11e7dcfa7ff"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorFrame_Roughness.uasset",
+      "bytes": 309422,
+      "sha256": "c965cc3911c36efb786a2e39a5ed74bdd5daf07fee2444e1c24783ee6a10a04a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorLeaf_BaseColor.uasset",
+      "bytes": 3156408,
+      "sha256": "0bdb2a0f9d7c6bf153016f1a46a862a54445fbd4272dc480bf732636afff6896"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorLeaf_Metallic.uasset",
+      "bytes": 7589,
+      "sha256": "b455fec2d7d33d56ece2bd3d4ce34f0896d6f5825489f882852f4928751c875d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorLeaf_Normal.uasset",
+      "bytes": 2485864,
+      "sha256": "e7b414719ba92eec17be8c8c0384ce54bb2a6e8424394d1bf854f2317acce70b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_DoorLeaf_Roughness.uasset",
+      "bytes": 400851,
+      "sha256": "e4584926612d32af91c8515bb7a53623fa81ca79b9c419fff58e30b290203360"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_FoundationBay_BaseColor.uasset",
+      "bytes": 3533114,
+      "sha256": "ce3d7683302111a0c5894bc9fa9190a93d5a7d7715923db366fdd61937ea4d08"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_FoundationBay_Metallic.uasset",
+      "bytes": 5038,
+      "sha256": "583a3a023d962481d6e11730316030b4be6f119ba8a4a7bc0ff5698174c4151c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_FoundationBay_Normal.uasset",
+      "bytes": 4380151,
+      "sha256": "e72c985598205ec8c92b0d5589dc0707902ad404f66975b8f0292318420449c1"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_FoundationBay_Roughness.uasset",
+      "bytes": 597756,
+      "sha256": "b05ee980968f02fe83820eed01c2b8fe45e431aca6dfc882e7c6ded80c9b82cf"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofBay_BaseColor.uasset",
+      "bytes": 5975880,
+      "sha256": "3c208304e70ea45cbb5b9176c9566bea86f4ec3c39104a062b04116069ba32fd"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofBay_Metallic.uasset",
+      "bytes": 4984,
+      "sha256": "a9dabe54d79cb0a72f517a2899b131a150a7b1071160fd7f06d6456e29443940"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofBay_Normal.uasset",
+      "bytes": 2282044,
+      "sha256": "4c3ce1623590030f84840288969edccfbb109a262a7b5819b5fa145d90000002"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofBay_Roughness.uasset",
+      "bytes": 439476,
+      "sha256": "464790279640c7f64bf593a0b352cc1a8f54bb0e330b8ed3da6c7b5fe6e854c9"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofEnd_BaseColor.uasset",
+      "bytes": 5556665,
+      "sha256": "d5c7dff5eb8258f625148156140ee96876473999600721627ff7ca0cfe15bbff"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofEnd_Metallic.uasset",
+      "bytes": 4984,
+      "sha256": "6213a0a68741863439d7cc8f60aed42525dc3f378bff82d62b3e58888bc4f9eb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofEnd_Normal.uasset",
+      "bytes": 2083514,
+      "sha256": "826bd85ffd7f5cfc8023fddfb83ce9bc433730990d3e41e1197dfcb2fe21e227"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_RoofEnd_Roughness.uasset",
+      "bytes": 434994,
+      "sha256": "257887de8a48851f1aa74ad17d63a6d83fea2d3145ad3d99495c246dbb95036a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_StairFlight_BaseColor.uasset",
+      "bytes": 2876643,
+      "sha256": "67ace870666c5df7343c6409d8f9580ea28023bfbc8580136632a26c0d23ef86"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_StairFlight_Metallic.uasset",
+      "bytes": 5020,
+      "sha256": "96cd4a9852d8997a532f722fe5bd9c2f7d36e3b26ba8e813d0984a64d018de53"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_StairFlight_Normal.uasset",
+      "bytes": 5855720,
+      "sha256": "77cb20c9e57e7923c768830e11eb2cddb83466afc826616fa23b147717d1069a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_StairFlight_Roughness.uasset",
+      "bytes": 581580,
+      "sha256": "1c3758f5b065d09374273c5e6bec24172b2b56dadf3bffb2388a44e94dcb67c7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallDoor_BaseColor.uasset",
+      "bytes": 1804741,
+      "sha256": "cab0946180ec77860fc8e54483473776972425b21eae21253676a7af4ad5cdcf"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallDoor_Metallic.uasset",
+      "bytes": 4993,
+      "sha256": "393ec650ef54daac59e37722170cd384335a98efe1c7aa14abad27b450549258"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallDoor_Normal.uasset",
+      "bytes": 2103471,
+      "sha256": "9f6bbb5b083ced9708f99d74e7bc7b8ecc63b2876135f86498d7b193a8a95b49"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallDoor_Roughness.uasset",
+      "bytes": 320914,
+      "sha256": "915c4ac6f9f75c63b5cb93bf18737fcab8224a4684f7e99e1f21a3646d4bffb0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallSolid_BaseColor.uasset",
+      "bytes": 3022821,
+      "sha256": "795348a247cce07cb680cbab45ed40a1800ae13b8c90439ea94a62fb55c76c17"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallSolid_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "f6b2ebc386e2881a721da2a1053b544f8f43645f615e4b5923f1f51a398a4ea0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallSolid_Normal.uasset",
+      "bytes": 3891652,
+      "sha256": "ca46c19384796bdc78e458b0f87c9f2ac5301d0265f5672fa55b99cc594f6161"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallSolid_Roughness.uasset",
+      "bytes": 514355,
+      "sha256": "9de7b223169b726b715d3f0b081a65a6d8049f93c3b88c5db6a96daea346bcad"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallWindow_BaseColor.uasset",
+      "bytes": 3422161,
+      "sha256": "6cc1000d971de314208997d25d0d56e36d4bc84b636d388c83c38156b9ab4406"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallWindow_Metallic.uasset",
+      "bytes": 5011,
+      "sha256": "c4f842d0fccb3ea46c18b363efeb2cfea8eb3204716f400304b200319f17051c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallWindow_Normal.uasset",
+      "bytes": 2941049,
+      "sha256": "e0c2207ef13facd1430aad0bb7bd78e02fac4eda3a6af3a91c851a08ae8c3738"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/MainHallGateKit/Texture/T_Sobanggun_MH_WallWindow_Roughness.uasset",
+      "bytes": 474681,
+      "sha256": "57d1f17226cf2ffb9fcc67866a916f35e55c00cb0c9578def1885f283d14213e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Blueprint/BP_Sobanggun_SideWing_Cutaway.uasset",
+      "bytes": 124975,
+      "sha256": "5c30b3a0b4ff54bcd6572e528e09e7950e78d02c0ca74572a421c9797ed12cc7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Blueprint/BP_Sobanggun_SideWing.uasset",
+      "bytes": 121931,
+      "sha256": "ffa87f4bd65cf037198b5a5cc5f826cf1668e42568564e5cf62f0f2d7d60b40e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_BeamBay.uasset",
+      "bytes": 6448,
+      "sha256": "05f68673c5cba2c7355747c91324e0c4f41df024a08fdf05aa05946b3bed984b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_BeamDepth.uasset",
+      "bytes": 6476,
+      "sha256": "de7388100b7b69ac12e3274c606341752cea3f97aedb6c626ca5d0ba7aac2a94"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_CeilingBay.uasset",
+      "bytes": 6490,
+      "sha256": "afe80671e23830cee08ba3f29a01219df0956744d20279640786d5d5c0b10232"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_Column.uasset",
+      "bytes": 6434,
+      "sha256": "9dec78884e8c2e5cb8f57e7d8396a60cdcaf63553477c212f02ea78db76e9de7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_DoorFrame.uasset",
+      "bytes": 6476,
+      "sha256": "aea0a5a2e30f4b778250755fe8c53e3478808718b7159821f2d6287a40b59468"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_DoorLeaf.uasset",
+      "bytes": 6462,
+      "sha256": "d3068329b31055d6f5c9289ffebd836ddd6905489704eca0d4142b6508bcc0ad"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_EaveBracket.uasset",
+      "bytes": 6504,
+      "sha256": "ebe8c969eb6b6b185e2e498212dda6a20cba3d075d07415217a247fc27555a26"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_FloorBay.uasset",
+      "bytes": 6462,
+      "sha256": "66bb97b10e472b804fd1d24349c8e9b27af68c29bf33926b0c279ffe3d991c5b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_FoundationBay.uasset",
+      "bytes": 6532,
+      "sha256": "f9df64ae2369998ee428e5a8378a40f4b05824efd5e673f07b002e7b1d7cf8a7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_GableEnd.uasset",
+      "bytes": 6462,
+      "sha256": "e410ea52d91ca9294a21a51b1e041ef2296df0835ab06721c5519799943955bb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_PorchBay.uasset",
+      "bytes": 6462,
+      "sha256": "8929d3f6116d52f8e03bf711d21eebf170e2bb3f5249ddc56631edd18cc45cec"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_RoofBay.uasset",
+      "bytes": 6448,
+      "sha256": "c6013fc93b19479348e4bc057531477bad8d844e889edcb97e90ad5e08f54d05"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_StairFlight.uasset",
+      "bytes": 6504,
+      "sha256": "1b866b77c7e47af6f05bf5bbecdca66a1e07b7d7fd62dfc537c59657ecbeac9d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_WallDoor.uasset",
+      "bytes": 6462,
+      "sha256": "a8fcb519e9828ba9063b2f2e91d9febe5c44d5cfc38b6f5655d4239d2fada5a7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_WallSolid.uasset",
+      "bytes": 6476,
+      "sha256": "8785f1a6f5d8d8b883f5d9e8ebb20697080c5605792516ead60779c9ed0e77fb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Material/MI_Sobanggun_SW_WallWindow.uasset",
+      "bytes": 6490,
+      "sha256": "e92e9558b1c6e899759d85a8f51e0bd4fd36dc0a8bbb0e13e60d81a489d7f78d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_BeamBay.uasset",
+      "bytes": 14616,
+      "sha256": "5a124f7bc30426a2cc56b51fb901fc014bc15b7b9fdeca5216fdff948a9a139d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_BeamDepth.uasset",
+      "bytes": 14646,
+      "sha256": "fe38ff274f552c75f924178613a88cbb4c801b9086298f1b5556a6b196349aa6"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_CeilingBay.uasset",
+      "bytes": 24105,
+      "sha256": "db0ba1ea8ac96f3362944301b82c38e401869e17424c28275e85ebb2dabd5502"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_Column.uasset",
+      "bytes": 21276,
+      "sha256": "e52e6d27f5ad93414c72e503591fa9e65342c55595651524f0962be083d04ecb"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_DoorFrame.uasset",
+      "bytes": 21634,
+      "sha256": "2d1cadd12b150593b2370c6897369aa9621a07c936cd4977a6d045a85f02c04f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_DoorLeaf.uasset",
+      "bytes": 45011,
+      "sha256": "7bfd9cd9356068e58d65388cbe0fa669cbd485c5a09eefaa57a315e863379928"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_EaveBracket.uasset",
+      "bytes": 13611,
+      "sha256": "381571ed69674a1cbba77bcd548f58f2770bef76d7978a02356aea2494a948ee"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_FloorBay.uasset",
+      "bytes": 23750,
+      "sha256": "aa9f79e90fa149124860d134bdbb3cf84510e166bd57bf3c5abaf3b007c0726d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_FoundationBay.uasset",
+      "bytes": 314341,
+      "sha256": "63bdea8f9f7eda0a2a7c06662d2074bf426b5be6342ef42f0a01d7e43fda0baf"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_GableEnd.uasset",
+      "bytes": 117078,
+      "sha256": "b7e7504053a1f06caf58cae5d23020cd0f755980211bfaa0d3b63f4e61da7013"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_PorchBay.uasset",
+      "bytes": 23768,
+      "sha256": "a69417c4def0c68f346bb7ab3f3ec5f3462b022e92cf53aa7071c6d277864256"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_RoofBay.uasset",
+      "bytes": 455393,
+      "sha256": "bbf537c3ebb15a26d91a1bc0c05baf57092ce079d85555ea9be6548d5bc441b2"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_StairFlight.uasset",
+      "bytes": 23369,
+      "sha256": "beac457f72cf7ab8bec5c23e212fffc07984c2c77711b476491b214a487e46af"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_WallDoor.uasset",
+      "bytes": 23635,
+      "sha256": "266f34a70cd39e0d72b92b0869a64ff733b88aa88a9d46b8431cbd1606165e75"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_WallSolid.uasset",
+      "bytes": 19711,
+      "sha256": "fc23aeda84f8b764db76191748fd22d7508af3a11c2097cdd9c318bbb5296238"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Mesh/SM_Sobanggun_SW_WallWindow.uasset",
+      "bytes": 58045,
+      "sha256": "1671b83e2dff3dace007231175984990f94c6fdca6955cb5efe9ed4a6c875bf4"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamBay_BaseColor.uasset",
+      "bytes": 1294324,
+      "sha256": "56bc574ef07b61eb01f12a0edfc77bed3e15723835143c3d07f27a14165afdfa"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamBay_Metallic.uasset",
+      "bytes": 4972,
+      "sha256": "8cd891bc843e88273d64dd549d678f52bf582c1a9c05530814f6e45320064965"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamBay_Normal.uasset",
+      "bytes": 570833,
+      "sha256": "717f19feaafd2fbd63ae5041afc041787ae26dcbb4a0a07ae00eba6bbe75e47b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamBay_Roughness.uasset",
+      "bytes": 167016,
+      "sha256": "cee38c1752f1c2326d591a2b12998a190a6ec6a7ae9493c50637c59f9a917c31"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamDepth_BaseColor.uasset",
+      "bytes": 1044052,
+      "sha256": "17033d2e9f97c40a3e099db7a4ee9cb02c1603e39a712a22da9a7c0fa6f8a007"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamDepth_Metallic.uasset",
+      "bytes": 4990,
+      "sha256": "3830030ae5ee58b5e6316be8d27c0d957fb612255db669f0aa4e3b688a0cf3d7"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamDepth_Normal.uasset",
+      "bytes": 436800,
+      "sha256": "912f9ed0de8dfb9f378d4328686f04b1ef9078a16ec8367bac7abc1ba3276b5f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_BeamDepth_Roughness.uasset",
+      "bytes": 134441,
+      "sha256": "38a61246b6f20a551dbd319160c33698182a31c2e4f174a90278b1ebe5774da5"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_CeilingBay_BaseColor.uasset",
+      "bytes": 2349043,
+      "sha256": "04624c474f02645cf81c8f3136ebcf7516e6f76f5da49601079ba717be95d26a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_CeilingBay_Metallic.uasset",
+      "bytes": 4999,
+      "sha256": "85f82b9bcb9998396b7c25bc3c79470e56bc4a9d29c84325756a1d6f1ce0712a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_CeilingBay_Normal.uasset",
+      "bytes": 1631543,
+      "sha256": "d0d9120c2f637714fc9ee68fe042c1ee0d848ed36d30a70c48470fc3eb727fe0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_CeilingBay_Roughness.uasset",
+      "bytes": 341670,
+      "sha256": "1b7d56469f424890155db6a21b3a54aba6f17cfb068fa3419a83c336cc2b6642"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_Column_BaseColor.uasset",
+      "bytes": 2043413,
+      "sha256": "0ae29aae5a3775722b02cac2ec58e6ed27854eccfe1db8b959250b66fe532e50"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_Column_Metallic.uasset",
+      "bytes": 4963,
+      "sha256": "142ccb394143f528f047443fbefc21f5585fe1f7e9476908c42366cf03d26fdc"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_Column_Normal.uasset",
+      "bytes": 1697102,
+      "sha256": "1a8b5027a735f6d98865c9c92d9ab88b61df8fd9d389b7bbbdc622d4471e026e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_Column_Roughness.uasset",
+      "bytes": 332084,
+      "sha256": "7e28da9f1b8ad74ba853e5503edbc2bdab426e6d2d922038994da1e0ab71529d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorFrame_BaseColor.uasset",
+      "bytes": 1994003,
+      "sha256": "a003b528d823c4e6a123a47ec0207cd0daf16e9c33567a3803a3b9b28bd5a6be"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorFrame_Metallic.uasset",
+      "bytes": 5894,
+      "sha256": "9d8699769bb8b39a5a499266164675850b88e1762c6183feef26e0d22f2ba8ae"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorFrame_Normal.uasset",
+      "bytes": 1415306,
+      "sha256": "9b8ca6ef3374c03777f72137632c2add2db8399f0a4267b7324a0a0e078171a9"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorFrame_Roughness.uasset",
+      "bytes": 277346,
+      "sha256": "6acb3e0b9de949bf86a520c244fa66874425fa7d128d321e57e6c7eb93ba2b54"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorLeaf_BaseColor.uasset",
+      "bytes": 2666036,
+      "sha256": "87658f8fc59c99490ac52fcdc120aaec063e89db43a9589bb5d948714205e213"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorLeaf_Metallic.uasset",
+      "bytes": 6885,
+      "sha256": "76e46b6e32af893bb6ce6b6cd8872c70e26d2d3235f4f8c3e6feca0bd469812a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorLeaf_Normal.uasset",
+      "bytes": 2202831,
+      "sha256": "524b304d7741b4775fd2c3c307e5290fa6f002da0fbaca14d44c9e1e40d813ff"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_DoorLeaf_Roughness.uasset",
+      "bytes": 340587,
+      "sha256": "16b472a4698e55cd832a21ec7dda9b20b603c136ac107546334eca8fbb27198a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_EaveBracket_BaseColor.uasset",
+      "bytes": 1428900,
+      "sha256": "60d2b570124b22f33a0a7093aaca5da381224282d080fa5d432dd278d1fc2e9b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_EaveBracket_Metallic.uasset",
+      "bytes": 5008,
+      "sha256": "ab734750cefd707bb6fa6413862421e8f553612e423410eefd098599fe4bafa0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_EaveBracket_Normal.uasset",
+      "bytes": 913479,
+      "sha256": "cf15403bcbf628e9de2a279654b5db101684b72dc66159b478b6e40ffc8f22cf"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_EaveBracket_Roughness.uasset",
+      "bytes": 223016,
+      "sha256": "55737cf41264c789db2f9e09c6083ac01a4a1477b7edc311f798643e1ca93330"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FloorBay_BaseColor.uasset",
+      "bytes": 2606411,
+      "sha256": "2083d40d7fe5e4b91f6aac88629950c0abed9ada4cdc5fc100b809365dec86de"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FloorBay_Metallic.uasset",
+      "bytes": 4981,
+      "sha256": "0582241dd80539b88d4e56d21965fc8dd23a69ebf2255e7660b2a3490173d14b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FloorBay_Normal.uasset",
+      "bytes": 1819665,
+      "sha256": "726a4573c9366ff8ae1b6e154f1bc12355393e57799c1280eb3f36065810b5a5"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FloorBay_Roughness.uasset",
+      "bytes": 370186,
+      "sha256": "20e7ca29b67a6a60e9ff82b92b1d8a3059cb8988db2fcf182571e2d4b0def0f9"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FoundationBay_BaseColor.uasset",
+      "bytes": 3334661,
+      "sha256": "e462dc23eef75a22014a770190784721955a42c67dc63df91d73f54335bcddbe"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FoundationBay_Metallic.uasset",
+      "bytes": 5026,
+      "sha256": "934b91257fce7be74106cbf20302c85b49f3fe443b5484c4713a04d168df65c4"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FoundationBay_Normal.uasset",
+      "bytes": 5063908,
+      "sha256": "35e19e83cfb834d37d4ca1b94f68802874c68d4125ceaec56a3ec9d3ffd4f76c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_FoundationBay_Roughness.uasset",
+      "bytes": 630008,
+      "sha256": "28f7eae3bcd7e9e9cfe049f6d9e20297794c97f50796af48ea42f37eb4e26f9b"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_GableEnd_BaseColor.uasset",
+      "bytes": 2214575,
+      "sha256": "5b70e773596ccde14c4d0ae02ba16ed906dadcb42af1eba63cce8e9b37c6a998"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_GableEnd_Metallic.uasset",
+      "bytes": 4981,
+      "sha256": "46a7b76206ab4c6ebea496fbf9a46080b0bf4f3940870d533a18a86adace9cca"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_GableEnd_Normal.uasset",
+      "bytes": 2945786,
+      "sha256": "31a26105ff754fbad9edd030a1b1cc54d32c351d8bc990045cc10ef9b97ddd72"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_GableEnd_Roughness.uasset",
+      "bytes": 438518,
+      "sha256": "c8e360dadc0014fdfaadc6db2d72a26d1468b27536d6519e471d7aeb983e914e"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_PorchBay_BaseColor.uasset",
+      "bytes": 2858532,
+      "sha256": "b72b5d8d686e8e4c7e6786ea3893980645c1cb6e2396529c81d7ab8328324419"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_PorchBay_Metallic.uasset",
+      "bytes": 4981,
+      "sha256": "b60cfa42013f6e8bdc7785d6f53a4af9eca2e04f27be1ef2caee5c90580323c8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_PorchBay_Normal.uasset",
+      "bytes": 2069517,
+      "sha256": "23ac274706f7124d6b9152726f1532a9f8689e7ebb22f6a070359d436498d192"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_PorchBay_Roughness.uasset",
+      "bytes": 366386,
+      "sha256": "aa94bda285457d7fd13e94af2c29c3e4a142ada13929fcbdd03e744efb55779d"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_RoofBay_BaseColor.uasset",
+      "bytes": 2588892,
+      "sha256": "0df76b05c589f4819e6fec7cc97c38e508ff77b6b324e5f75ffdcf2ca86a8ac3"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_RoofBay_Metallic.uasset",
+      "bytes": 4972,
+      "sha256": "db9a3bb73093fbca082bdf6ad60588d0ab0c7d8fc430a53d07496124cda598aa"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_RoofBay_Normal.uasset",
+      "bytes": 2646408,
+      "sha256": "603b7341a4804df99f5a4fb1e4105487e2101335beae1b308bff4f2946786eb0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_RoofBay_Roughness.uasset",
+      "bytes": 479400,
+      "sha256": "69ff926d10bd80efb39deb96b799b3e96bf8a1033a1def463dea99c9da91f9d0"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_StairFlight_BaseColor.uasset",
+      "bytes": 2383670,
+      "sha256": "da9d8aeb6d49f6bb3ee7f4d409d58caa3153d03ff222197e4c69ec4c2cf73aa8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_StairFlight_Metallic.uasset",
+      "bytes": 5008,
+      "sha256": "c8781809b9fac43b126da975e036c33554a80b1cedd353058c5326f318ebc4c8"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_StairFlight_Normal.uasset",
+      "bytes": 5918810,
+      "sha256": "75301d9d2c11295d0c1e6ddc405dee551e353365ca1f4cb42e598a3f3834f78a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_StairFlight_Roughness.uasset",
+      "bytes": 573416,
+      "sha256": "3c15a918ed07ce0de702e003afce9fb221851adfdc289dbcf1187024b6bbc70c"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallDoor_BaseColor.uasset",
+      "bytes": 1567058,
+      "sha256": "4c99ac6af4416975778ec71111d48956ca313fc3405ddea184d38b15e197b912"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallDoor_Metallic.uasset",
+      "bytes": 4981,
+      "sha256": "8d0df821fc84db91629c751a1df502295be1d08ff7521a7a97144d9221e88e0a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallDoor_Normal.uasset",
+      "bytes": 2306153,
+      "sha256": "9602e7f20180a9a4c735ede2aa1e3633a6637e29de3a8cb9faac5f8e36753c94"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallDoor_Roughness.uasset",
+      "bytes": 325194,
+      "sha256": "1b3ee266796803d130307de8f1664f05f73ccfd2b4166ee86469779c5d70c358"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallSolid_BaseColor.uasset",
+      "bytes": 2170007,
+      "sha256": "de03cb8fe61b1ba40a84c77447611ae18a072a44b5b87d65ebeb8f058999f2c3"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallSolid_Metallic.uasset",
+      "bytes": 4990,
+      "sha256": "2b16a3c763672e6fb37adf75f1aa5f5b292110700dbab376a3f3872eb718c725"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallSolid_Normal.uasset",
+      "bytes": 3560994,
+      "sha256": "5c4dcdb450ea791b3c33b26ae5156cf967012ac541a87e09656f293853f9f808"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallSolid_Roughness.uasset",
+      "bytes": 431183,
+      "sha256": "8d9395d605a0fed702bf41a3c74df30ecbf518e0462b92cc70330e847b3cdd7f"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallWindow_BaseColor.uasset",
+      "bytes": 3112285,
+      "sha256": "534d7050aafbdddd40d31e6f77f9bceb67a4cb88f257f62f1e7a5137629c435a"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallWindow_Metallic.uasset",
+      "bytes": 4999,
+      "sha256": "0205a03a8e5d6c7c9510c78ccbe5f9d5dde6901901c7e207e8cede7ba5de89ad"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallWindow_Normal.uasset",
+      "bytes": 2936315,
+      "sha256": "0e85e2da1aa8477f4bbaee5811f712f6a40e5362af89ba9320c7c32c0eb0e5f5"
+    },
+    {
+      "path": "Content/Assets/SobanggunBuildings/SideWingKit/Texture/T_Sobanggun_SW_WallWindow_Roughness.uasset",
+      "bytes": 476334,
+      "sha256": "153be7536fa073eb37719a5da9c6321c6562af6f47b2d3164919b6fb4553abc7"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Material/MI_Sobanggun_FS_DrainSegment.uasset",
+      "bytes": 6559,
+      "sha256": "d3c6a638b6c1d5ceb1a55bf7fd444aaf0f0bc937847411af9db7aae9e933d242"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Material/MI_Sobanggun_FS_GroundProxy.uasset",
+      "bytes": 6545,
+      "sha256": "c8734e3646938d029e267e68546efc4af6e249b43e6e7944f21e03a8894669c6"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Material/MI_Sobanggun_FS_PaverStone.uasset",
+      "bytes": 6531,
+      "sha256": "ba49287fa3f928a2196b630ebc185a7b1aef61d956327b87ba4cef924d2bb8e3"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Mesh/SM_Sobanggun_FS_DrainSegment.uasset",
+      "bytes": 18129,
+      "sha256": "c0344fafacc640918bc63d0a281a751ed5f12aa96a85ca3a3fbc9461debca4b2"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Mesh/SM_Sobanggun_FS_GroundProxy.uasset",
+      "bytes": 14367,
+      "sha256": "daa8d8aa241060e5a1821a426b91fba376432430f6ffd2a8d641d29762b631f8"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Mesh/SM_Sobanggun_FS_PaverStone.uasset",
+      "bytes": 15227,
+      "sha256": "d299375ea217a08f0e2e99703903891734a0e8359c824976226f0beba54c8dd8"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_DrainSegment_BaseColor.uasset",
+      "bytes": 183800,
+      "sha256": "06a77522d122ced2d24c7c4d8a6ed0408eb3cf75e90a2363c0164990a1ae7152"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_DrainSegment_Metallic.uasset",
+      "bytes": 5020,
+      "sha256": "7cafcde8601b5c9530159fc5dcf4dc3e8940023ee3047a1f79b058961d8945b1"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_DrainSegment_Normal.uasset",
+      "bytes": 146229,
+      "sha256": "39edd36a68f2a74412d68c0ea8078b5f230fa29319f5c79b0f19472a7a5961c0"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_DrainSegment_Roughness.uasset",
+      "bytes": 6201,
+      "sha256": "b3203aee5bfc11af5b05269ee8aeb8cc91605cadc4851b2272349a3cdcf64048"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_GroundProxy_BaseColor.uasset",
+      "bytes": 178517,
+      "sha256": "e54d213178b10ecda8111753a00e68be6093a96a8c807c58e188b48f73971866"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_GroundProxy_Metallic.uasset",
+      "bytes": 5011,
+      "sha256": "aec5a0b98b5712a8e4ef533f99a3245441f6eaa41cc6adc4bade89ec8c102ced"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_GroundProxy_Normal.uasset",
+      "bytes": 5573,
+      "sha256": "b9f6f69067c95474d923592b485a49207ad762d0bfc138731a4b190a9b83718c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_GroundProxy_Roughness.uasset",
+      "bytes": 5147,
+      "sha256": "b4068c683fd88de1103232ab3d8e66a3a09ee15b331cf2e700d56c492cf81aad"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_PaverStone_BaseColor.uasset",
+      "bytes": 172444,
+      "sha256": "2c75811563cacdf31a66e17b35385c4d899e3ad5d52633983c8a304290463776"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_PaverStone_Metallic.uasset",
+      "bytes": 5002,
+      "sha256": "8046f583cf45483bfbdbf31fa02ffc7bd72b2c642d6ac6f8ca536387c808272f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_PaverStone_Normal.uasset",
+      "bytes": 147200,
+      "sha256": "4b0443087f852647afab5b89318e0a230fb32d135cd330eeda28442a8fc42703"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationBase/Texture/T_Sobanggun_FS_PaverStone_Roughness.uasset",
+      "bytes": 5504,
+      "sha256": "e335f20e411872cbcf4768c78630f526d5599cf1c121bb3c60cc44ba34e7f40a"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Material/M_FS_Landscape.uasset",
+      "bytes": 14127,
+      "sha256": "f083bd1c6596195b7ee9ade81d3aae176e1b0bea19a490d4cf1e1563318b70da"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Material/MI_Sobanggun_FS_RetainingLow.uasset",
+      "bytes": 6580,
+      "sha256": "bda86de69abd5a0ef24c172734e73bfe44693e229a523f77183625e494832cd9"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Material/MI_Sobanggun_FS_StairFlight.uasset",
+      "bytes": 6566,
+      "sha256": "9a58bdef346b5263ad26dd8883c2eeb0444a187855297d3fc534d5f81bb557fb"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Mesh/SM_Sobanggun_FS_RetainingLow.uasset",
+      "bytes": 135139,
+      "sha256": "7d677195524cacc5d8ac0d0f1f4595095b2c868a1acf09bb0aba63529f4e5ef0"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Mesh/SM_Sobanggun_FS_StairFlight.uasset",
+      "bytes": 184772,
+      "sha256": "850371bc97895f40f1b391ed391722ee0beaddb0d5e13622bef2e01498fcfa10"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_FS_TerrainMacro.uasset",
+      "bytes": 5617931,
+      "sha256": "7afaa131c11413b5adfdbea5f169da721ec85dada5d6d43d7ed96533ec40a562"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_RetainingLow_BaseColor.uasset",
+      "bytes": 3214013,
+      "sha256": "559a17daa2d1801e80d86dcf6cd163abda0baba8c4aae161fec4d92c2f85b06f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_RetainingLow_Metallic.uasset",
+      "bytes": 5049,
+      "sha256": "453df2e52ce58624c135004892b540265f2c3b72814fdb1bba9abc036eb622b7"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_RetainingLow_Normal.uasset",
+      "bytes": 5399177,
+      "sha256": "343cf835e898d3315ac229461efef7a318cd5eedb2272d98c1294729ee8806d6"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_RetainingLow_Roughness.uasset",
+      "bytes": 631667,
+      "sha256": "0831db1ecaf2e8dd787dd95e0593d6eca132d594d27c436aac34b6253fda794c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_StairFlight_BaseColor.uasset",
+      "bytes": 3631237,
+      "sha256": "a2ba58ea08317a1ab492f2afcf94b31bcc4644bc60dbdc50a34a8ad58201c738"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_StairFlight_Metallic.uasset",
+      "bytes": 5040,
+      "sha256": "ce10d573c136cf5b6e67263b130c6d18de064b026584e525c62610a8bfc12427"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_StairFlight_Normal.uasset",
+      "bytes": 5236905,
+      "sha256": "0cabe01d0746eec8eab87526a74a75dab499a50d6f5160572273789bdf75c06f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/FireStationTerrain/Texture/T_Sobanggun_FS_StairFlight_Roughness.uasset",
+      "bytes": 637732,
+      "sha256": "5050aad59f2dc1ea49cdd01f6dac9f2634f29f5ef833d657bbc431cedc8eb464"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_BoulderA.uasset",
+      "bytes": 6507,
+      "sha256": "dd2269c6c1a93dce42e68a0c56895526b57cce065382823e20d34fd4395cbb3b"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_BoulderB.uasset",
+      "bytes": 6507,
+      "sha256": "7e5eea7bbf594822d3c10fe628fd2617ea97216ecf741d8cf504cbce98d96156"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_BoulderC.uasset",
+      "bytes": 6507,
+      "sha256": "9ead6e2e532fc620fd915f0c4301c3399f0bda9174c933643a2570d91fd6a529"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_Coping.uasset",
+      "bytes": 6479,
+      "sha256": "d5cf2c28967b6c5dbd69add9459b0142908fd15917dcc2602aedff0c716d228d"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_FieldRockA.uasset",
+      "bytes": 6535,
+      "sha256": "c29e05fd5d3a89514c98de76587e30447b8f57cf156618b7b60bb10c645242ef"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_FieldRockB.uasset",
+      "bytes": 6535,
+      "sha256": "5eec90182de6d4f51d0edc7c7ddf191e6f995a2d7c2945256c8244edf8fad4e4"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_Landing.uasset",
+      "bytes": 6493,
+      "sha256": "44820ed9becb165cbda6e439a134b50336785cae42b6fb0b37246d75b81151bf"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_RetainingA.uasset",
+      "bytes": 6535,
+      "sha256": "9747f5d3ff39058e7d4f879b7d75864f8ed5481a3f08b380e098aa7e48053d62"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_RetainingB.uasset",
+      "bytes": 6535,
+      "sha256": "9d32f03cb4c5cb4b3dc0d397ceb24e0785782c6fe4d7a1953319646fd9f675e8"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_RetainingEnd.uasset",
+      "bytes": 6563,
+      "sha256": "3828e235adc61ae9419ace27f182c40e5a2af4f1124a34a0f9855b6a27a94655"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Material/MI_Sobanggun_ENV_StairCheek.uasset",
+      "bytes": 6535,
+      "sha256": "0553613ff5cf0f159630c1d6d074501e7ae1619eaec09e7a77877deb82e5325e"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA.uasset",
+      "bytes": 104799,
+      "sha256": "07fc4c0716517b8e00a32e5b9cc1f296d7d51b22a502324ad77cc90f864d3e98"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB.uasset",
+      "bytes": 96806,
+      "sha256": "483a214fbb35e1855c4c3ce115e8fa8bd05081a7446678426a1204d68618750c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC.uasset",
+      "bytes": 150083,
+      "sha256": "22b206f21aad471fe403e574475121ae2e539239b57730447f762ad98dcf24b0"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping.uasset",
+      "bytes": 24450,
+      "sha256": "d24abbb4547d49aa0afe63a032fbfa22eed67132f37f18c63133ab051ea171f9"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA.uasset",
+      "bytes": 104089,
+      "sha256": "3488d8b4de16d3497c7258bee9e5c8ddc6d1c1bd4052a828e1505c0ba4fd7a9c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB.uasset",
+      "bytes": 129499,
+      "sha256": "679675c4a7e425729a99540f9d5a81e695ec7f7091c9b5a93fd0dcc810fbca5b"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing.uasset",
+      "bytes": 49704,
+      "sha256": "9d7b40cdd5d0ed1eb17dd4126e52f90c84ef97354d82e1b29894eb40fb796789"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA.uasset",
+      "bytes": 409637,
+      "sha256": "e6579d086a6cfd88ad38d44d7243fc038d1be16cfee55c8552fa67328dd6faa9"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB.uasset",
+      "bytes": 408927,
+      "sha256": "8ee82a62ec413449688c8f1d8b5ad46be9fd8d0fbed84effadae0135f01253e1"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd.uasset",
+      "bytes": 227933,
+      "sha256": "734e53d60e724c2665555e636c25d7cd7e9ddd3f38bb46489bd4563bac4c657f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek.uasset",
+      "bytes": 47749,
+      "sha256": "241d3226f5de0dcd0b24602eb4cfbca121ca75262b6aa52efd7b1ce902126a2c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderA_BaseColor.uasset",
+      "bytes": 3747903,
+      "sha256": "0b796b96f51cf9de179aa97c3eec0ac868d7d498bdb0f2794837891dbd04fd5a"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderA_Metallic.uasset",
+      "bytes": 5015,
+      "sha256": "ac162230b8d825d5b03246c9330ce35712d0bc0880aa7a36e43a317a825ce9a2"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderA_Normal.uasset",
+      "bytes": 3444528,
+      "sha256": "e460c5c72b3ec3d6f398fcd1cc0a22e9cf42596a5ba20879584c4e8092e15182"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderA_Roughness.uasset",
+      "bytes": 496276,
+      "sha256": "2f70abc1181cd358d80c54b66b3517fb0837cf230517f24a49d8e94949b3d0d0"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderB_BaseColor.uasset",
+      "bytes": 3637287,
+      "sha256": "ab034c0c7c414e1c9d7c0b703597de00044346fdf84359c2173ceb69d8fc0c21"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderB_Metallic.uasset",
+      "bytes": 5015,
+      "sha256": "42a06e7a55e970861ee95f384631f192e258c2103177d8f8c2a32aa3bf79bbe5"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderB_Normal.uasset",
+      "bytes": 3231062,
+      "sha256": "1555b85f335a88540bc36f63d1bd69d5c83cb21a5ee468876e43d9a5c24dddee"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderB_Roughness.uasset",
+      "bytes": 470783,
+      "sha256": "23bf87c0bc3fd6303acfe5061ac099e838455867aa07a59266ec60738c81a1d5"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderC_BaseColor.uasset",
+      "bytes": 4010853,
+      "sha256": "32f1ad6ab411c3fd36f18f71f50a3208da2f69088e0b00f6971fe861e49d5aad"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderC_Metallic.uasset",
+      "bytes": 5015,
+      "sha256": "8d6a3a19989c84e58c195e292f465b8d3bbedb147d46f0ee2b0cdbbdf6ce5f44"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderC_Normal.uasset",
+      "bytes": 3883267,
+      "sha256": "c79ade1ae128274e6eec88c0eb2a8255d58ba831e301924c1843a8b6011a5ea5"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_BoulderC_Roughness.uasset",
+      "bytes": 539985,
+      "sha256": "27ef81de75c9620931b95cfb3362c4be1a0520fc2a9b32df21b36b62f87e4836"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Coping_BaseColor.uasset",
+      "bytes": 3436863,
+      "sha256": "ab467fe7d365b882b4e05a64943ffb85532366fd05b2e03528f57b61303b23f2"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Coping_Metallic.uasset",
+      "bytes": 4997,
+      "sha256": "7ed257335ee89d7e3859d6d4761445923c00d98ef58438aa8026e472f4eb4448"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Coping_Normal.uasset",
+      "bytes": 4342054,
+      "sha256": "a8e1ebe8478fb3fb969211f182c471505f9300c66ca3015ffe40a83107b4d17a"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Coping_Roughness.uasset",
+      "bytes": 557017,
+      "sha256": "5d31c20e2650d7848600bc10a87be4277baeefd6e69c84c4f9eda2828e49da1d"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockA_BaseColor.uasset",
+      "bytes": 2481006,
+      "sha256": "248eb5b01c64a399e528d2edaa8166337215bb932adb4358a2949bf4a15bf8df"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockA_Metallic.uasset",
+      "bytes": 5033,
+      "sha256": "9ca5a1fd11d9e7a593a5fded466be1a043af78a6e37ab7c306416674e85acd2f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockA_Normal.uasset",
+      "bytes": 3239371,
+      "sha256": "4dc4e74ce0a02ef70878d5969ccd75e1e892a0cb1837f8badad987d42937962d"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockA_Roughness.uasset",
+      "bytes": 466981,
+      "sha256": "b452b54d781cc936817cade82eadf91fcbbc199b818a14b27a69aca7d0623ef6"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockB_BaseColor.uasset",
+      "bytes": 2476849,
+      "sha256": "b07015330e464c2542622d4b5d2e88d2b715e632faf0d9e4ce7d5a90ec5d613f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockB_Metallic.uasset",
+      "bytes": 5033,
+      "sha256": "2230bc12f716026e6b4e42513da9ac36bebb4b2172e892a2f1ee5f0e9991a294"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockB_Normal.uasset",
+      "bytes": 3376692,
+      "sha256": "4dce3d0f41645a79f8a217d74559c84ede1409ddff9c209f0ab69ebd0672638a"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_FieldRockB_Roughness.uasset",
+      "bytes": 505191,
+      "sha256": "b34ac6347717aae1c775f55648b9997d7ebae9fd5c74b0f4f9b4be573b1c527b"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Landing_BaseColor.uasset",
+      "bytes": 4939188,
+      "sha256": "1be141975e21375660e768ea98199d29004bf1732fd4ac2ce4ff0f5704cc24b6"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Landing_Metallic.uasset",
+      "bytes": 5006,
+      "sha256": "a283915924dde73b73b8e9b9f0d287b9d500a066c3561e302ffee577b768dde4"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Landing_Normal.uasset",
+      "bytes": 5039745,
+      "sha256": "edcda8889bba7e96a661d505156a797cb37feb0eb47720bc98b9ee4ee5de1398"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_Landing_Roughness.uasset",
+      "bytes": 652071,
+      "sha256": "38fc92f6b8c3e42bdbbcb5ea3764d144c7e172ca8441b8dcab191f18cd7c64d4"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingA_BaseColor.uasset",
+      "bytes": 5244421,
+      "sha256": "f33a681d5ad6ed79579da1ab3a8cb0096363daeab95eb2e55d4bc43a3511193d"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingA_Metallic.uasset",
+      "bytes": 5033,
+      "sha256": "3f41ab169a32600a3ecd10b74179a8da25e1fa5ca4a0e419a8d56a5482c56147"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingA_Normal.uasset",
+      "bytes": 4290489,
+      "sha256": "0d1e5242758b17ecd1950f649ffb4225ebb9ec0b8704651e8ca04e6154a7d06f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingA_Roughness.uasset",
+      "bytes": 626382,
+      "sha256": "bba0456b1080612d3daa9166953c7efe2435ba95c675f98455133b310809918f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingB_BaseColor.uasset",
+      "bytes": 5175258,
+      "sha256": "03a7bec8f72eaf748039dc2352a301f6f51bd477c2a4cd9046f0c7f0785cead1"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingB_Metallic.uasset",
+      "bytes": 5033,
+      "sha256": "33316fa1042f94e4bfc50c3afc7f7eddbb690163d56d066073a98b756ae78524"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingB_Normal.uasset",
+      "bytes": 4247276,
+      "sha256": "29ddcaf699271e8978d7913582b7b587dea6c12eefc429d6fdb21c36bb15ed9c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingB_Roughness.uasset",
+      "bytes": 623643,
+      "sha256": "7e32bf716d8521bc5ece4d058283ce288511be84a83342994a0e31eba6b84a99"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingEnd_BaseColor.uasset",
+      "bytes": 4741251,
+      "sha256": "6c0f23134d064653d8a81d7fe0ea0dfd915b998655bebd814b03368f78a89ab3"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingEnd_Metallic.uasset",
+      "bytes": 5051,
+      "sha256": "2a83d45f5562fbcdc5a5ac87eea419a4c4ed878ca915dd5ffdc4cf506912efad"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingEnd_Normal.uasset",
+      "bytes": 4309643,
+      "sha256": "c55edaabcdc458025e13ac59558962c84416f06023f0d44971dda8f38df9705c"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_RetainingEnd_Roughness.uasset",
+      "bytes": 633230,
+      "sha256": "53aaafb8b40170e3cbf527809fe3cbfdb36f7ccc4b68fc9062ee329fb33248a2"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_StairCheek_BaseColor.uasset",
+      "bytes": 4712559,
+      "sha256": "e518234d275d59df4e1689398549f5e5fa0a4b826140b8fb8ae47c433840dd65"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_StairCheek_Metallic.uasset",
+      "bytes": 5033,
+      "sha256": "b588b78599a7dc6215d6c1d558fee730ef4dfd82802fe57d8c0f9d9030ab866d"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_StairCheek_Normal.uasset",
+      "bytes": 5024552,
+      "sha256": "486082f1171474c0b0ed53a8b5245af93d8f4379c0a604107d18cd9f18ca6977"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Sobanggun_ENV_StairCheek_Roughness.uasset",
+      "bytes": 642076,
+      "sha256": "7530999c3cd8290bd806e94e31c2ef89ef6f3722db2e864cfb0838cc859dfe5f"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Stonework_SoilNormal_DX.uasset",
+      "bytes": 794300,
+      "sha256": "8ce2381bc223002cbad1693c5358ccabcff6e02fd5452c141395ed4813778874"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Stonework_SoilRoughness.uasset",
+      "bytes": 393711,
+      "sha256": "6de5e531c357fe1a7646e25c775c62bc4dd0429fa17249b5d205f1d19a7a6fd5"
+    },
+    {
+      "path": "Content/Assets/SobanggunEnvironment/StoneworkKit/Texture/T_Stonework_TerrainMacro.uasset",
+      "bytes": 4984416,
+      "sha256": "87cc306f5361f11a433b7617dbbca7e32ac716b8a64205854c0c775aee95b628"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/M_SobanggunProps.uasset",
+      "bytes": 13580,
+      "sha256": "2a04a50489d3da0f0e07c7bf9de62292c6ec90a790d427d3bed4521b17b0a2e3"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_BannerCloth.uasset",
+      "bytes": 6404,
+      "sha256": "ba9dec67968a7fa448a5fa1ca68511bac7c05acf7bb1b39818f1ff98e777326e"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_BannerPole.uasset",
+      "bytes": 6390,
+      "sha256": "9029b352871d28f17c2e8fcf07f28aca114bb6b72d9aed0cee07bd60b3cb62e0"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_BlankPlaque.uasset",
+      "bytes": 6404,
+      "sha256": "7df234c71285b4f687a7be52e1ac3632e9899953e89af4663fbb6e117f5f6e9c"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_CornerWall.uasset",
+      "bytes": 6390,
+      "sha256": "bf2dc034f243cccf21421e5ff0cd2d38542f3972a63f5393f905fb938bd1f765"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_Drum.uasset",
+      "bytes": 6306,
+      "sha256": "8e3b280917b30c13d4747ac28896f8b27f720f583b3f02230b6eaed1fe6f42c8"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_DrumStand.uasset",
+      "bytes": 6376,
+      "sha256": "93d5f87fd7b8604d168b54b143cc8ec17d44d67821a63d12d070bcd88526137f"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_EaveLantern.uasset",
+      "bytes": 6909,
+      "sha256": "8b4e8ae571b61c7983e177fdd8e3e262f3643c46cf32d81e4e810f89bed43b0b"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_EquipmentRack.uasset",
+      "bytes": 6432,
+      "sha256": "dcaaf2684bcd7d35751611ec1f2b210732ab30f5d7b4bc9c0096fa74b1d4d783"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_GongpoBracket.uasset",
+      "bytes": 6432,
+      "sha256": "63a399406a038115a91382cf07a14527f607eeaea67ba9a80912d576dcee9222"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_NoticeBoard.uasset",
+      "bytes": 6404,
+      "sha256": "fcb7d7be196c9fb1f916d20ca7900ba10ee05bcc94b4946cc2cc5e9f9badea7e"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_RedColumn.uasset",
+      "bytes": 6376,
+      "sha256": "adcd39958571dff40e0f3eafd4abb4b214becbc5c5388f9ed2d14cc47a18c46e"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_RoofCorner.uasset",
+      "bytes": 6390,
+      "sha256": "3b84859906f3f5133ee6fd0b72932162f4c5acbfff9f68409e2d83f3c7fcd3bc"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_RopeCoil.uasset",
+      "bytes": 6362,
+      "sha256": "89790f9b88aede74db6aa9fc97f249c0a5e118566ec0d90e9c5435d004a65dba"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_StoneWell.uasset",
+      "bytes": 6376,
+      "sha256": "d849ecf1fa7a44248ffe6781215559431be3aa35180e9af8d8b08ea7409d2309"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_StraightWall.uasset",
+      "bytes": 5911,
+      "sha256": "9c9275d5a9fc38c46c542f04768fa60036e657c05c55f8c2d0da55a3b6bb93c9"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_WoodenBucket.uasset",
+      "bytes": 6418,
+      "sha256": "dc52dd0fb605866716e950a39662a9ea8aac87c5d1596253388fdcf5e40d401f"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Material/MI_Sobanggun_WoodenLadder.uasset",
+      "bytes": 6418,
+      "sha256": "cc6c5d77de534b29476c02de93db5ce8e37f5ea31bf1cd98b2d762e7ed75d27e"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_BannerCloth.uasset",
+      "bytes": 36572,
+      "sha256": "5220a6e160924e441884ff8fb90d1caaedacebbcf4f09cadc986881c27021a94"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_BannerPole.uasset",
+      "bytes": 36557,
+      "sha256": "87dbda9fcdaa32078ef3029fdedae49f06a57e42ac2588e5d1d21f9d5f4714a6"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_BlankPlaque.uasset",
+      "bytes": 23472,
+      "sha256": "a6265e8cc67c3ac25ad83d5122160eedfce85d1fdb4aa4512d3eca37baa720f8"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_CornerWall.uasset",
+      "bytes": 436593,
+      "sha256": "1e8363b9d4777f52eabcecfa9199c645e05400612464e4c4bb517ceeb3a6ed9c"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_Drum.uasset",
+      "bytes": 79525,
+      "sha256": "98a187c231b070fb84c91d70caf4c0a0a226505cb4ff77b1cb7562c5eb39af88"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_DrumStand.uasset",
+      "bytes": 57150,
+      "sha256": "fb1f3baaa78219a5dba244e657cf4832996afe8f4e84ba4c0492bea0707ec7ba"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_EaveLantern.uasset",
+      "bytes": 36057,
+      "sha256": "69e57ee85b42bfabdec4eb1e1412e40ef8a0f4e22fa9c17ee9891edf3878d2de"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_EquipmentRack.uasset",
+      "bytes": 63643,
+      "sha256": "1b3a5774cb27b2f68cf57931edf71260d3c3098104c603eb1deac592eff5d6a3"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_GongpoBracket.uasset",
+      "bytes": 37384,
+      "sha256": "6146a7000c50029774afda3a63714ee20da77abf13dd657552756e4a9cc57cfb"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_NoticeBoard.uasset",
+      "bytes": 259909,
+      "sha256": "7a71534e7dff6e1c2186471007306b85f0f93e53454fb92fbc47918f87137b30"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_RedColumn.uasset",
+      "bytes": 27153,
+      "sha256": "09d50c231f1d6ca2f1764b2f06b4f92653c772d26a643e5d02044f06aaf3ea0b"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_RoofCorner.uasset",
+      "bytes": 190510,
+      "sha256": "2d3c0c44b460d143b1f76f41147944fa4b748405517b7177022fb5c60e1323ac"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_RopeCoil.uasset",
+      "bytes": 82725,
+      "sha256": "7eb18e51978e118562e855ab3af21eada6b904151c619a6f05db0a6768f53675"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_StoneWell.uasset",
+      "bytes": 92668,
+      "sha256": "1299bcb72a94a867292e2413da5a5f4d02ecf70e39ba5a7686640749c159e3d2"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_StraightWall.uasset",
+      "bytes": 362996,
+      "sha256": "90c7715c9493088ae6732b4333549876b8b05e641f78a6443c0ea2603d248913"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_WoodenBucket.uasset",
+      "bytes": 79316,
+      "sha256": "73e195f47590cb9db5326fce0c9dc9223c30b5452793bdb5a3ef02f505282007"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_WoodenLadder.uasset",
+      "bytes": 45261,
+      "sha256": "2bc6162fdbf326e3407c96c537b4f2306e6a3a4a65a113e8c5583963fbd7f1e6"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerCloth_BaseColor.uasset",
+      "bytes": 2373055,
+      "sha256": "e60828bb896d7de61d544faf7f31971d4e29edab79e0f380131d658756ab96eb"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerCloth_Metallic.uasset",
+      "bytes": 4967,
+      "sha256": "72cf9844f73f8816cc22de69db08be9449eefcfa0ef95f04566b11afec83ada2"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerCloth_Normal.uasset",
+      "bytes": 4250988,
+      "sha256": "5e1ca5a69b64125b15ce91ff54f8612962437824047183dfede271d71bc2adc6"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerCloth_Roughness.uasset",
+      "bytes": 393594,
+      "sha256": "b704332fbc5bbd7032a7c1ed9dfff921aeec76ab7c1b8c9ac9cebc526834d407"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerPole_BaseColor.uasset",
+      "bytes": 1587615,
+      "sha256": "4945d6595c38e678b4cde3aeef7c7ea290f2820cce5e82c17903938dfe5ab014"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerPole_Metallic.uasset",
+      "bytes": 10077,
+      "sha256": "2aa285a0bdc472a42dc9bbb99336ad9ff249ccc893bd0022f184d013197b67e5"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerPole_Normal.uasset",
+      "bytes": 1380719,
+      "sha256": "d31db35f386441e3422f91beb12e3b44714cc0d8de0a47033e971f6da790815c"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BannerPole_Roughness.uasset",
+      "bytes": 261844,
+      "sha256": "c838208686603e697ec29b246d1050d5afef4c07717b5c31bb3e82623e1cfa44"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BlankPlaque_BaseColor.uasset",
+      "bytes": 2926710,
+      "sha256": "734a0f8c227a134e5610bfc0b44cfdce34ff0246f87e193727521042eb281169"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BlankPlaque_Metallic.uasset",
+      "bytes": 7515,
+      "sha256": "3b43512c4fb32a8f09c910e0d0cfe10ba969c48db67fc45c94dcd6666d617eae"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BlankPlaque_Normal.uasset",
+      "bytes": 2002816,
+      "sha256": "217eeafb5375126b9ca722e5ecde2e73471e8a2745b37fca47212af395c1ae8c"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_BlankPlaque_Roughness.uasset",
+      "bytes": 382377,
+      "sha256": "3506a32ce42f5525396933bf52ec11ad1d2f69de6728dd532bebb0f28d96e298"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_CornerWall_BaseColor.uasset",
+      "bytes": 2851243,
+      "sha256": "15553c36b266bd89a1261c652578a8ef0289a871037a0b974b4c6c9d365eea3d"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_CornerWall_Metallic.uasset",
+      "bytes": 4958,
+      "sha256": "6a010e2f6450089959777aa250719680f1b540d1ba44d491fe5e70d23343a048"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_CornerWall_Normal.uasset",
+      "bytes": 3797938,
+      "sha256": "e887d7ac505dfb115388128ace3268bca4438b394f31895bbfdf60673ca54d62"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_CornerWall_Roughness.uasset",
+      "bytes": 540633,
+      "sha256": "17116a6dc7fa97232e3b647737d12e273c3241a91d8c663d889ed29d3650bbbb"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_Drum_BaseColor.uasset",
+      "bytes": 3299492,
+      "sha256": "bb74d134f36fe5d271c019a405eb0ef4d02273a1d3da22b54a4715509f4d06cf"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_Drum_Metallic.uasset",
+      "bytes": 9191,
+      "sha256": "d86185f36c16afec7795bc975b6ff7a928db1a1ee0b4a83f6247c1b44f92760d"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_Drum_Normal.uasset",
+      "bytes": 3104005,
+      "sha256": "87be5089630a8b0ba1cd2a02bfbc62e8f3ced6ea2801d7530d1fcd2991b2647a"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_Drum_Roughness.uasset",
+      "bytes": 467956,
+      "sha256": "1e83169b045a11b219ac16837e7f7d052016c4c99803f5ad01093d184e060960"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_DrumStand_BaseColor.uasset",
+      "bytes": 2786455,
+      "sha256": "bad8da8ba4bb5c9b3fa2cce60823ae9729725cfe5fcde3c106ab87e8abf6d22b"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_DrumStand_Metallic.uasset",
+      "bytes": 10415,
+      "sha256": "a11383d478397520da9e8388491af6631ebec81093c448bc6dc9d6e6bcb8eaa5"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_DrumStand_Normal.uasset",
+      "bytes": 2145992,
+      "sha256": "c3762a0d312e549dbffa3165d5f61218ae9d63695e91980215d32b5479bd0a4d"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_DrumStand_Roughness.uasset",
+      "bytes": 408865,
+      "sha256": "eee1b1747ed57f0a75a27560d75cddb6b38dca6dc02dc2712977d983a287ed62"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EaveLantern_BaseColor.uasset",
+      "bytes": 2740282,
+      "sha256": "1d27ec48099156b0e9b0f633e0575869a437b45a332aeb0718bdbb21b47f84fc"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EaveLantern_Emissive.uasset",
+      "bytes": 9908,
+      "sha256": "b8e2360aa902ab8e38e0d711a841f98bf2402d0788dc9e04300bbebfeace15f9"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EaveLantern_Metallic.uasset",
+      "bytes": 9685,
+      "sha256": "8a5c28f09446753a16ecfd663d4a7edf4e7a2c57a266ba17bfaf55e600250746"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EaveLantern_Normal.uasset",
+      "bytes": 2254438,
+      "sha256": "e58de95d9238d2ee9c9b136d51cbc230a7cc529e84a5c0669f6fd87f015f2623"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EaveLantern_Roughness.uasset",
+      "bytes": 390597,
+      "sha256": "5c6dc4040a23934ccf889737e5253e8a2778ed577bd23809e600079a677bb799"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EquipmentRack_BaseColor.uasset",
+      "bytes": 2847309,
+      "sha256": "bfbed021cae1d1199322670486e494c6d523588b2b66ccddd1501ef2ca2f5f9b"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EquipmentRack_Metallic.uasset",
+      "bytes": 13090,
+      "sha256": "2dbfd04e068d16ae21c7830ca9c686f46eb7b339abb8d4acbc8fadb8eb278762"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EquipmentRack_Normal.uasset",
+      "bytes": 1968361,
+      "sha256": "1272a39dfc279e66faee65b85c3f39738d7b0ee42676ce6a27a6b17bff143f20"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_EquipmentRack_Roughness.uasset",
+      "bytes": 389970,
+      "sha256": "a86ee6aeca9385103c6561e204b45f11ff2d0afee27b9a466fc22fd5f264bc57"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_GongpoBracket_BaseColor.uasset",
+      "bytes": 2927976,
+      "sha256": "fdc84d9f605a1b85892dc41d66512af72b8ee57940cc3d46326c31db4fc1a451"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_GongpoBracket_Metallic.uasset",
+      "bytes": 11281,
+      "sha256": "62d6c8784e5e85993224bada8a78282a5ecdc79d0bd2ef5febd8a710edb772eb"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_GongpoBracket_Normal.uasset",
+      "bytes": 1802850,
+      "sha256": "94e832e0b0523d2b15519eb1cc6975ad6f46c8db1e49265d6db00db164115d3c"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_GongpoBracket_Roughness.uasset",
+      "bytes": 407707,
+      "sha256": "27aeb1307b377c3106c01a6b6fbaf3d3c150d6dd0d04be3b09ebb6c59ad35b22"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_NoticeBoard_BaseColor.uasset",
+      "bytes": 3083447,
+      "sha256": "e03c2073f82c9e208bb56c856d3fe947eac56022652f94e1ddde072ca15b3692"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_NoticeBoard_Metallic.uasset",
+      "bytes": 19366,
+      "sha256": "23d4f17a2d3b02726d68be84eaef1bbe611873bdb900db41bdfb9696d4a7bc18"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_NoticeBoard_Normal.uasset",
+      "bytes": 3190458,
+      "sha256": "ffe72a1c215feb331678c2d22efa5d034dc9156e305c15a039f4da4887555609"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_NoticeBoard_Roughness.uasset",
+      "bytes": 530980,
+      "sha256": "b5d47988d252e9834b056acaaa93eb1dc9a523cb1df3d8a52a05c2a5949e6384"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RedColumn_BaseColor.uasset",
+      "bytes": 2681525,
+      "sha256": "4bdd8c1a2be3cdaf8fe48b55fc997afbba91fbf2df242743391907934c627218"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RedColumn_Metallic.uasset",
+      "bytes": 8860,
+      "sha256": "84f3992cb7741756391678fe23d1876e9514037ca5ebc7d1a9deda718eb39ea3"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RedColumn_Normal.uasset",
+      "bytes": 2918025,
+      "sha256": "b36842de91aa74ab50edaf9b13e53518bdf232718db7d9ef2dd9c4937401f05e"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RedColumn_Roughness.uasset",
+      "bytes": 430309,
+      "sha256": "254708eaf7b0d3b43c2c7fbaab4567f1f29151f66f97bfe5b7c26c900ae63dcc"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RoofCorner_BaseColor.uasset",
+      "bytes": 2724868,
+      "sha256": "acf859e41f2804bd7511ced30bcf3b929455f78f8ae76372b969a9b4e2e271e2"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RoofCorner_Metallic.uasset",
+      "bytes": 4958,
+      "sha256": "b2ff9a43876017489df9a6e9b522f26bd2ffb519ba88faf9cf437c420ba56009"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RoofCorner_Normal.uasset",
+      "bytes": 4526710,
+      "sha256": "9a362384eeaaf103b0d7273d7ae88213259cd38b8a51b5f13229e40b3b3b7660"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RoofCorner_Roughness.uasset",
+      "bytes": 611842,
+      "sha256": "7a3d1f81233904f483f038948936b962aaff76ed2b784fc9ca933c9de484bdd3"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RopeCoil_BaseColor.uasset",
+      "bytes": 1805330,
+      "sha256": "ed21b8aebdb142b50b037ea9bcda6ee52aedd6858524e7d380d249a343f5d414"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RopeCoil_Metallic.uasset",
+      "bytes": 4940,
+      "sha256": "318cb63ca35326c6a0311097d5b7526c1be050fab80f6fe454bb6dd64bec1b26"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RopeCoil_Normal.uasset",
+      "bytes": 1685792,
+      "sha256": "9104946f1567fd96286e852c975b425eff35385f2f5038e37f63a51668ddb472"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_RopeCoil_Roughness.uasset",
+      "bytes": 291146,
+      "sha256": "d37dc17e9fa122cd112106ebe2028b2c3d8d33a6aabda1e12e47da15bcdb2a95"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StoneWell_BaseColor.uasset",
+      "bytes": 2372798,
+      "sha256": "007d9da3d500bf7467668d77d6781aef1b9ef44a7d03d2568478eecf5c3c796a"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StoneWell_Metallic.uasset",
+      "bytes": 16345,
+      "sha256": "8ab6e2f2b57dd06e872d9bef7c1d6a5207085d14cc8dd1ebb3c7492aa0f5b7b5"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StoneWell_Normal.uasset",
+      "bytes": 4519020,
+      "sha256": "0e585ac46e1625b490e87bae3e5af38bec5b2b3d68bd6e9418587ee6cb604456"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StoneWell_Roughness.uasset",
+      "bytes": 531122,
+      "sha256": "2613e73c9ded1241c0b6af5ab6f92c584b504f29b54c7dbd05d9abf73aa49399"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StraightWall_BaseColor.uasset",
+      "bytes": 6824769,
+      "sha256": "3c05a8bfb0fdd6828ff24bc941786ead1007bdcad5763ad0a1ef36174080d5fd"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StraightWall_Normal.uasset",
+      "bytes": 3145207,
+      "sha256": "7110d732a2600040a55b131dee9ead10a2e30875975399fbd8e50ac35c9e5eb8"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_StraightWall_Roughness.uasset",
+      "bytes": 1795492,
+      "sha256": "af6c82bce84bd893cf9d8f544ce951070f3331f52da8da50a53f681eec89d759"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenBucket_BaseColor.uasset",
+      "bytes": 2194959,
+      "sha256": "6a4a757b9588b2ca3312e47a95a5729db6a9c6746b8004387c2c903f69ed5bfa"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenBucket_Metallic.uasset",
+      "bytes": 19513,
+      "sha256": "1d8f5ea4ca3da68f0eec64357b720e9c11980b04a6c84f8148cd148b9515ac41"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenBucket_Normal.uasset",
+      "bytes": 1973266,
+      "sha256": "93193947db41fb3882f0c0012e2596d6708932505eeb1cb38a800b7c488a00d4"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenBucket_Roughness.uasset",
+      "bytes": 368624,
+      "sha256": "3d2512f1de48a95523e3a62b03bd169d6098e1323d23a204d3afc871a2783963"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenLadder_BaseColor.uasset",
+      "bytes": 1097124,
+      "sha256": "c41661184ace174dcf0997afaff2ecff620eb4e19c79460aad5bd5ccb9e44d70"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenLadder_Metallic.uasset",
+      "bytes": 4976,
+      "sha256": "a7dd8d35f42def77f8af13135f61b9aad48ba26e3e810ae317f589bb2228ee37"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenLadder_Normal.uasset",
+      "bytes": 726391,
+      "sha256": "3378cc223d2577c8ad05a99717a80a1f1dd53c8caa9729a81afbcbbf874caace"
+    },
+    {
+      "path": "Content/Assets/SobanggunGwancheong/Texture/T_Sobanggun_WoodenLadder_Roughness.uasset",
+      "bytes": 161743,
+      "sha256": "81f6c6c9b6075e33f22a881f439742574394811aa72b4bbc5fa5ea28cab7f1eb"
+    }
+  ],
+  "assets_committed": false,
+  "lfs_used": false,
+  "scope": "레벨 배치·스크립트·문서 체크포인트. Assets는 로컬 참조 목록이며 커밋에 포함하지 않음."
+}

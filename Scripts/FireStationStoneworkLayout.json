@@ -1,0 +1,2762 @@
+{
+  "owner": "Sobanggun.FireStation.StoneworkPlacement.V1",
+  "replacements": {
+    "SG_UpperRetaining_S_0_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_S_0_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_UpperRetaining_S_0_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_S_0_03": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_UpperRetaining_N_0_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_N_0_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_UpperRetaining_N_0_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_S_1_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_UpperRetaining_S_1_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_S_1_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_UpperRetaining_S_1_03": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_N_1_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_UpperRetaining_N_1_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_UpperRetaining_N_1_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_ArrivalRetaining_S_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_ArrivalRetaining_S_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_ArrivalRetaining_N_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_ArrivalRetaining_N_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_ArrivalRetaining_N_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_ArrivalRetaining_N_03": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_CrewRetaining_W_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_CrewRetaining_W_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_CrewRetaining_W_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_CrewRetaining_E_00": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA",
+    "SG_CrewRetaining_E_01": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingB",
+    "SG_CrewRetaining_E_02": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingA"
+  },
+  "items": [
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_S_1_00",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        -1400.0,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_S_1_01",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        -1130.0,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_S_1_02",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        -860.0,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_S_1_03",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        -590.0,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_N_1_00",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        320.0,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9777777777777777,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_N_1_01",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        613.3333333333333,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9777777777777777,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_UpperRetaining_N_1_02",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        1530.0,
+        906.6666666666666,
+        359
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9777777777777777,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_ArrivalRetaining_S_00",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1360.0,
+        -1200.0,
+        119
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.8833333333333333,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_ArrivalRetaining_S_01",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1360.0,
+        -935.0,
+        119
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.8833333333333333,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_ArrivalRetaining_N_00",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1360.0,
+        -30.0,
+        119
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9416666666666667,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_ArrivalRetaining_N_01",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1360.0,
+        252.5,
+        119
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9416666666666667,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_ArrivalRetaining_N_02",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1360.0,
+        535.0,
+        119
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9416666666666667,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_ArrivalRetaining_N_03",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1360.0,
+        817.5,
+        119
+      ],
+      "rotation": [
+        0,
+        90.0,
+        0
+      ],
+      "scale": [
+        0.9416666666666667,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_CrewRetaining_W_00",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -1000.0,
+        1040.0,
+        239
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        0.7555555555555555,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_CrewRetaining_W_01",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -773.3333333333334,
+        1040.0,
+        239
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        0.7555555555555555,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_CrewRetaining_W_02",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        -546.6666666666667,
+        1040.0,
+        239
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        0.7555555555555555,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_CrewRetaining_E_00",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        320.0,
+        1040.0,
+        239
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        0.7555555555555555,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_CrewRetaining_E_01",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        546.6666666666666,
+        1040.0,
+        239
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        0.7555555555555555,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cap_CrewRetaining_E_02",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Coping",
+      "location": [
+        773.3333333333333,
+        1040.0,
+        239
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        0.7555555555555555,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_UpperSouthLow",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        1530,
+        -1443,
+        120
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_UpperSouthHigh",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        1530,
+        -1443,
+        240
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_UpperNorthLow",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        1530,
+        1157,
+        120
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_UpperNorthHigh",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        1530,
+        1157,
+        240
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_EntrySouth",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        -1360,
+        -1243,
+        0
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_EntryNorth",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        -1360,
+        1057,
+        0
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_CrewWest",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        -1043,
+        1040,
+        120
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_End_CrewEast",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_RetainingEnd",
+      "location": [
+        957,
+        1040,
+        120
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_Arrival_L",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        -1600.0,
+        -685.0,
+        0
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_Arrival_R",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        -1600.0,
+        -15.0,
+        0
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_MainLower_L",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        1050.0,
+        -335.0,
+        120
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_MainLower_R",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        1050.0,
+        335.0,
+        120
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_MainUpper_L",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        1290.0,
+        -335.0,
+        240
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_MainUpper_R",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        1290.0,
+        335.0,
+        240
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_Crew_L",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        335.0,
+        800.0,
+        120
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Cheek_Crew_R",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_StairCheek",
+      "location": [
+        -335.0,
+        800.0,
+        120
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Landing_EntryFoot",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing",
+      "location": [
+        -1720,
+        -350,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Landing_EntryTop",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing",
+      "location": [
+        -1360,
+        -350,
+        121
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Landing_MainFoot",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing",
+      "location": [
+        930,
+        0,
+        121
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Landing_MainTop",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing",
+      "location": [
+        1530,
+        0,
+        361
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Landing_CrewFoot",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing",
+      "location": [
+        0,
+        680,
+        121
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_Stonework_Landing_CrewTop",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_Landing",
+      "location": [
+        0,
+        1040,
+        241
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "folder": "Gwancheong/00_Terrain/StoneworkFinish",
+      "kind": "mesh",
+      "solid": true
+    },
+    {
+      "label": "SG_NaturalStone_00_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA",
+      "location": [
+        -3200,
+        -1500,
+        0
+      ],
+      "rotation": [
+        2.6765068244894117,
+        108.46985974883813,
+        -4.5996619951447855
+      ],
+      "scale": [
+        1.0572434019086963,
+        1.0572434019086963,
+        1.0572434019086963
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 29.602815253443495
+    },
+    {
+      "label": "SG_NaturalStone_00_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -3118.677293124255,
+        -1699.8413864237825,
+        0
+      ],
+      "rotation": [
+        -0.4536330699631943,
+        -177.7047810317552,
+        2.684731214322844
+      ],
+      "scale": [
+        0.9133500181680686,
+        0.9133500181680686,
+        0.9133500181680686
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.573800508705922
+    },
+    {
+      "label": "SG_NaturalStone_00_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -3290.9924828022795,
+        -1717.7112129657366,
+        0
+      ],
+      "rotation": [
+        -2.9462362816172525,
+        -150.5499046525102,
+        -1.6761147663839604
+      ],
+      "scale": [
+        0.7432230566967404,
+        0.7432230566967404,
+        0.7432230566967404
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 20.81024558750873
+    },
+    {
+      "label": "SG_NaturalStone_00_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -3214.9967018685943,
+        -1708.3833227533773,
+        0
+      ],
+      "rotation": [
+        2.431466279496602,
+        28.22462906742163,
+        -3.8894719766337085
+      ],
+      "scale": [
+        1.197981827026535,
+        1.197981827026535,
+        1.197981827026535
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 33.54349115674298
+    },
+    {
+      "label": "SG_NaturalStone_01_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        -3200,
+        1100,
+        0
+      ],
+      "rotation": [
+        2.594994160451895,
+        -24.030414146388495,
+        -3.52234601034748
+      ],
+      "scale": [
+        0.919051131613757,
+        0.919051131613757,
+        0.919051131613757
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.733431685185195
+    },
+    {
+      "label": "SG_NaturalStone_01_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -3188.210300269886,
+        1285.1946588283142,
+        0
+      ],
+      "rotation": [
+        -1.717241483856081,
+        -79.45123764823256,
+        3.3257419859296196
+      ],
+      "scale": [
+        0.9296752568430984,
+        0.9296752568430984,
+        0.9296752568430984
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 26.030907191606754
+    },
+    {
+      "label": "SG_NaturalStone_01_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -2955.3707497439327,
+        964.4906815970795,
+        0
+      ],
+      "rotation": [
+        -5.629170575381917,
+        118.46014094500686,
+        3.1592519221775586
+      ],
+      "scale": [
+        0.8567498183831495,
+        0.8567498183831495,
+        0.8567498183831495
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 23.988994914728185
+    },
+    {
+      "label": "SG_NaturalStone_01_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -3195.598299803643,
+        996.8679400095045,
+        0
+      ],
+      "rotation": [
+        -1.5243907825000083,
+        -169.8102249245904,
+        1.8059473230842729
+      ],
+      "scale": [
+        1.1059759566079814,
+        1.1059759566079814,
+        1.1059759566079814
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 30.96732678502348
+    },
+    {
+      "label": "SG_NaturalStone_02_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC",
+      "location": [
+        -4000,
+        900,
+        0
+      ],
+      "rotation": [
+        4.615439565204731,
+        -59.196840394719175,
+        4.852671247867136
+      ],
+      "scale": [
+        0.8191629960732397,
+        0.8191629960732397,
+        0.8191629960732397
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 22.936563890050714
+    },
+    {
+      "label": "SG_NaturalStone_02_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -3804.1143949058132,
+        1007.4376540085306,
+        0
+      ],
+      "rotation": [
+        -4.784934369678961,
+        -67.22463628912362,
+        1.788498506821547
+      ],
+      "scale": [
+        1.0786357603713432,
+        1.0786357603713432,
+        1.0786357603713432
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 30.20180129039761
+    },
+    {
+      "label": "SG_NaturalStone_02_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -3761.420360244784,
+        859.3036944512556,
+        0
+      ],
+      "rotation": [
+        2.232431899126441,
+        -161.83285867160507,
+        -0.4024263743386678
+      ],
+      "scale": [
+        0.8647040916867873,
+        0.8647040916867873,
+        0.8647040916867873
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 24.211714567230043
+    },
+    {
+      "label": "SG_NaturalStone_02_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -4213.067227479784,
+        797.8159644855817,
+        0
+      ],
+      "rotation": [
+        -1.2051691981517987,
+        -58.5504677395588,
+        -2.7127213378129165
+      ],
+      "scale": [
+        1.181464431380248,
+        1.181464431380248,
+        1.181464431380248
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 33.08100407864694
+    },
+    {
+      "label": "SG_NaturalStone_03_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA",
+      "location": [
+        -2700,
+        1300,
+        0
+      ],
+      "rotation": [
+        1.2845094543274698,
+        -114.64337758504976,
+        -4.2412370587600625
+      ],
+      "scale": [
+        0.806601246013215,
+        0.806601246013215,
+        0.806601246013215
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 22.584834888370022
+    },
+    {
+      "label": "SG_NaturalStone_03_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -2914.7513232756046,
+        1174.299900201092,
+        0
+      ],
+      "rotation": [
+        -0.5811465644353806,
+        -81.21456997742473,
+        -1.24657485644141
+      ],
+      "scale": [
+        0.9280643688583354,
+        0.9280643688583354,
+        0.9280643688583354
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.985802328033394
+    },
+    {
+      "label": "SG_NaturalStone_03_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -2763.118415098486,
+        1309.0349680219397,
+        0
+      ],
+      "rotation": [
+        0.04802067014480915,
+        96.94247094964186,
+        -0.02593985653214137
+      ],
+      "scale": [
+        1.2131757386481583,
+        1.2131757386481583,
+        1.2131757386481583
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 33.968920682148436
+    },
+    {
+      "label": "SG_NaturalStone_03_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -2669.71150884441,
+        1098.9807113754453,
+        0
+      ],
+      "rotation": [
+        -2.0816480178866894,
+        -29.10160949170762,
+        -4.547986733057742
+      ],
+      "scale": [
+        1.172607723972239,
+        1.172607723972239,
+        1.172607723972239
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 32.83301627122269
+    },
+    {
+      "label": "SG_NaturalStone_04_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        -1900,
+        1500,
+        0
+      ],
+      "rotation": [
+        -3.497646314744907,
+        51.39848004502747,
+        -0.5646585617525037
+      ],
+      "scale": [
+        0.9443390660069001,
+        0.9443390660069001,
+        0.9443390660069001
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 26.441493848193204
+    },
+    {
+      "label": "SG_NaturalStone_04_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -2028.0069836429054,
+        1516.2129589364972,
+        0
+      ],
+      "rotation": [
+        3.3202762453516605,
+        53.85063599861786,
+        -4.056426874001625
+      ],
+      "scale": [
+        0.7311234843004852,
+        0.7311234843004852,
+        0.7311234843004852
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 20.471457560413587
+    },
+    {
+      "label": "SG_NaturalStone_04_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -1961.398348211887,
+        1322.7867808463354,
+        0
+      ],
+      "rotation": [
+        -4.000185004945058,
+        -78.13337907738205,
+        -3.8646838256383265
+      ],
+      "scale": [
+        0.8177164439892998,
+        0.8177164439892998,
+        0.8177164439892998
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 22.896060431700395
+    },
+    {
+      "label": "SG_NaturalStone_04_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -2146.2950580347906,
+        1441.1047945389157,
+        0
+      ],
+      "rotation": [
+        5.277765137452061,
+        94.22412765313862,
+        4.06784484933773
+      ],
+      "scale": [
+        1.1787361878461218,
+        1.1787361878461218,
+        1.1787361878461218
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 33.00461325969141
+    },
+    {
+      "label": "SG_NaturalStone_05_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC",
+      "location": [
+        -1700,
+        -2000,
+        0
+      ],
+      "rotation": [
+        2.5222039758228707,
+        148.06643196589533,
+        -2.927575934747834
+      ],
+      "scale": [
+        0.8234704393352358,
+        0.8234704393352358,
+        0.8234704393352358
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 23.0571723013866
+    },
+    {
+      "label": "SG_NaturalStone_05_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1811.7323573572316,
+        -1962.6881485012611,
+        0
+      ],
+      "rotation": [
+        5.1808578944524175,
+        -157.90084498287845,
+        -2.2346571467169953
+      ],
+      "scale": [
+        0.916358075097998,
+        0.916358075097998,
+        0.916358075097998
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.658026102743946
+    },
+    {
+      "label": "SG_NaturalStone_05_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -1889.1836261774952,
+        -1907.3657637472138,
+        0
+      ],
+      "rotation": [
+        -5.921545085954646,
+        76.15396336911363,
+        0.035061044568458044
+      ],
+      "scale": [
+        1.0245878868462879,
+        1.0245878868462879,
+        1.0245878868462879
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.688460831696062
+    },
+    {
+      "label": "SG_NaturalStone_05_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1644.2185892193172,
+        -1834.7774977291324,
+        0
+      ],
+      "rotation": [
+        -4.042635536462729,
+        39.808610759300564,
+        1.9508606439061529
+      ],
+      "scale": [
+        0.9425122133898052,
+        0.9425122133898052,
+        0.9425122133898052
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 26.390341974914545
+    },
+    {
+      "label": "SG_NaturalStone_06_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA",
+      "location": [
+        -1200,
+        -2600,
+        0
+      ],
+      "rotation": [
+        -2.2199727871310637,
+        114.25953615196624,
+        2.058535155404238
+      ],
+      "scale": [
+        0.7700803728424305,
+        0.7700803728424305,
+        0.7700803728424305
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 21.562250439588052
+    },
+    {
+      "label": "SG_NaturalStone_06_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1410.1146913537516,
+        -2485.5777885815537,
+        0
+      ],
+      "rotation": [
+        -5.747985189431166,
+        5.469854951016316,
+        3.887351249187711
+      ],
+      "scale": [
+        1.0329010532943506,
+        1.0329010532943506,
+        1.0329010532943506
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.921229492241814
+    },
+    {
+      "label": "SG_NaturalStone_06_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -1425.742394951581,
+        -2449.502459782568,
+        0
+      ],
+      "rotation": [
+        4.831181395772978,
+        153.29290920681115,
+        -3.9315301720921103
+      ],
+      "scale": [
+        0.7611239005313609,
+        0.7611239005313609,
+        0.7611239005313609
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 21.311469214878105
+    },
+    {
+      "label": "SG_NaturalStone_06_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1214.7139809692512,
+        -2445.0081660275528,
+        0
+      ],
+      "rotation": [
+        -2.863589545936475,
+        134.70071661767025,
+        -2.3570982191925682
+      ],
+      "scale": [
+        1.2063952173092876,
+        1.2063952173092876,
+        1.2063952173092876
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 33.77906608466005
+    },
+    {
+      "label": "SG_NaturalStone_07_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        900,
+        -2300,
+        0
+      ],
+      "rotation": [
+        5.242295971092483,
+        -2.7419334976175094,
+        -1.5641257417131649
+      ],
+      "scale": [
+        1.0230213500189502,
+        1.0230213500189502,
+        1.0230213500189502
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.644597800530605
+    },
+    {
+      "label": "SG_NaturalStone_07_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        833.1160585784538,
+        -2439.018088341034,
+        0
+      ],
+      "rotation": [
+        -3.57772155171206,
+        -125.10214586975793,
+        -0.6951463924959373
+      ],
+      "scale": [
+        1.2269077162600168,
+        1.2269077162600168,
+        1.2269077162600168
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 34.35341605528047
+    },
+    {
+      "label": "SG_NaturalStone_07_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        748.6337976903548,
+        -2314.6694655957535,
+        0
+      ],
+      "rotation": [
+        3.1275377510036986,
+        105.03205887065201,
+        -4.220385257357403
+      ],
+      "scale": [
+        0.9778088222830211,
+        0.9778088222830211,
+        0.9778088222830211
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 27.378647023924593
+    },
+    {
+      "label": "SG_NaturalStone_07_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        997.0826703267184,
+        -2138.1866580195547,
+        0
+      ],
+      "rotation": [
+        3.524788154905858,
+        -104.27859334495223,
+        -3.2770940911156368
+      ],
+      "scale": [
+        0.7013619258993544,
+        0.7013619258993544,
+        0.7013619258993544
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 19.638133925181926
+    },
+    {
+      "label": "SG_NaturalStone_08_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC",
+      "location": [
+        1600,
+        -1700,
+        0
+      ],
+      "rotation": [
+        -4.577190445415033,
+        86.37194270989664,
+        4.481797044513613
+      ],
+      "scale": [
+        1.0015565819513768,
+        1.0015565819513768,
+        1.0015565819513768
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.04358429463855
+    },
+    {
+      "label": "SG_NaturalStone_08_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        1387.9669556586111,
+        -1536.2792834915244,
+        0
+      ],
+      "rotation": [
+        2.3467615882993833,
+        -30.237523726233377,
+        0.27808969002519746
+      ],
+      "scale": [
+        0.9017079198868178,
+        0.9017079198868178,
+        0.9017079198868178
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.2478217568309
+    },
+    {
+      "label": "SG_NaturalStone_08_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        1438.219953580694,
+        -1487.9447565263015,
+        0
+      ],
+      "rotation": [
+        -5.891154388427619,
+        -171.02746027382958,
+        1.2640265520043235
+      ],
+      "scale": [
+        0.9671761367769955,
+        0.9671761367769955,
+        0.9671761367769955
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 27.080931829755876
+    },
+    {
+      "label": "SG_NaturalStone_08_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        1806.4024551591324,
+        -1799.1272924312416,
+        0
+      ],
+      "rotation": [
+        -1.107207412188088,
+        -178.54581653902514,
+        4.214459613722431
+      ],
+      "scale": [
+        0.9111193491292755,
+        0.9111193491292755,
+        0.9111193491292755
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.511341775619712
+    },
+    {
+      "label": "SG_NaturalStone_10_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        3400,
+        -1200,
+        0
+      ],
+      "rotation": [
+        4.245936147298883,
+        6.306857862462806,
+        1.1640542887485488
+      ],
+      "scale": [
+        0.8893763103154868,
+        0.8893763103154868,
+        0.8893763103154868
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 24.90253668883363
+    },
+    {
+      "label": "SG_NaturalStone_10_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        3314.2729437728435,
+        -1204.4713615366843,
+        0
+      ],
+      "rotation": [
+        -4.153831324286196,
+        101.75910705151261,
+        3.5164786128767
+      ],
+      "scale": [
+        1.177925913286183,
+        1.177925913286183,
+        1.177925913286183
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 32.981925572013125
+    },
+    {
+      "label": "SG_NaturalStone_10_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        3300.191830626731,
+        -1194.689508059942,
+        0
+      ],
+      "rotation": [
+        -0.8559359867236394,
+        -32.5838620255999,
+        -4.819686289106394
+      ],
+      "scale": [
+        1.0192558183124159,
+        1.0192558183124159,
+        1.0192558183124159
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.539162912747642
+    },
+    {
+      "label": "SG_NaturalStone_10_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        3561.549832770388,
+        -1120.5110875272019,
+        0
+      ],
+      "rotation": [
+        2.1836258367498527,
+        -11.978361744611846,
+        -2.02484619408158
+      ],
+      "scale": [
+        0.8201506844881299,
+        0.8201506844881299,
+        0.8201506844881299
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 22.964219165667636
+    },
+    {
+      "label": "SG_NaturalStone_11_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC",
+      "location": [
+        3900,
+        -500,
+        0
+      ],
+      "rotation": [
+        -2.1760116109633096,
+        -50.85992921425117,
+        2.8919838590064035
+      ],
+      "scale": [
+        0.8555037610350403,
+        0.8555037610350403,
+        0.8555037610350403
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 23.95410530898113
+    },
+    {
+      "label": "SG_NaturalStone_11_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        3739.053278916039,
+        -681.4622798804774,
+        0
+      ],
+      "rotation": [
+        -4.156576024814514,
+        -81.34231053233408,
+        2.022106284451115
+      ],
+      "scale": [
+        0.8359516429506372,
+        0.8359516429506372,
+        0.8359516429506372
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 23.40664600261784
+    },
+    {
+      "label": "SG_NaturalStone_11_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        3707.384437355174,
+        -644.9883346479215,
+        0
+      ],
+      "rotation": [
+        0.8570682692808909,
+        36.958956126372556,
+        2.758566677635425
+      ],
+      "scale": [
+        1.227884308974739,
+        1.227884308974739,
+        1.227884308974739
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 34.3807606512927
+    },
+    {
+      "label": "SG_NaturalStone_11_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        3656.724861449271,
+        -452.0896392085667,
+        0
+      ],
+      "rotation": [
+        -2.2744096730593015,
+        128.47898055886168,
+        1.3804363745216186
+      ],
+      "scale": [
+        1.135539743206478,
+        1.135539743206478,
+        1.135539743206478
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 31.795112809781383
+    },
+    {
+      "label": "SG_NaturalStone_12_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA",
+      "location": [
+        4000,
+        800,
+        0
+      ],
+      "rotation": [
+        -2.6039259038804023,
+        -80.76333470243057,
+        2.5762730028274747
+      ],
+      "scale": [
+        0.9025212094340496,
+        0.9025212094340496,
+        0.9025212094340496
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.270593864153387
+    },
+    {
+      "label": "SG_NaturalStone_12_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        4062.3377867416884,
+        587.4707094278756,
+        0
+      ],
+      "rotation": [
+        5.316293436489897,
+        55.71887285626383,
+        0.617762789329471
+      ],
+      "scale": [
+        1.0182125650802396,
+        1.0182125650802396,
+        1.0182125650802396
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.50995182224671
+    },
+    {
+      "label": "SG_NaturalStone_12_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        3780.4768870471826,
+        1002.3092760514919,
+        0
+      ],
+      "rotation": [
+        -2.2699773055200745,
+        -73.24811096694808,
+        -0.4629154724433917
+      ],
+      "scale": [
+        1.0496640301398967,
+        1.0496640301398967,
+        1.0496640301398967
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 29.39059284391711
+    },
+    {
+      "label": "SG_NaturalStone_12_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        4054.297524369204,
+        618.1273187035787,
+        0
+      ],
+      "rotation": [
+        -2.6241784357453635,
+        -18.125852324102567,
+        0.7676707585874336
+      ],
+      "scale": [
+        1.0369919954459947,
+        1.0369919954459947,
+        1.0369919954459947
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 29.035775872487854
+    },
+    {
+      "label": "SG_NaturalStone_13_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        3000,
+        1700,
+        0
+      ],
+      "rotation": [
+        2.7637992372627114,
+        7.019135252588114,
+        1.5292396587705106
+      ],
+      "scale": [
+        0.8791984652024134,
+        0.8791984652024134,
+        0.8791984652024134
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 24.617557025667576
+    },
+    {
+      "label": "SG_NaturalStone_13_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        3089.422131782847,
+        1573.2599880653443,
+        0
+      ],
+      "rotation": [
+        -0.011421180229094219,
+        18.44165485680776,
+        -0.34874993443230373
+      ],
+      "scale": [
+        0.7815088561834831,
+        0.7815088561834831,
+        0.7815088561834831
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 21.882247973137527
+    },
+    {
+      "label": "SG_NaturalStone_13_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        2937.151643077955,
+        1775.1082574354573,
+        0
+      ],
+      "rotation": [
+        -3.319856556780766,
+        -175.81724818195684,
+        0.4139300627687268
+      ],
+      "scale": [
+        0.9695436260984324,
+        0.9695436260984324,
+        0.9695436260984324
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 27.147221530756106
+    },
+    {
+      "label": "SG_NaturalStone_13_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        2842.168996472896,
+        1918.4244033828406,
+        0
+      ],
+      "rotation": [
+        -3.8325013585986665,
+        -158.27520686799713,
+        -3.214731579611003
+      ],
+      "scale": [
+        0.8745376711698618,
+        0.8745376711698618,
+        0.8745376711698618
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 24.48705479275613
+    },
+    {
+      "label": "SG_NaturalStone_14_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC",
+      "location": [
+        1900,
+        1700,
+        0
+      ],
+      "rotation": [
+        -2.608961306618848,
+        9.831075733146605,
+        -1.9257285764458132
+      ],
+      "scale": [
+        1.0129719788587814,
+        1.0129719788587814,
+        1.0129719788587814
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.363215408045882
+    },
+    {
+      "label": "SG_NaturalStone_14_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        1938.4973431285985,
+        1507.0206826498945,
+        0
+      ],
+      "rotation": [
+        -4.77930170887005,
+        -103.19166515670983,
+        2.038686169293223
+      ],
+      "scale": [
+        0.7520720232843122,
+        0.7520720232843122,
+        0.7520720232843122
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 21.05801665196074
+    },
+    {
+      "label": "SG_NaturalStone_14_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        1712.0465804630687,
+        1640.2409094133677,
+        0
+      ],
+      "rotation": [
+        -5.234238820528901,
+        -117.48643313099184,
+        3.6713221040641653
+      ],
+      "scale": [
+        1.1673824374600397,
+        1.1673824374600397,
+        1.1673824374600397
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 32.68670824888111
+    },
+    {
+      "label": "SG_NaturalStone_14_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        2110.746927914185,
+        1806.7665426474257,
+        0
+      ],
+      "rotation": [
+        1.722463659953899,
+        145.24411334168542,
+        -2.394105272615079
+      ],
+      "scale": [
+        0.7591289812003951,
+        0.7591289812003951,
+        0.7591289812003951
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 21.25561147361106
+    },
+    {
+      "label": "SG_NaturalStone_15_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA",
+      "location": [
+        1000,
+        2900,
+        0
+      ],
+      "rotation": [
+        -0.30755591511982416,
+        -133.47574578428862,
+        3.11223313309908
+      ],
+      "scale": [
+        0.9875112012627282,
+        0.9875112012627282,
+        0.9875112012627282
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 27.65031363535639
+    },
+    {
+      "label": "SG_NaturalStone_15_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        968.120409808273,
+        3039.928433566287,
+        0
+      ],
+      "rotation": [
+        -0.2778258972627903,
+        50.04092728936479,
+        -0.8324785448229637
+      ],
+      "scale": [
+        1.21440996505825,
+        1.21440996505825,
+        1.21440996505825
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 34.003479021631
+    },
+    {
+      "label": "SG_NaturalStone_15_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        783.2829025417062,
+        2745.7887860101255,
+        0
+      ],
+      "rotation": [
+        5.49554268617355,
+        -69.42681972083464,
+        0.8167906779737413
+      ],
+      "scale": [
+        0.8396150681127926,
+        0.8396150681127926,
+        0.8396150681127926
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 23.509221907158192
+    },
+    {
+      "label": "SG_NaturalStone_15_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        807.1797071220384,
+        3090.5635204313307,
+        0
+      ],
+      "rotation": [
+        0.6665207661843464,
+        108.39745807062502,
+        -3.9727158500612028
+      ],
+      "scale": [
+        0.8503560427620982,
+        0.8503560427620982,
+        0.8503560427620982
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 23.80996919733875
+    },
+    {
+      "label": "SG_NaturalStone_16_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        -600,
+        2900,
+        0
+      ],
+      "rotation": [
+        -3.6863506310276395,
+        64.79503981382771,
+        -1.6214459045169627
+      ],
+      "scale": [
+        0.957707079657501,
+        0.957707079657501,
+        0.957707079657501
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 26.815798230410028
+    },
+    {
+      "label": "SG_NaturalStone_16_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -599.3609465696941,
+        3092.558046045824,
+        0
+      ],
+      "rotation": [
+        1.0437202247239554,
+        163.0499202191648,
+        -4.897208306536043
+      ],
+      "scale": [
+        0.7311557024735125,
+        0.7311557024735125,
+        0.7311557024735125
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 20.47235966925835
+    },
+    {
+      "label": "SG_NaturalStone_16_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -696.3080970206609,
+        2765.9950434672273,
+        0
+      ],
+      "rotation": [
+        -2.6494080976790686,
+        -113.94082033103962,
+        1.1390858860711193
+      ],
+      "scale": [
+        0.7979505452312242,
+        0.7979505452312242,
+        0.7979505452312242
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 22.34261526647428
+    },
+    {
+      "label": "SG_NaturalStone_16_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -756.150367278284,
+        3103.415245376753,
+        0
+      ],
+      "rotation": [
+        2.5141510251939465,
+        169.18469301722388,
+        -0.2094675523572853
+      ],
+      "scale": [
+        0.938944192749964,
+        0.938944192749964,
+        0.938944192749964
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 26.290437396998993
+    },
+    {
+      "label": "SG_NaturalStone_17_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderC",
+      "location": [
+        -1300,
+        2300,
+        0
+      ],
+      "rotation": [
+        2.4020111643810047,
+        -3.1684435605853594,
+        -3.690547549720633
+      ],
+      "scale": [
+        0.9942480445107579,
+        0.9942480445107579,
+        0.9942480445107579
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 27.838945246301222
+    },
+    {
+      "label": "SG_NaturalStone_17_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1369.2719296699686,
+        2489.4085190805313,
+        0
+      ],
+      "rotation": [
+        -2.7568400580985477,
+        -165.29651359551698,
+        -2.0704959812596857
+      ],
+      "scale": [
+        0.7508787344322846,
+        0.7508787344322846,
+        0.7508787344322846
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 21.024604564103967
+    },
+    {
+      "label": "SG_NaturalStone_17_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -1368.6597615687663,
+        2103.3160937415864,
+        0
+      ],
+      "rotation": [
+        2.3576889942363692,
+        23.213435839318862,
+        -2.503727404520596
+      ],
+      "scale": [
+        1.0758228533049352,
+        1.0758228533049352,
+        1.0758228533049352
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 30.123039892538188
+    },
+    {
+      "label": "SG_NaturalStone_17_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1486.8315386477932,
+        2419.4527556985763,
+        0
+      ],
+      "rotation": [
+        0.06042263087361732,
+        12.73190618054798,
+        2.566992978090205
+      ],
+      "scale": [
+        0.959144853645105,
+        0.959144853645105,
+        0.959144853645105
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 26.85605590206294
+    },
+    {
+      "label": "SG_NaturalStone_18_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderA",
+      "location": [
+        -1200,
+        1300,
+        0
+      ],
+      "rotation": [
+        4.902309093005243,
+        -87.51734098773053,
+        -2.2211835715789165
+      ],
+      "scale": [
+        0.9035998937415978,
+        0.9035998937415978,
+        0.9035998937415978
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 25.300797024764737
+    },
+    {
+      "label": "SG_NaturalStone_18_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1018.42867831409,
+        1166.0225150932672,
+        0
+      ],
+      "rotation": [
+        0.6256417270967098,
+        -10.410461049727559,
+        2.238179010500728
+      ],
+      "scale": [
+        0.9950215440917907,
+        0.9950215440917907,
+        0.9950215440917907
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 27.86060323457014
+    },
+    {
+      "label": "SG_NaturalStone_18_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        -1033.794909629002,
+        1490.3047864678517,
+        0
+      ],
+      "rotation": [
+        5.510559494712165,
+        -9.377114139710955,
+        -2.7768510974540375
+      ],
+      "scale": [
+        1.084494491546738,
+        1.084494491546738,
+        1.084494491546738
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 30.365845763308666
+    },
+    {
+      "label": "SG_NaturalStone_18_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        -1324.3765608114363,
+        1330.7913393975373,
+        0
+      ],
+      "rotation": [
+        3.734266829166325,
+        41.03014357801524,
+        3.4216354853458277
+      ],
+      "scale": [
+        1.0046603146295958,
+        1.0046603146295958,
+        1.0046603146295958
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 28.130488809628684
+    },
+    {
+      "label": "SG_NaturalStone_19_0",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_BoulderB",
+      "location": [
+        600,
+        -1000,
+        0
+      ],
+      "rotation": [
+        -3.2988452627567497,
+        -26.324153441638117,
+        1.9009791700419223
+      ],
+      "scale": [
+        0.7357907785447233,
+        0.7357907785447233,
+        0.7357907785447233
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 20.60214179925225
+    },
+    {
+      "label": "SG_NaturalStone_19_1",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        730.1759696495052,
+        -835.9880547269725,
+        0
+      ],
+      "rotation": [
+        3.2933818002220683,
+        7.394723277831474,
+        -2.0288750145540027
+      ],
+      "scale": [
+        0.6599539452117246,
+        0.6599539452117246,
+        0.6599539452117246
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 18.478710465928287
+    },
+    {
+      "label": "SG_NaturalStone_19_2",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockA",
+      "location": [
+        602.2420416541593,
+        -1128.050730339021,
+        0
+      ],
+      "rotation": [
+        5.529572568925854,
+        79.96744821454234,
+        3.2236394793377023
+      ],
+      "scale": [
+        0.6580734032452319,
+        0.6580734032452319,
+        0.6580734032452319
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 18.426055290866493
+    },
+    {
+      "label": "SG_NaturalStone_19_3",
+      "asset": "/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRockB",
+      "location": [
+        487.82884114897166,
+        -1005.2273875387833,
+        0
+      ],
+      "rotation": [
+        5.765644631722832,
+        105.48530914763512,
+        0.2676473735499325
+      ],
+      "scale": [
+        0.7424560447454678,
+        0.7424560447454678,
+        0.7424560447454678
+      ],
+      "folder": "Gwancheong/00_Terrain/NaturalStone",
+      "kind": "mesh",
+      "solid": true,
+      "snap_to_landscape": true,
+      "embed_cm": 20.7887692528731
+    }
+  ],
+  "landscape_material": "/Game/Assets/SobanggunEnvironment/FireStationTerrain/Material/M_FS_Landscape",
+  "baseline_map_sha256": "3bf197005d80cf9462189663c25157669921c54f4cbb0a9d4d599511075a6626",
+  "scope": "자연석 5종, 석축 A/B와 끝/덮개, 계단 옆면/참. 기존 건물 및 기능 액터 이동 없음."
+}
