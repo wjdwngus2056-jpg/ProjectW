@@ -94,6 +94,10 @@ DerivedDataCache/*
 __pycache__/
 *.py[cod]
 
+# Local project notes and editor tools
+/Docs/
+/Scripts/
+
 #Content Asset
 Content/Assets/*
 Content/SubstrateMaterials/*
