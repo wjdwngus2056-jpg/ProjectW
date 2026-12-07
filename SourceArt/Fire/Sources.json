@@ -1,0 +1,35 @@
+{
+  "flame_source": "https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks",
+  "author": "Thomas ICHE / Unity Labs Paris",
+  "license": "CC0-1.0",
+  "download": "https://unity3d.com/files/labs/downloads/vfx/assets01/Flame02/Flame02-flipbooks.zip",
+  "archive_sha256": "f37b12cdae090591d537ed3bb50396f03833a49864362bf665d6817b7282c954",
+  "flame_dimensions": [
+    2048,
+    1024
+  ],
+  "flame_grid": [
+    16,
+    4
+  ],
+  "frame_count": 64,
+  "noise_dimensions": [
+    512,
+    512
+  ],
+  "noise_seed": [
+    1701,
+    7301,
+    1907
+  ],
+  "noise_channels": [
+    "R: warped fBm / burn front",
+    "G: fine erosion",
+    "B: distorted cell cracks"
+  ],
+  "noise_srgb": false,
+  "references": [
+    "https://perlin-numpy.readthedocs.io/latest/api.html",
+    "https://dev.epicgames.com/documentation/en-us/unreal-engine/utility-material-expressions-in-unreal-engine"
+  ]
+}
