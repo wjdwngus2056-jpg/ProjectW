@@ -15,6 +15,7 @@ class UWCombatTeamComponent;
 class UWLearnedSkillsComponent;
 class UWInventoryComponent;
 class UWHotbarInputComponent;
+class UCurveFloat;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -24,6 +25,9 @@ class PROJECTW_API AWPlayerCharacter : public ACharacter
 
 public:
 	AWPlayerCharacter();
+
+	/** 이동 기준축은 유지하고 몸의 조준 회전만 발 디딤에 맞춘다. */
+	virtual void FaceRotation(FRotator NewControlRotation, float DeltaTime = 0.0f) override;
 	
 protected:
 	virtual void BeginPlay() override;
@@ -45,6 +49,14 @@ private:
 	
 	/** 상호작용 */
 	void OnInteractionAction(const FInputActionValue& value);
+
+	/** 달리기 입력의 완료·취소와 빙의 해제 때 걷기로 복구한다. */
+	void OnSprintStarted(const FInputActionValue& Value);
+	void OnSprintStopped(const FInputActionValue& Value);
+	void UpdateMovementSpeed();
+
+	bool bSprintRequested = false;
+	float MovementDirectionAngle = 0.0f;
 
 	// 단축바 입력은 서클 배치와 독립적으로 해석한다.
 	UPROPERTY(VisibleAnywhere, Category = "Ability")
@@ -75,4 +87,22 @@ public:
 	/** 캐릭터 이동 시 기준이 될 Yaw 각도 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")
 	float MovementReferenceYaw = 0.0f;
+
+	/** 리타기팅한 전진 클립의 월드 보폭을 기준으로 지정한다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = "1"))
+	float WalkSpeed = 180.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = "1"))
+	float RunSpeed = 360.0f;
+
+	/** 샘플의 방향별 보폭 차이를 이동 속도로 반영한다. 정의는 곡선 에셋이 소유한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Movement")
+	TObjectPtr<UCurveFloat> WalkDirectionSpeed;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Movement")
+	TObjectPtr<UCurveFloat> RunDirectionSpeed;
+
+	/** 이동 중에는 빠르게 조준하고, 정지 중에는 회전 클립의 각도 커브를 사용한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Movement", meta = (ClampMin = "1"))
+	float MovingTurnRate = 540.0f;
 };
