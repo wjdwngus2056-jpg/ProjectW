@@ -3,6 +3,16 @@
 `feature/UISystem`, 시작 기준 `origin/develop` = `6848b5e` (PR #5 병합).
 2026-11-30 구현 시작, 2026-12-01 빌드·등록 연결 확인. 사용자 직접 플레이와 머지는 대기한다.
 
+## 에디터 중심 UI 제작 정책 — 2026-12-06
+
+- 테스트용과 정식 UI 모두 Widget Blueprint의 Designer에서 패널·텍스트·버튼의 계층과 배치를 구성한다. 크기·여백·앵커·폰트·색·브러시·텍스처도 에디터에서 편집한다. 정적 제목·버튼·안내 문구는 위젯에 작성하고, 여러 화면이 공유하는 문구는 String Table을 사용할 수 있다.
+- C++은 위젯 기반 클래스와 패널·텍스트·버튼의 연결 지점, 값 스냅샷, 사용자 요청을 제공한다. 디자이너가 만든 위젯에 직접 값을 적용할 때 `BindWidget` 또는 `BindWidgetOptional`을 사용하고, 화면마다 표현이 다른 값은 `OnSnapshotChanged`에서 받는다. 인벤토리 슬롯과 스킬 노드처럼 런타임에 반복되는 항목은 에디터에서 지정한 Widget Blueprint를 생성해 연결한다.
+- 체력·목표 수·잠금 상태 같은 런타임 값과 DataTable의 표시 이름·설명은 기존 데이터 경로로 전달한다. 화면용 제목·라벨·안내 문장이나 배치를 검증하려고 C++에 문자열을 추가하거나 `DrawHUD`의 `DrawText`·`DrawRect`로 그리는 방식의 사용을 금지한다. 개발 진단은 `UE_LOG`를 사용한다.
+- 교체 대상에는 `AWMissionLoopHUD`의 상단 거점 배너 및 호환 표시, 미션 HUD·결과와 인벤토리·서클·스킬트리의 네이티브 임시 레이아웃 및 문구가 포함된다. 필수 상호작용 안내와 결과·귀환 보기/요청 경로를 Widget Blueprint로 옮기고, 등록·로드 실패는 로그로 진단한다.
+- 후속 제작은 UI에 들어갈 패널·프레임·게이지·아이콘 이미지 제작부터 시작한다. 개별 텍스처를 Unreal에 임포트해 Designer에서 이미지 브러시와 스타일로 지정하고, 디자이너에서 편집 가능한 텍스트와 값 표시를 연결한 뒤 `DT_UIScreens`에 등록한다. 테스트용 에셋의 용도는 에셋 설명과 작업 기록에 표시한다.
+
+[Epic Widget Blueprint Designer](https://dev.epicgames.com/documentation/unreal-engine/widget-blueprints-in-umg-for-unreal-engine) · [Unreal Engine 5.8 위젯 바인딩](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/UMG/UMWidget_1?application_version=5.8)
+
 ## 책임과 연결
 
 ```text
@@ -33,14 +43,14 @@ AWMissionGameMode.TryReturnToStation ← UI 연결자 ← 복귀 요청 ──�
 
 `CircleInventory`는 같은 테이블에 Menu 레이어(50~99)를 추가했다. HUD 수명의 `UWMenuHost`가 메뉴 생성·닫기·입력 포커스 복원을 담당하고, `UWInventoryUIBridge`가 Items의 값 스냅샷과 이동 요청을 연결한다. 다음 스킬트리 화면도 같은 호스트·등록 계약을 사용한다. 상세 구조·임시 규칙·검증은 [CircleInventory.md](CircleInventory.md)를 따른다.
 
-1. 같은 표시 부모로 새 Widget Blueprint를 만든다. 기본 네이티브 배치를 사용하거나 디자이너 트리와 `OnSnapshotChanged`로 표현을 교체한다. 기본 배치는 디자인 교체용 초안이다.
-2. 기본 텍스트 갱신을 사용하려면 HUD의 `HealthText`, `ObjectiveText`, `GuidanceText`, `InteractionText`를 TextBlock 변수로 연결한다. 결과는 `ResultText`, `DetailText`, `ReturnButton`(Button)이다. 모두 선택적 바인딩이다. 독자적인 결과 버튼은 상속한 `RequestReturn`을 호출한다.
+1. 같은 표시 부모로 새 Widget Blueprint를 만들고 Designer에서 화면 계층과 배치를 작성한다. `OnSnapshotChanged`를 연결해 게임플레이 값이 바뀔 때 필요한 표시를 갱신한다.
+2. 기존 부모에는 HUD의 `HealthText`, `ObjectiveText`, `GuidanceText`, `InteractionText`, 결과의 `ResultText`, `DetailText`, `ReturnButton`에 선택적 바인딩이 있다. 에디터 화면으로 전환할 때는 연결된 값과 표시 문구의 책임을 위 정책에 맞춘다. 결과 버튼은 상속한 `RequestReturn`을 호출한다.
 3. PIE를 종료한 상태에서 `DT_UIScreens`의 해당 행 **WidgetClass만** 교체·저장한 뒤 새 미션에 진입한다. 예: `Mission.HUD` → `/Game/UI/Mission/WBP_MissionHUD_Compact.WBP_MissionHUD_Compact_C`. 화면 ID·레이어·게임플레이 코드는 바꾸지 않는다. 진행 중 화면의 에디터 핫 리로드는 이번 계약에 포함하지 않는다.
 4. JSON은 최초 구성 예시다. 수동 편집 후 오래된 JSON으로 기존 테이블을 다시 채우지 않는다. `ConfigureUISystem.py`는 없는 UI 에셋만 만들고 기존 행·BP·게임플레이 콘텐츠를 덮어쓰지 않는다.
 
-테이블 누락·행 누락·잘못된 행 타입·레이어·추상/다른 표시 계약 클래스·로드/뷰포트 연결 실패는 경고와 값 기반 최소 호환 표시로 처리한다. 로딩 중에도 탈출/상호작용 안내와 결과/R 복귀는 유지한다. 유효한 등록 화면을 만들면 해당 호환 표시는 사라진다.
+### 첫 구현의 호환 표시
 
-소방서 정보·이전 결과·거점 상호작용, 화염/재 집계·물 스킬/쿨다운 진단은 **테스트용 임시 UI**로 남겼다. 화면 아래 진단과 새 UMG의 체력·목표·필수 안내·결과를 중복 표시하지 않는다. 화염 규칙·수치·입력·목표 정의·레벨 배치는 수정하지 않았다. 최신 화재 규칙은 `SkillFire.md`를 따른다.
+첫 구현에서는 화면 등록·로드 실패나 로딩 중에 네이티브 호환 표시를 사용했다. 거점 정보·이전 결과·상호작용 안내와 화염·스킬 진단도 **테스트용 임시 UI**로 제공했다. 에디터 화면 제작과 함께 이 표시를 교체하고, 기존 탈출·상호작용 안내와 결과·복귀 요청이 이어지는지 확인한다.
 
 ## 확인 기록과 직접 플레이
 

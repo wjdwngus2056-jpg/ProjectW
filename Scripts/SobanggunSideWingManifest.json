@@ -1,0 +1,879 @@
+{
+  "version": 1,
+  "owner": "Sobanggun.SideWingKit.V1",
+  "destination": "/Game/Assets/SobanggunBuildings/SideWingKit",
+  "master_material": "/Game/Assets/SobanggunGwancheong/Material/M_SobanggunProps",
+  "source": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001",
+  "asset_count": 16,
+  "assets": [
+    {
+      "id": "SW_FoundationBay",
+      "name_ko": "기단 한 칸",
+      "triangles": 7340,
+      "dimensions_m": [
+        3.0,
+        4.664000034332275,
+        0.619999885559082
+      ],
+      "bounds_min_m": [
+        1.1920928955078125e-07,
+        -2.940000057220459,
+        0.0
+      ],
+      "bounds_max_m": [
+        3.0,
+        1.7239998579025269,
+        0.619999885559082
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..3m. 전체 바닥 깊이를 받치는 60cm 높이 기단.",
+      "metadata": {
+        "grid_length_m": 3.0,
+        "height_m": 0.6
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FoundationBay\\SM_Sobanggun_SW_FoundationBay_review.fbx",
+      "fbx_sha256": "ccf11ae9df9e57155c3e40c67d801ed533434b4e565e88aaf569db8f200dd78c",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FoundationBay\\textures\\T_SW_FoundationBay_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FoundationBay\\textures\\T_SW_FoundationBay_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FoundationBay\\textures\\T_SW_FoundationBay_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FoundationBay\\textures\\T_SW_FoundationBay_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_FloorBay",
+      "name_ko": "실내 마루 한 칸",
+      "triangles": 352,
+      "dimensions_m": [
+        2.995999813079834,
+        3.0,
+        0.11999999731779099
+      ],
+      "bounds_min_m": [
+        0.0020000040531158447,
+        0.0,
+        0.0
+      ],
+      "bounds_max_m": [
+        2.997999906539917,
+        3.0,
+        0.11999999731779099
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..3m, Y=0..3m, 두께 12cm. 원점은 바닥재 하단 모서리.",
+      "metadata": {
+        "grid_length_m": 3,
+        "depth_m": 3.0,
+        "thickness_m": 0.12
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FloorBay\\SM_Sobanggun_SW_FloorBay_review.fbx",
+      "fbx_sha256": "4cbb0f95c9cc60630c36765c83e37a74166dab7d8c5f5c40021ccacc5a4c131e",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FloorBay\\textures\\T_SW_FloorBay_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FloorBay\\textures\\T_SW_FloorBay_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FloorBay\\textures\\T_SW_FloorBay_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_FloorBay\\textures\\T_SW_FloorBay_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_PorchBay",
+      "name_ko": "툇마루 한 칸",
+      "triangles": 352,
+      "dimensions_m": [
+        2.995999813079834,
+        1.2000000476837158,
+        0.11999999731779099
+      ],
+      "bounds_min_m": [
+        0.0020000040531158447,
+        0.0,
+        0.0
+      ],
+      "bounds_max_m": [
+        2.997999906539917,
+        1.2000000476837158,
+        0.11999999731779099
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..3m, Y=0..1.2m, 두께 12cm.",
+      "metadata": {
+        "grid_length_m": 3,
+        "depth_m": 1.2,
+        "thickness_m": 0.12
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_PorchBay\\SM_Sobanggun_SW_PorchBay_review.fbx",
+      "fbx_sha256": "21f6f0b1444f93811a4b4fbac6bb976dc80514151e0c997a24bae1962d4e4b9f",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_PorchBay\\textures\\T_SW_PorchBay_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_PorchBay\\textures\\T_SW_PorchBay_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_PorchBay\\textures\\T_SW_PorchBay_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_PorchBay\\textures\\T_SW_PorchBay_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_StairFlight",
+      "name_ko": "출입 계단",
+      "triangles": 200,
+      "dimensions_m": [
+        2.5199999809265137,
+        1.2000000476837158,
+        0.7599999904632568
+      ],
+      "bounds_min_m": [
+        -1.2599999904632568,
+        -1.2000000476837158,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.2599999904632568,
+        0.0,
+        0.7599999904632568
+      ],
+      "collision_hulls": 4,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 폭 2.4m, 단높이 18cm의 4단 계단. 뒤쪽 끝 Y=0.",
+      "metadata": {
+        "step_height_m": 0.18,
+        "steps": 4,
+        "walk_clear_width_m": 2.4,
+        "top_height_m": 0.72
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_StairFlight\\SM_Sobanggun_SW_StairFlight_review.fbx",
+      "fbx_sha256": "e643d20e9fa174d5d2ad4e19e1efa09ed331ff500344b31e4c2eebb63cca3388",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_StairFlight\\textures\\T_SW_StairFlight_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_StairFlight\\textures\\T_SW_StairFlight_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_StairFlight\\textures\\T_SW_StairFlight_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_StairFlight\\textures\\T_SW_StairFlight_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_Column",
+      "name_ko": "구조 기둥",
+      "triangles": 228,
+      "dimensions_m": [
+        0.36000001430511475,
+        0.36000001430511475,
+        2.819999933242798
+      ],
+      "bounds_min_m": [
+        -0.18000000715255737,
+        -0.18000000715255737,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.18000000715255737,
+        0.18000000715255737,
+        2.819999933242798
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 마루 위 기준 높이 2.82m. 위에 18cm 높이 보를 얹는다.",
+      "metadata": {
+        "bearing_height_m": 2.82,
+        "column_pitch_m": 3.0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_Column\\SM_Sobanggun_SW_Column_review.fbx",
+      "fbx_sha256": "d17a0a15bdaeb1fcf16596dffb04321dedd96526d80333e461104ce8ca744267",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_Column\\textures\\T_SW_Column_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_Column\\textures\\T_SW_Column_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_Column\\textures\\T_SW_Column_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_Column\\textures\\T_SW_Column_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_BeamBay",
+      "name_ko": "길이 방향 보",
+      "triangles": 16,
+      "dimensions_m": [
+        3.0,
+        0.24199999868869781,
+        0.18000000715255737
+      ],
+      "bounds_min_m": [
+        0.0,
+        -0.12099999934434891,
+        0.0
+      ],
+      "bounds_max_m": [
+        3.0,
+        0.12099999934434891,
+        0.18000000715255737
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..3m, 높이 18cm. 3m 기둥 간격에 맞춘다.",
+      "metadata": {
+        "length_m": 3.0,
+        "bearing_height_m": 0.18
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamBay\\SM_Sobanggun_SW_BeamBay_review.fbx",
+      "fbx_sha256": "17e99ace37c767de580ca98a3af5e5b7f432d09c9b7a98cc92146a159a6dd1fe",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamBay\\textures\\T_SW_BeamBay_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamBay\\textures\\T_SW_BeamBay_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamBay\\textures\\T_SW_BeamBay_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamBay\\textures\\T_SW_BeamBay_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_BeamDepth",
+      "name_ko": "깊이 방향 보",
+      "triangles": 16,
+      "dimensions_m": [
+        4.199999809265137,
+        0.24199999868869781,
+        0.18000000715255737
+      ],
+      "bounds_min_m": [
+        0.0,
+        -0.12099999934434891,
+        0.0
+      ],
+      "bounds_max_m": [
+        4.199999809265137,
+        0.12099999934434891,
+        0.18000000715255737
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..4.2m. 실내와 툇마루를 가로지르는 보.",
+      "metadata": {
+        "length_m": 4.2,
+        "bearing_height_m": 0.18
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamDepth\\SM_Sobanggun_SW_BeamDepth_review.fbx",
+      "fbx_sha256": "74145e191833f2b530bf5b0f641a0bba005f238c765cbe67cb52cac8564d48c8",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamDepth\\textures\\T_SW_BeamDepth_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamDepth\\textures\\T_SW_BeamDepth_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamDepth\\textures\\T_SW_BeamDepth_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_BeamDepth\\textures\\T_SW_BeamDepth_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_WallSolid",
+      "name_ko": "막힌 벽",
+      "triangles": 188,
+      "dimensions_m": [
+        2.760000228881836,
+        0.1899999976158142,
+        2.819999933242798
+      ],
+      "bounds_min_m": [
+        0.12000000476837158,
+        -0.0949999988079071,
+        0.0
+      ],
+      "bounds_max_m": [
+        2.880000114440918,
+        0.0949999988079071,
+        2.819999933242798
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 3m 칸 사이의 벽. 마루 위 높이 2.82m, 기둥 자리는 양쪽에 비운다.",
+      "metadata": {
+        "bay_m": 3.0,
+        "height_m": 2.82,
+        "interior_and_exterior": true
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallSolid\\SM_Sobanggun_SW_WallSolid_review.fbx",
+      "fbx_sha256": "527228b301ae7e3f7eee915cc924505c980b75d62f1ff41a1db0ead28407f919",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallSolid\\textures\\T_SW_WallSolid_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallSolid\\textures\\T_SW_WallSolid_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallSolid\\textures\\T_SW_WallSolid_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallSolid\\textures\\T_SW_WallSolid_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_WallWindow",
+      "name_ko": "창 있는 벽",
+      "triangles": 1428,
+      "dimensions_m": [
+        2.760000228881836,
+        0.2199999988079071,
+        2.819999933242798
+      ],
+      "bounds_min_m": [
+        0.12000000476837158,
+        -0.10999999940395355,
+        0.0
+      ],
+      "bounds_max_m": [
+        2.880000114440918,
+        0.10999999940395355,
+        2.819999933242798
+      ],
+      "collision_hulls": 5,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 3m 벽 모듈. 고정 한지창과 목재 창살 포함.",
+      "metadata": {
+        "bay_m": 3.0,
+        "window_m": [
+          1.9,
+          1.26
+        ],
+        "hanji": "opaque fixed paper, separate editable part"
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallWindow\\SM_Sobanggun_SW_WallWindow_review.fbx",
+      "fbx_sha256": "79a808439442d2018a394de330d31f912b61f0e90334320988f8cb1762c411a9",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallWindow\\textures\\T_SW_WallWindow_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallWindow\\textures\\T_SW_WallWindow_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallWindow\\textures\\T_SW_WallWindow_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallWindow\\textures\\T_SW_WallWindow_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_WallDoor",
+      "name_ko": "출입구 있는 벽",
+      "triangles": 264,
+      "dimensions_m": [
+        2.760000228881836,
+        0.1899999976158142,
+        2.819999933242798
+      ],
+      "bounds_min_m": [
+        0.1199999749660492,
+        -0.0949999988079071,
+        0.0
+      ],
+      "bounds_max_m": [
+        2.880000114440918,
+        0.0949999988079071,
+        2.819999933242798
+      ],
+      "collision_hulls": 3,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 문틀 바깥 폭 1.56m, 높이 2.5m를 비운 벽.",
+      "metadata": {
+        "bay_m": 3.0,
+        "frame_void_m": [
+          1.56,
+          2.5
+        ],
+        "opening_centre_x_m": 1.5
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallDoor\\SM_Sobanggun_SW_WallDoor_review.fbx",
+      "fbx_sha256": "1e3c806d05324d4d9cf2e9fbcaf8bcf95b7ca53beb25f719197427d72d89abf1",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallDoor\\textures\\T_SW_WallDoor_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallDoor\\textures\\T_SW_WallDoor_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallDoor\\textures\\T_SW_WallDoor_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_WallDoor\\textures\\T_SW_WallDoor_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_DoorFrame",
+      "name_ko": "문틀",
+      "triangles": 172,
+      "dimensions_m": [
+        1.559999942779541,
+        0.21112459897994995,
+        2.5
+      ],
+      "bounds_min_m": [
+        -0.7800000309944153,
+        -0.11112460494041443,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.7799999713897705,
+        0.10000000149011612,
+        2.5
+      ],
+      "collision_hulls": 3,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 문 중심 원점. 유효 출입구 폭 1.4m, 높이 2.4m. 문턱 없음.",
+      "metadata": {
+        "clear_width_m": 1.4,
+        "clear_height_m": 2.4,
+        "threshold_height_m": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorFrame\\SM_Sobanggun_SW_DoorFrame_review.fbx",
+      "fbx_sha256": "bc306fb23da9f41ff520abd29fddfb7f6b31c550f9a00ea1739874c80cc1f96a",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorFrame\\textures\\T_SW_DoorFrame_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorFrame\\textures\\T_SW_DoorFrame_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorFrame\\textures\\T_SW_DoorFrame_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorFrame\\textures\\T_SW_DoorFrame_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_DoorLeaf",
+      "name_ko": "경첩식 문짝",
+      "triangles": 1108,
+      "dimensions_m": [
+        0.7149999737739563,
+        0.10254593938589096,
+        2.3399999141693115
+      ],
+      "bounds_min_m": [
+        -0.014999998733401299,
+        -0.05127296969294548,
+        0.029999971389770508
+      ],
+      "bounds_max_m": [
+        0.699999988079071,
+        0.05127296969294548,
+        2.369999885559082
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 폭 70cm. X=0이 경첩축이며 +X로 뻗는다. 문틀과 별도 메시.",
+      "metadata": {
+        "hinge_axis": "X=0, vertical Z",
+        "leaf_width_m": 0.7,
+        "bottom_clearance_m": 0.03
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorLeaf\\SM_Sobanggun_SW_DoorLeaf_review.fbx",
+      "fbx_sha256": "fdb7b2e922fd2b080182579a62d83ed0298f264b48c0195ccc65b540bb891086",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorLeaf\\textures\\T_SW_DoorLeaf_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorLeaf\\textures\\T_SW_DoorLeaf_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorLeaf\\textures\\T_SW_DoorLeaf_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_DoorLeaf\\textures\\T_SW_DoorLeaf_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_CeilingBay",
+      "name_ko": "실내 천장 한 칸",
+      "triangles": 364,
+      "dimensions_m": [
+        3.0,
+        3.0,
+        0.11999999731779099
+      ],
+      "bounds_min_m": [
+        0.0,
+        0.0,
+        -0.07999999821186066
+      ],
+      "bounds_max_m": [
+        3.0,
+        3.0,
+        0.03999999910593033
+      ],
+      "collision_hulls": 1,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..3m, Y=0..3m. 지붕과 함께 따로 숨길 수 있는 천장.",
+      "metadata": {
+        "grid_length_m": 3,
+        "depth_m": 3,
+        "ceiling_clearance_below_origin_m": 0.08
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_CeilingBay\\SM_Sobanggun_SW_CeilingBay_review.fbx",
+      "fbx_sha256": "1bf739f99e5680465f19681c12cafd33030f43ffd6dd33d51e6c52fbece8e4e9",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_CeilingBay\\textures\\T_SW_CeilingBay_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_CeilingBay\\textures\\T_SW_CeilingBay_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_CeilingBay\\textures\\T_SW_CeilingBay_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_CeilingBay\\textures\\T_SW_CeilingBay_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_RoofBay",
+      "name_ko": "맞배지붕 한 칸",
+      "triangles": 14608,
+      "dimensions_m": [
+        3.0,
+        5.366000175476074,
+        1.6949999332427979
+      ],
+      "bounds_min_m": [
+        0.0,
+        -2.683000087738037,
+        -0.15000000596046448
+      ],
+      "bounds_max_m": [
+        3.0,
+        2.683000087738037,
+        1.5449999570846558
+      ],
+      "collision_hulls": 6,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. X=0..3m 반복. 가로 방향 직선 접합면, 단면 Y=±2.65m.",
+      "metadata": {
+        "grid_length_m": 3,
+        "eave_half_depth_m": 2.65,
+        "ridge_height_m": 1.545,
+        "repeat_axis": "X"
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_RoofBay\\SM_Sobanggun_SW_RoofBay_review.fbx",
+      "fbx_sha256": "68a736a179b2a140082c3cb27d639de5ce0f3de5fd587f5481eb40e75d5e8e7e",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_RoofBay\\textures\\T_SW_RoofBay_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_RoofBay\\textures\\T_SW_RoofBay_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_RoofBay\\textures\\T_SW_RoofBay_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_RoofBay\\textures\\T_SW_RoofBay_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_GableEnd",
+      "name_ko": "지붕 측면 마감",
+      "triangles": 2822,
+      "dimensions_m": [
+        0.6150000095367432,
+        5.366000175476074,
+        1.7400000095367432
+      ],
+      "bounds_min_m": [
+        -0.5249999761581421,
+        -2.683000087738037,
+        -0.0949999988079071
+      ],
+      "bounds_max_m": [
+        0.09000001102685928,
+        2.683000087738037,
+        1.6449999809265137
+      ],
+      "collision_hulls": 2,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 맞배지붕 양쪽 끝에 놓는 박공과 풍판 마감. 원점은 박공 중심 하단.",
+      "metadata": {
+        "exterior_side": "-X",
+        "placement": "X=0 end; rotate Z 180 degrees at X=9 end"
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_GableEnd\\SM_Sobanggun_SW_GableEnd_review.fbx",
+      "fbx_sha256": "357c507264bf1d1288106dbd09a1f73a00d320ffa6edec625342ed2da9c85795",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_GableEnd\\textures\\T_SW_GableEnd_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_GableEnd\\textures\\T_SW_GableEnd_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_GableEnd\\textures\\T_SW_GableEnd_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_GableEnd\\textures\\T_SW_GableEnd_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    },
+    {
+      "id": "SW_EaveBracket",
+      "name_ko": "처마 받침 장식",
+      "triangles": 34,
+      "dimensions_m": [
+        0.44999998807907104,
+        0.18199999630451202,
+        0.23999999463558197
+      ],
+      "bounds_min_m": [
+        0.0,
+        -0.09099999815225601,
+        -0.23999999463558197
+      ],
+      "bounds_max_m": [
+        0.44999998807907104,
+        0.09099999815225601,
+        0.0
+      ],
+      "collision_hulls": 0,
+      "note": "2026-12-07 승인된 형태·재질 개선본. 기존 피벗/UCX 및 에셋 경로 유지. 보 하단 원점. +X 방향 돌출 45cm, 아래로 24cm.",
+      "metadata": {
+        "decorative_only": true,
+        "bearing_plane_z_m": 0,
+        "projection_m": 0.45
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_EaveBracket\\SM_Sobanggun_SW_EaveBracket_review.fbx",
+      "fbx_sha256": "a6f973f2b62def6373a8d95a118e4d9f7e508ada5ec04ada6ff4b7ba4c416d11",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_EaveBracket\\textures\\T_SW_EaveBracket_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_EaveBracket\\textures\\T_SW_EaveBracket_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_EaveBracket\\textures\\T_SW_EaveBracket_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\assets\\SW_EaveBracket\\textures\\T_SW_EaveBracket_Normal_DX.png"
+      },
+      "texture_resolution": {
+        "BaseColor": [
+          2048,
+          2048
+        ],
+        "Roughness": [
+          1024,
+          1024
+        ],
+        "Metallic": [
+          1024,
+          1024
+        ],
+        "Normal": [
+          2048,
+          2048
+        ]
+      },
+      "quality_pass": "Sobanggun.ModelQuality.20261207.V1"
+    }
+  ],
+  "quality_pass": "Sobanggun.ModelQuality.20261207.V1",
+  "quality_review_manifest": "D:\\MyProject\\artifacts\\sobanggun-model-quality-pass-20261207\\v001\\ReviewManifest.json"
+}

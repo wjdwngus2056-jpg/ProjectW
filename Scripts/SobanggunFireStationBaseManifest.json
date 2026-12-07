@@ -1,0 +1,97 @@
+{
+  "owner": "Sobanggun.FireStation.Base.V1",
+  "destination": "/Game/Assets/SobanggunEnvironment/FireStationBase",
+  "assets": [
+    {
+      "id": "FS_GroundProxy",
+      "name_ko": "임시 보행 흙바닥",
+      "triangles": 12,
+      "dimensions_m": [
+        100.0,
+        100.0,
+        0.20000000298023224
+      ],
+      "bounds_min_m": [
+        -50.0,
+        -50.0,
+        -0.20000000298023224
+      ],
+      "bounds_max_m": [
+        50.0,
+        50.0,
+        0.0
+      ],
+      "collision_hulls": 1,
+      "note": "Landscape 전환 전 사용하는 100x100m 평탄 보행 바닥.",
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_GroundProxy\\SM_Sobanggun_FS_GroundProxy_v001.fbx",
+      "fbx_sha256": "9d3f19b472d245bd0dd020da860f79a3004a0cdb0f2808f4b47ac371eb430f66",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_GroundProxy\\textures\\T_FS_GroundProxy_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_GroundProxy\\textures\\T_FS_GroundProxy_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_GroundProxy\\textures\\T_FS_GroundProxy_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_GroundProxy\\textures\\T_FS_GroundProxy_Normal_DX.png"
+      }
+    },
+    {
+      "id": "FS_PaverStone",
+      "name_ko": "마당 디딤돌",
+      "triangles": 44,
+      "dimensions_m": [
+        0.699999988079071,
+        1.0,
+        0.05999999865889549
+      ],
+      "bounds_min_m": [
+        -0.3499999940395355,
+        -0.5,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.3499999940395355,
+        0.5,
+        0.05999999865889549
+      ],
+      "collision_hulls": 1,
+      "note": "폭 70cm, 길이 1m, 높이 6cm의 모서리를 다듬은 디딤돌.",
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_PaverStone\\SM_Sobanggun_FS_PaverStone_v001.fbx",
+      "fbx_sha256": "c1ab5cf6182ee3c9bbdc72d5d42df99cb71a56be9bbfaea3bbfb2cc4511d82c1",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_PaverStone\\textures\\T_FS_PaverStone_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_PaverStone\\textures\\T_FS_PaverStone_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_PaverStone\\textures\\T_FS_PaverStone_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_PaverStone\\textures\\T_FS_PaverStone_Normal_DX.png"
+      }
+    },
+    {
+      "id": "FS_DrainSegment",
+      "name_ko": "열린 석재 수로",
+      "triangles": 112,
+      "dimensions_m": [
+        1.0,
+        0.6800000071525574,
+        0.10000000149011612
+      ],
+      "bounds_min_m": [
+        0.0,
+        -0.3400000035762787,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0,
+        0.3400000035762787,
+        0.10000000149011612
+      ],
+      "collision_hulls": 2,
+      "note": "1m 반복, 폭 68cm의 얕은 개방 수로. 실제 물 흐름 없음.",
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_DrainSegment\\SM_Sobanggun_FS_DrainSegment_v001.fbx",
+      "fbx_sha256": "4197b31380b0440cc6dd32e449e4f91f272ddc76d4b2d21943aada95d90f80d5",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_DrainSegment\\textures\\T_FS_DrainSegment_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_DrainSegment\\textures\\T_FS_DrainSegment_Roughness.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_DrainSegment\\textures\\T_FS_DrainSegment_Metallic.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-model-placement-20261207\\v001\\assets\\FS_DrainSegment\\textures\\T_FS_DrainSegment_Normal_DX.png"
+      }
+    }
+  ],
+  "master_material": "/Game/Assets/SobanggunGwancheong/Material/M_SobanggunProps"
+}

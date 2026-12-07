@@ -1,0 +1,404 @@
+{
+  "owner": "Sobanggun.FireStation.StoneworkKit.V1",
+  "destination": "/Game/Assets/SobanggunEnvironment/StoneworkKit",
+  "master_material": "/Game/Assets/SobanggunGwancheong/Material/M_SobanggunProps",
+  "assets": [
+    {
+      "id": "ENV_BoulderA",
+      "name_ko": "큰 화강암 A",
+      "triangles": 1988,
+      "dimensions_m": [
+        2.6031575202941895,
+        2.0059151649475098,
+        1.909479022026062
+      ],
+      "bounds_min_m": [
+        -1.3027005195617676,
+        -1.007020115852356,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.3004568815231323,
+        0.998894989490509,
+        1.909479022026062
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 1,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderA\\SM_Sobanggun_ENV_BoulderA.fbx",
+      "fbx_sha256": "22dc5e684b0d7285e2e0182ba7fc4dbff35d3873867368b734e65d8fba594651",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderA\\textures\\T_ENV_BoulderA_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderA\\textures\\T_ENV_BoulderA_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderA\\textures\\T_ENV_BoulderA_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderA\\textures\\T_ENV_BoulderA_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderA\\ENV_BoulderA.blend"
+    },
+    {
+      "id": "ENV_BoulderB",
+      "name_ko": "넓은 화강암 B",
+      "triangles": 1750,
+      "dimensions_m": [
+        3.4033498764038086,
+        2.3098883628845215,
+        1.6591438055038452
+      ],
+      "bounds_min_m": [
+        -1.7060984373092651,
+        -1.1540956497192383,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.697251319885254,
+        1.1557928323745728,
+        1.6591438055038452
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 1,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderB\\SM_Sobanggun_ENV_BoulderB.fbx",
+      "fbx_sha256": "c691387f295dd81020b9fc98f06fc9a2a1aa4e6a3d83d7a689cd75019c0ab38b",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderB\\textures\\T_ENV_BoulderB_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderB\\textures\\T_ENV_BoulderB_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderB\\textures\\T_ENV_BoulderB_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderB\\textures\\T_ENV_BoulderB_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderB\\ENV_BoulderB.blend"
+    },
+    {
+      "id": "ENV_BoulderC",
+      "name_ko": "세로 절리 화강암 C",
+      "triangles": 3284,
+      "dimensions_m": [
+        2.1077637672424316,
+        1.7051281929016113,
+        2.5080597400665283
+      ],
+      "bounds_min_m": [
+        -1.056382417678833,
+        -0.854568600654602,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0513814687728882,
+        0.8505595326423645,
+        2.5080597400665283
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 1,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderC\\SM_Sobanggun_ENV_BoulderC.fbx",
+      "fbx_sha256": "4f9d711c184faf8323ef133f09259fb5577f14d4f95a61cfffa49eecb62f6705",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderC\\textures\\T_ENV_BoulderC_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderC\\textures\\T_ENV_BoulderC_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderC\\textures\\T_ENV_BoulderC_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderC\\textures\\T_ENV_BoulderC_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_BoulderC\\ENV_BoulderC.blend"
+    },
+    {
+      "id": "ENV_FieldRockA",
+      "name_ko": "중간 자연석 A",
+      "triangles": 1913,
+      "dimensions_m": [
+        1.1560006141662598,
+        0.8499141335487366,
+        0.7859089970588684
+      ],
+      "bounds_min_m": [
+        -0.578069806098938,
+        -0.4268268048763275,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.5779308676719666,
+        0.42308732867240906,
+        0.7859089970588684
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 1,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockA\\SM_Sobanggun_ENV_FieldRockA.fbx",
+      "fbx_sha256": "6275494a46460b61afbf057dc7f5895b14e0ff581d38ee9995958453545527f1",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockA\\textures\\T_ENV_FieldRockA_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockA\\textures\\T_ENV_FieldRockA_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockA\\textures\\T_ENV_FieldRockA_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockA\\textures\\T_ENV_FieldRockA_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockA\\ENV_FieldRockA.blend"
+    },
+    {
+      "id": "ENV_FieldRockB",
+      "name_ko": "낮은 자연석 B",
+      "triangles": 2713,
+      "dimensions_m": [
+        0.8074138164520264,
+        1.193328857421875,
+        0.6092532873153687
+      ],
+      "bounds_min_m": [
+        -0.4026201367378235,
+        -0.5960636138916016,
+        0.0
+      ],
+      "bounds_max_m": [
+        0.4047936499118805,
+        0.5972653031349182,
+        0.6092532873153687
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 1,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockB\\SM_Sobanggun_ENV_FieldRockB.fbx",
+      "fbx_sha256": "b3fa82323fdc404826cf4d8cb7135714aaf71b678b1e3de55d9f313a76f02216",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockB\\textures\\T_ENV_FieldRockB_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockB\\textures\\T_ENV_FieldRockB_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockB\\textures\\T_ENV_FieldRockB_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockB\\textures\\T_ENV_FieldRockB_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_FieldRockB\\ENV_FieldRockB.blend"
+    },
+    {
+      "id": "ENV_RetainingA",
+      "name_ko": "불규칙 석축 A",
+      "triangles": 8640,
+      "dimensions_m": [
+        3.0939998626708984,
+        0.9762524366378784,
+        1.3360745906829834
+      ],
+      "bounds_min_m": [
+        -0.04699999839067459,
+        -0.48886838555336,
+        -0.15000000596046448
+      ],
+      "bounds_max_m": [
+        3.046999931335449,
+        0.48738405108451843,
+        1.1860746145248413
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 47,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingA\\SM_Sobanggun_ENV_RetainingA.fbx",
+      "fbx_sha256": "2f5e92784040498fece3ebebf1860d39d3669543a40ab46ffc178c77650ae4ea",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingA\\textures\\T_ENV_RetainingA_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingA\\textures\\T_ENV_RetainingA_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingA\\textures\\T_ENV_RetainingA_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingA\\textures\\T_ENV_RetainingA_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingA\\ENV_RetainingA.blend"
+    },
+    {
+      "id": "ENV_RetainingB",
+      "name_ko": "불규칙 석축 B",
+      "triangles": 8646,
+      "dimensions_m": [
+        3.0939998626708984,
+        0.9754060506820679,
+        1.3375144004821777
+      ],
+      "bounds_min_m": [
+        -0.04699999839067459,
+        -0.4867815673351288,
+        -0.15000000596046448
+      ],
+      "bounds_max_m": [
+        3.046999931335449,
+        0.4886245131492615,
+        1.1875144243240356
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 47,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingB\\SM_Sobanggun_ENV_RetainingB.fbx",
+      "fbx_sha256": "2ad8872f6e12257c1afc6bebaae6c852735475573def4fe07c61a2fd891a7ea8",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingB\\textures\\T_ENV_RetainingB_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingB\\textures\\T_ENV_RetainingB_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingB\\textures\\T_ENV_RetainingB_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingB\\textures\\T_ENV_RetainingB_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingB\\ENV_RetainingB.blend"
+    },
+    {
+      "id": "ENV_RetainingEnd",
+      "name_ko": "석축 끝 마감",
+      "triangles": 5320,
+      "dimensions_m": [
+        0.9539999961853027,
+        0.9713249206542969,
+        1.3384777307510376
+      ],
+      "bounds_min_m": [
+        -0.04699999839067459,
+        -0.488964706659317,
+        -0.15000000596046448
+      ],
+      "bounds_max_m": [
+        0.9070000052452087,
+        0.48236021399497986,
+        1.1884777545928955
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 29,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingEnd\\SM_Sobanggun_ENV_RetainingEnd.fbx",
+      "fbx_sha256": "aa5395df080e3bd467e4b9cdbbab0f484e0a9e0b66867a291c4ee51194f13052",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingEnd\\textures\\T_ENV_RetainingEnd_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingEnd\\textures\\T_ENV_RetainingEnd_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingEnd\\textures\\T_ENV_RetainingEnd_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingEnd\\textures\\T_ENV_RetainingEnd_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_RetainingEnd\\ENV_RetainingEnd.blend"
+    },
+    {
+      "id": "ENV_Coping",
+      "name_ko": "석축 덮개돌",
+      "triangles": 324,
+      "dimensions_m": [
+        2.992000102996826,
+        0.9800000190734863,
+        0.15502209961414337
+      ],
+      "bounds_min_m": [
+        0.004000000189989805,
+        -0.49000000953674316,
+        -0.02500000037252903
+      ],
+      "bounds_max_m": [
+        2.996000051498413,
+        0.49000000953674316,
+        0.1300220936536789
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 3,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Coping\\SM_Sobanggun_ENV_Coping.fbx",
+      "fbx_sha256": "d06d1c8dc5e8622ee45b168f289ef07497305c8d7db8b9affe031da034671b18",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Coping\\textures\\T_ENV_Coping_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Coping\\textures\\T_ENV_Coping_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Coping\\textures\\T_ENV_Coping_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Coping\\textures\\T_ENV_Coping_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Coping\\ENV_Coping.blend"
+    },
+    {
+      "id": "ENV_StairCheek",
+      "name_ko": "계단 옆면 마감",
+      "triangles": 864,
+      "dimensions_m": [
+        0.5400000214576721,
+        2.3919999599456787,
+        1.5399999618530273
+      ],
+      "bounds_min_m": [
+        -0.27000001072883606,
+        0.004000000189989805,
+        -0.14000000059604645
+      ],
+      "bounds_max_m": [
+        0.27000001072883606,
+        2.3959999084472656,
+        1.399999976158142
+      ],
+      "collision_hulls": 8,
+      "source_audit": {
+        "closed_source_objects": 8,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_StairCheek\\SM_Sobanggun_ENV_StairCheek.fbx",
+      "fbx_sha256": "6186289811b10feb717c86bd2df5ae841e9783e7a9462a2e2ae0cc5dee45731c",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_StairCheek\\textures\\T_ENV_StairCheek_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_StairCheek\\textures\\T_ENV_StairCheek_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_StairCheek\\textures\\T_ENV_StairCheek_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_StairCheek\\textures\\T_ENV_StairCheek_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_StairCheek\\ENV_StairCheek.blend"
+    },
+    {
+      "id": "ENV_Landing",
+      "name_ko": "계단 앞뒤 참",
+      "triangles": 1296,
+      "dimensions_m": [
+        5.992000102996826,
+        1.1920000314712524,
+        0.18000000715255737
+      ],
+      "bounds_min_m": [
+        -2.996000051498413,
+        0.004000000189989805,
+        -0.18000000715255737
+      ],
+      "bounds_max_m": [
+        2.996000051498413,
+        1.1959999799728394,
+        0.0
+      ],
+      "collision_hulls": 1,
+      "source_audit": {
+        "closed_source_objects": 12,
+        "open_source_objects": 0,
+        "outward_fixed": 0
+      },
+      "fbx": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Landing\\SM_Sobanggun_ENV_Landing.fbx",
+      "fbx_sha256": "cfc873cf99abdd4026716f6ed4bd99764591c4e4591ca01ca77df83313345fac",
+      "note": "컨셉아트 대응 자연석/돌 마감. 노출 돌 면이 코어보다 바깥에 위치. 1 material atlas + UCX.",
+      "textures": {
+        "BaseColor": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Landing\\textures\\T_ENV_Landing_BaseColor.png",
+        "Roughness": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Landing\\textures\\T_ENV_Landing_Roughness.png",
+        "Normal": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Landing\\textures\\T_ENV_Landing_Normal_DX.png",
+        "Metallic": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Landing\\textures\\T_ENV_Landing_Metallic.png"
+      },
+      "blend": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\assets\\ENV_Landing\\ENV_Landing.blend"
+    }
+  ],
+  "soil": "D:\\MyProject\\artifacts\\sobanggun-firestation-stonework-20261207\\v001\\soil"
+}
