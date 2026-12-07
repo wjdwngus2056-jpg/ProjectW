@@ -2,6 +2,7 @@
 
 
 #include "WPlayerCharacter.h"
+#include "Animation/WPlayerAnimInstance.h"
 
 #include "EnhancedInputComponent.h"
 #include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
@@ -9,6 +10,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Curves/CurveFloat.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -48,7 +50,10 @@ AWPlayerCharacter::AWPlayerCharacter()
 	MainCamera->bUsePawnControlRotation = false;
 
 	GetCharacterMovement()->bOrientRotationToMovement = false;
-	GetCharacterMovement()->bUseControllerDesiredRotation = true;
+	// FaceRotation 한 곳에서 몸 회전을 결정해 이동 컴포넌트와 이중 회전하지 않는다.
+	GetCharacterMovement()->bUseControllerDesiredRotation = false;
+	bUseControllerRotationYaw = false;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->RotationRate =
 		FRotator(0.0f, 720.0f, 0.0f);
 }
@@ -56,6 +61,7 @@ AWPlayerCharacter::AWPlayerCharacter()
 void AWPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	UpdateMovementSpeed();
 	// 모든 컴포넌트의 BeginPlay 이후 장착한다. 생성 컴포넌트의 초기화 순서에 의존하지 않는다.
 	LearnedSkills->BindToController(GetController());
 	// 사망은 캐릭터 조작만 닫는다. 실패 결과와 복귀는 미션 소유자가 별도로 처리한다.
@@ -88,12 +94,21 @@ void AWPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 			);
 
 			HotbarInput->BindInput(IC);
+
+			if (PC->SprintAction)
+			{
+				IC->BindAction(PC->SprintAction, ETriggerEvent::Started, this, &AWPlayerCharacter::OnSprintStarted);
+				IC->BindAction(PC->SprintAction, ETriggerEvent::Completed, this, &AWPlayerCharacter::OnSprintStopped);
+				IC->BindAction(PC->SprintAction, ETriggerEvent::Canceled, this, &AWPlayerCharacter::OnSprintStopped);
+			}
 		}
 	}
 }
 
 void AWPlayerCharacter::UnPossessed()
 {
+	bSprintRequested = false;
+	UpdateMovementSpeed();
 	HotbarInput->Shutdown();
 	LearnedSkills->Unbind();
 	SkillComponent->CancelAllAbilities();
@@ -168,6 +183,47 @@ void AWPlayerCharacter::SetMovementReferenceYaw(float NewYaw)
 	MovementReferenceYaw = NewYaw;
 }
 
+void AWPlayerCharacter::FaceRotation(FRotator NewControlRotation, float DeltaTime)
+{
+	if (!Controller || Controller->IsLookInputIgnored() || !GetCharacterMovement()->IsMovingOnGround())
+	{
+		return;
+	}
+
+	const float DeltaYaw = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, NewControlRotation.Yaw);
+	float TurnStep = MovingTurnRate * FMath::Max(0.0f, DeltaTime);
+	if (GetVelocity().SizeSquared2D() < FMath::Square(5.0f))
+	{
+		// 커서 조준은 그대로 두고, 몸은 회전 클립이 발을 디디는 각도만큼 돌린다.
+		const UWPlayerAnimInstance* Anim = Cast<UWPlayerAnimInstance>(GetMesh()->GetAnimInstance());
+		TurnStep = Anim ? Anim->GetStandingTurnStep(DeltaTime) : 0.0f;
+	}
+
+	SetActorRotation(FRotator(0.0f, GetActorRotation().Yaw + FMath::Clamp(DeltaYaw, -TurnStep, TurnStep), 0.0f));
+}
+
+void AWPlayerCharacter::OnSprintStarted(const FInputActionValue& Value)
+{
+	if (!HealthComponent->IsDead())
+	{
+		bSprintRequested = true;
+		UpdateMovementSpeed();
+	}
+}
+
+void AWPlayerCharacter::OnSprintStopped(const FInputActionValue& Value)
+{
+	bSprintRequested = false;
+	UpdateMovementSpeed();
+}
+
+void AWPlayerCharacter::UpdateMovementSpeed()
+{
+	const UCurveFloat* Curve = bSprintRequested ? RunDirectionSpeed : WalkDirectionSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = Curve ? FMath::Max(1.0f, Curve->GetFloatValue(MovementDirectionAngle)) :
+		(bSprintRequested ? RunSpeed : WalkSpeed);
+}
+
 void AWPlayerCharacter::OnMoveAction(const FInputActionValue& value)
 {
 	if (!Controller || HealthComponent->IsDead())
@@ -180,6 +236,9 @@ void AWPlayerCharacter::OnMoveAction(const FInputActionValue& value)
 	const FVector Direction = FRotator(0.0f, MovementReferenceYaw, 0.0f)
 	                          .RotateVector(FVector(MoveInput.X, MoveInput.Y, 0.0f)).GetClampedToMaxSize(1.0f);
 
+	MovementDirectionAngle = FMath::RadiansToDegrees(FMath::Atan2(
+		FVector::DotProduct(Direction, GetActorRightVector()), FVector::DotProduct(Direction, GetActorForwardVector())));
+	UpdateMovementSpeed();
 	AddMovementInput(Direction);
 }
 

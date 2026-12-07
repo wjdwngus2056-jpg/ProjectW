@@ -15,6 +15,8 @@ public class ProjectW : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] { "AIModule", "NavigationSystem", "GameplayTasks" });
 		if (Target.bBuildEditor)
 		{
+			// 기존 AnimBP·Blend Space 구성은 에디터 보조 도구에만 의존한다.
+			PrivateDependencyModuleNames.AddRange(new string[] { "AnimGraph", "BlueprintGraph", "KismetCompiler" });
 			PrivateDependencyModuleNames.AddRange(new string[] { "BehaviorTreeEditor", "AIGraph", "UnrealEd" });
 			// 경량 Niagara 에셋 구성 도구에서만 엔진의 Stateless 편집 API를 사용한다.
 			PrivateIncludePaths.Add(System.IO.Path.Combine(GetModuleDirectory("Niagara"), "Internal"));
