@@ -3,6 +3,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "NiagaraComponent.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WFirePresentationComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -10,10 +11,12 @@ AWFireSource::AWFireSource()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	FireState = CreateDefaultSubobject<UWFireStateComponent>(TEXT("FireState"));
+	FirePresentation = CreateDefaultSubobject<UWFirePresentationComponent>(TEXT("FirePresentation"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TestFireBody"));
 	SetRootComponent(Body);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Mesh(TEXT("/Engine/BasicShapes/Cube"));
 	Body->SetStaticMesh(Mesh.Object);
+	Body->ComponentTags.Add(UWFirePresentationComponent::SurfaceMeshTag);
 	// 실제 오브젝트 몸체만 투사체를 받는다. 타일은 바닥 높이의 같은 충돌체를 사용한다.
 	Body->SetCollisionProfileName(TEXT("BlockAll"));
 	Body->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Block);
@@ -22,6 +25,7 @@ AWFireSource::AWFireSource()
 	FlameVisual->SetupAttachment(RootComponent);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> FlameMesh(TEXT("/Engine/BasicShapes/Cone"));
 	FlameVisual->SetStaticMesh(FlameMesh.Object);
+	FlameVisual->ComponentTags.Add(UWFirePresentationComponent::IgnoredMeshTag);
 	FlameVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FlameVisual->SetCanEverAffectNavigation(false);
 	FlameVisual->SetAbsolute(false, false, true);
@@ -31,6 +35,7 @@ AWFireSource::AWFireSource()
 	AshVisual->SetupAttachment(RootComponent);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> AshMesh(TEXT("/Engine/BasicShapes/Sphere"));
 	AshVisual->SetStaticMesh(AshMesh.Object);
+	AshVisual->ComponentTags.Add(UWFirePresentationComponent::IgnoredMeshTag);
 	AshVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	AshVisual->SetCanEverAffectNavigation(false);
 	AshVisual->SetAbsolute(false, false, true);
@@ -42,6 +47,7 @@ AWFireSource::AWFireSource()
 	FlameEffect->SetAbsolute(false, false, true);
 	FlameEffect->SetRelativeLocation(FlameVisual->GetRelativeLocation());
 	FlameEffect->SetAutoActivate(false);
+	FlameEffect->ComponentTags.Add(UWFirePresentationComponent::FlameComponentTag);
 }
 
 void AWFireSource::BeginPlay()
@@ -66,24 +72,9 @@ void AWFireSource::UpdateAppearance()
 {
 	const bool bAsh = FireState->IsBurnedOut();
 	const bool bBurning = !IsExtinguished() && !bAsh;
-	const bool bUseLoop = bBurning && FlameEffect->GetAsset() != nullptr;
+	const bool bUseLoop = bBurning && FirePresentation->HasFlameSystem();
 	// 에셋 미지정 상태에서도 현재 사용 중인 임시 불꽃으로 연소 여부를 알아볼 수 있다.
 	FlameVisual->SetVisibility(bBurning && !bUseLoop);
-	if (bUseLoop)
-	{
-		const float IntensityFraction = FMath::Clamp(GetIntensity() / FireState->MaximumIntensity, 0.0f, 1.0f);
-		FlameEffect->SetVariableFloat(TEXT("User.FireIntensity"), IntensityFraction);
-		if (!bFlameLoopRequested)
-		{
-			FlameEffect->Activate(true);
-		}
-	}
-	else if (bFlameLoopRequested)
-	{
-		FlameEffect->Deactivate();
-	}
-	bFlameLoopRequested = bUseLoop;
-
 	AshVisual->SetVisibility(bAsh && (!bGroundTile || !AshMaterial));
 	if (bAsh)
 	{

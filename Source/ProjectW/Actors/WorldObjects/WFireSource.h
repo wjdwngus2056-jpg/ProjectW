@@ -6,6 +6,7 @@
 #include "WFireSource.generated.h"
 
 class UWFireStateComponent;
+class UWFirePresentationComponent;
 class UStaticMeshComponent;
 class UMaterialInterface;
 class UNiagaraComponent;
@@ -31,6 +32,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Fire")
 	TObjectPtr<UWFireStateComponent> FireState;
 
+	/** 다른 Actor 계열에도 조합 가능한 화염·그을림 표시. 재 메시·충돌 처리는 호스트에 남긴다. */
+	UPROPERTY(VisibleAnywhere, Category = "Fire|Presentation")
+	TObjectPtr<UWFirePresentationComponent> FirePresentation;
+
 	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
 	TObjectPtr<UStaticMeshComponent> Body;
 
@@ -41,7 +46,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Fire|Test Visual")
 	TObjectPtr<UStaticMeshComponent> AshVisual;
 
-	/** BP에서 루프 시스템과 장착 위치를 지정한다. User.FireIntensity는 0~1이다. */
+	/** 기존 BP와 호환되는 루프 연결점. 위치·강도·수명은 FirePresentation이 관리한다. */
 	UPROPERTY(VisibleAnywhere, Category = "Fire|Presentation")
 	TObjectPtr<UNiagaraComponent> FlameEffect;
 
@@ -55,6 +60,4 @@ protected:
 
 private:
 	void UpdateAppearance();
-
-	bool bFlameLoopRequested = false;
 };

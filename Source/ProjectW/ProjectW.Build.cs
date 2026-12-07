@@ -16,6 +16,10 @@ public class ProjectW : ModuleRules
 		if (Target.bBuildEditor)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "BehaviorTreeEditor", "AIGraph", "UnrealEd" });
+			// 경량 Niagara 에셋 구성 도구에서만 엔진의 Stateless 편집 API를 사용한다.
+			PrivateIncludePaths.Add(System.IO.Path.Combine(GetModuleDirectory("Niagara"), "Internal"));
+			PrivateDependencyModuleNames.AddRange(new string[] { "NiagaraEditor", "NiagaraShader", "RenderCore", "RHI" });
+			PrivateIncludePaths.Add(System.IO.Path.Combine(GetModuleDirectory("NiagaraShader"), "Internal"));
 		}
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayTags" });
 		// 화면은 UMG로 작성하고 Slate는 네이티브 위젯 배치에만 사용한다.

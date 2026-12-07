@@ -94,9 +94,15 @@ float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer
 
 void UWFireStateComponent::SetSimulationEnabled(bool bEnabled)
 {
+	const bool bChanged = bSimulationEnabled != bEnabled;
 	bSimulationEnabled = bEnabled;
 	SpreadElapsed = 0;
 	SetComponentTickEnabled(bEnabled && !IsExtinguished() && !IsBurnedOut());
+	if (bChanged)
+	{
+		// 미션의 정지·재개를 표현에도 전달한다. 표시 여부로 연소 판정을 정하지 않는다.
+		OnAppearanceChanged.Broadcast();
+	}
 }
 
 void UWFireStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

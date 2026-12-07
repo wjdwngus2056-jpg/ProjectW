@@ -45,6 +45,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Fire")
 	bool IsBurnedOut() const { return BurnResistance <= 0; }
 
+	/** 표현용 누적 연소율. 진압·재발화로 복구되지 않는 내구도를 기준으로 한다. */
+	UFUNCTION(BlueprintPure, Category = "Fire")
+	float GetBurnFraction() const { return FMath::Clamp(1 - BurnResistance / MaximumBurnResistance, 0.0f, 1.0f); }
+
+	bool IsSimulationEnabled() const { return bSimulationEnabled; }
+
 	UFUNCTION(BlueprintPure, Category = "Fire")
 	float GetReignitionCooldownRemaining() const;
 
