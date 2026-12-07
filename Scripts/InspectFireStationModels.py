@@ -42,8 +42,9 @@ for actor in (panel,portal):
 for key,actor in [('mission_panel',panel),('portal',portal),('player_start',start)]:
     p=actor.get_actor_location()
     assert max(abs(a-b) for a,b in zip([p.x,p.y,p.z],LAYOUT['functions'][key]))<.01,key
-# 모델 정면 +Y가 마당을 향하고, 문루만 바깥 진입 방향을 향해야 한다.
-for label,expected in [('SG_MainHall',(-1,0)),('SG_EquipmentWing',(0,1)),('SG_CrewWing',(0,-1)),('SG_GatePavilion',(-1,0))]:
+# 모델 정면 +Y가 배치 명세의 각 마당 방향을 향하는지 확인한다.
+fronts=LAYOUT.get('building_front_vectors',{'SG_MainHall':[-1,0],'SG_EquipmentWing':[0,1],'SG_CrewWing':[0,-1],'SG_GatePavilion':[-1,0]})
+for label,expected in fronts.items():
     normal=unreal.MathLibrary.get_right_vector(by_label[label].get_actor_rotation())
     assert normal.x*expected[0]+normal.y*expected[1]>.99,label
 landscape_report=None
