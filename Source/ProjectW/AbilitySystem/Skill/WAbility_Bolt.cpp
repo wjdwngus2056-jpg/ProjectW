@@ -7,17 +7,17 @@
 #include "GameFramework/Pawn.h"
 #include "NativeGameplayTags.h"
 #include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
+#include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Projectile, "Skill.Type.Projectile");
-UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Feature_Suppression, "Skill.Feature.Suppression");
 
 UWAbility_Bolt::UWAbility_Bolt()
 {
 	AbilityId = TEXT("Bolt");
 	AbilityTags.AddTag(TAG_WSkill_Type_Projectile);
-	SupportedModifierFeatures.AddTag(TAG_WSkill_Feature_Suppression);
+	SupportedModifierFeatures.AddTag(WSkillFeatureTags::Suppression);
 	BaseCooldownSeconds = 0.25f;
 	ProjectileClass = AWBoltProjectile::StaticClass();
 }

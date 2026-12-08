@@ -4,5 +4,13 @@
         "Effect": "/Niagara/DefaultAssets/Templates/Systems/RadialBurst.RadialBurst",
         "EffectScale": 0.35,
         "Sound": "None"
+    },
+    {
+        "Name": "WaterBlastChannel",
+        "Effect": "None",
+        "EffectScale": 0.10,
+        "Sound": "None",
+        "BeamMesh": "/Engine/BasicShapes/Cylinder.Cylinder",
+        "BeamMaterial": "/Game/Actors/WorldObjects/Fire/Prototype/M_TestWater.M_TestWater"
     }
 ]

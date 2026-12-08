@@ -10,6 +10,7 @@ class UEnhancedInputComponent;
 class UEnhancedInputLocalPlayerSubsystem;
 class UInputMappingContext;
 struct FWHotbarDefinition;
+struct FWAbilityAim;
 DECLARE_MULTICAST_DELEGATE(FWHotbarInputChanged);
 
 /** 엔진의 보호된 매핑 설정을 생성할 때만 채우는 입력 정의다. */
@@ -41,6 +42,8 @@ protected:
 private:
 	void Press(FName Slot);
 	void Release(FName Slot);
+	// 누를 때와 유지 중 모두 같은 커서 조준 값으로 요청한다.
+	bool ReadAim(FWAbilityAim& OutAim) const;
 	bool IsReserved(FKey Key) const;
 
 	UPROPERTY(Transient)

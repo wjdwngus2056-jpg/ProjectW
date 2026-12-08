@@ -45,15 +45,29 @@ struct FWAbilityRequestResult
 	bool IsAccepted() const { return Status == EWAbilityRequestStatus::Accepted; }
 };
 
-struct FWAbilityContext
+/** 입력·AI가 전달하는 조준 값이다. 스킬이 발사 지점에서 실제 명중을 판정한다. */
+struct FWAbilityAim
 {
-	uint64 ExecutionId = 0;
 	FVector AimDirection = FVector::ZeroVector;
 
-	// 위치/대상은 요청 문맥이며 실제 사거리·피아·시야는 각 Ability가 검증한다.
 	FVector AimLocation = FVector::ZeroVector;
 	// 표면에 맞은 위치라면 바깥쪽 법선을 담는다. 일반 월드 좌표의 법선은 0이다.
 	FVector AimSurfaceNormal = FVector::ZeroVector;
 	bool bHasAimLocation = false;
 	TWeakObjectPtr<AActor> TargetActor;
+
+	bool Normalize();
+};
+
+DECLARE_DELEGATE_RetVal_OneParam(bool, FWReadAbilityAim, FWAbilityAim&);
+
+struct FWAbilityContext : FWAbilityAim
+{
+	uint64 ExecutionId = 0;
+
+	// 유지 입력이 필요한 실행만 호출한다. 요청자가 조준을 잃으면 false를 반환한다.
+	TOptional<FWReadAbilityAim> AimSource;
+
+	// 요청자가 지정한 유지 상한이다. 0이면 명시적인 해제나 취소까지 유지할 수 있다.
+	float MaxHoldSeconds = 0.0f;
 };

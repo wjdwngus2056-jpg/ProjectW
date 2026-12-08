@@ -68,13 +68,26 @@
         "Name": "Fire.BasicBolt",
         "NodeId": "Fire.BasicBolt",
         "Branch": "Firefighting",
-        "DisplayName": "아이스볼트 · 기본공격",
-        "Description": "처음부터 배운 기본 볼트입니다. 기본공격 슬롯으로 끌어 다시 장착할 수 있습니다. 현재 기존 물속성 진압 판정과 투사체를 유지하며 별도 빙결 효과는 없습니다.",
+        "DisplayName": "워터볼트",
+        "Description": "커서가 가리키는 곳으로 물 투사체를 발사합니다. 실제로 맞힌 표면의 화염을 진압할 수 있습니다.",
         "Prerequisites": [],
         "Cost": 0,
         "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnBasicBolt.DA_LearnBasicBolt",
-        "Position": {"X": 20, "Y": 190},
+        "Position": {"X": 20, "Y": 130},
         "bDevelopmentSample": true,
         "bInitiallyLearned": true
+    },
+    {
+        "Name": "Fire.WaterBlast",
+        "NodeId": "Fire.WaterBlast",
+        "Branch": "Firefighting",
+        "DisplayName": "워터 블래스트",
+        "Description": "단축키를 누르는 동안 커서를 따라 물줄기를 분사합니다. 처음 부딪힌 표면의 화염을 진압하거나 적에게 지속 피해를 줍니다.",
+        "Prerequisites": ["Fire.BasicBolt"],
+        "Cost": 20,
+        "Effect": "/Game/AbilitySystem/Progression/Effects/DA_LearnWaterBlast.DA_LearnWaterBlast",
+        "Position": {"X": 20, "Y": 252},
+        "bDevelopmentSample": true,
+        "bInitiallyLearned": false
     }
 ]

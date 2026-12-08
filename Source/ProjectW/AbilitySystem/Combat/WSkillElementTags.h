@@ -9,3 +9,9 @@ namespace WSkillElementTags
 	PROJECTW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Water);
 	PROJECTW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Fire);
 }
+
+// 볼트와 빔의 진압 보정을 같은 강화석 기능으로 판정한다.
+namespace WSkillFeatureTags
+{
+	PROJECTW_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Suppression);
+}

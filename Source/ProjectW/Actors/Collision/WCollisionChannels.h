@@ -13,4 +13,14 @@ namespace WCollisionChannels
 {
 	inline constexpr ECollisionChannel PlayerCharacter = ECC_GameTraceChannel1;
 	inline constexpr ECollisionChannel SkillProjectile = ECC_GameTraceChannel2;
+
+	/** 볼트 스윕과 빔 트레이스가 같은 월드·피격 충돌체를 검사한다. */
+	inline FCollisionResponseContainer SkillHitResponses()
+	{
+		FCollisionResponseContainer Responses(ECR_Ignore);
+		Responses.SetResponse(ECC_WorldStatic, ECR_Block);
+		Responses.SetResponse(ECC_WorldDynamic, ECR_Block);
+		Responses.SetResponse(ECC_Pawn, ECR_Block);
+		return Responses;
+	}
 }

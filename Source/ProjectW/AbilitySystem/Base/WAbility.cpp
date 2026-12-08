@@ -80,6 +80,25 @@ bool UWAbility::IsCommittedExecution(uint64 ExecutionId) const
 	return ExecutionId != 0 && ExecutionId == ActiveContext.ExecutionId && State == EWAbilityState::Committed;
 }
 
+bool UWAbility::ReadExecutionAim(uint64 ExecutionId, FWAbilityAim& OutAim) const
+{
+	if (!IsCommittedExecution(ExecutionId))
+	{
+		return false;
+	}
+
+	if (!ActiveContext.AimSource.IsSet())
+	{
+		OutAim = ActiveContext;
+		return true;
+	}
+
+	// 공급자는 조준 값만 채운다. 입력 장치나 Controller는 실행 코드에 노출되지 않는다.
+	const FWReadAbilityAim Source = ActiveContext.AimSource.GetValue();
+	OutAim = FWAbilityAim();
+	return Source.IsBound() && Source.Execute(OutAim) && IsCommittedExecution(ExecutionId) && OutAim.Normalize();
+}
+
 bool UWAbility::CommitAbility(uint64 ExecutionId)
 {
 	// 같은 실행의 재커밋은 성공 상태를 돌려주되 쿨다운을 다시 시작하지 않습니다.
