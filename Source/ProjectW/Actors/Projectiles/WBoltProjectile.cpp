@@ -9,6 +9,7 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
+#include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
@@ -101,6 +102,10 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	}
 	bHasImpacted = true;
 	AActor* HitActor = Hit.GetActor();
+	// 발사 섬광과 실제 첫 차단 충돌을 구분할 수 있도록 맞은 Actor·컴포넌트를 남긴다.
+	UE_LOG(LogWSkills, Verbose, TEXT("Bolt impact projectile=%s caster=%s actor=%s component=%s self=%d penetrating=%d"),
+		*GetName(), *GetNameSafe(GetOwner()), *GetNameSafe(HitActor), *GetNameSafe(Hit.GetComponent()),
+		HitActor == GetOwner(), Hit.bStartPenetrating);
 	if (IsValid(HitActor) && HitActor != GetOwner())
 	{
 		// 오브젝트와 바닥 타일 모두 투사체가 실제로 부딪힌 몸체에서 환경 효과를 처리한다.

@@ -9,6 +9,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "BrainComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
@@ -16,6 +17,7 @@
 #include "ProjectW/AI/Data/WAIAgentProfile.h"
 #include "ProjectW/AI/Tasks/BTTask_WAction.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
+#include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/Actors/Components/WFireEmitterComponent.h"
@@ -204,6 +206,37 @@ bool FWSharedFireBoltTest::RunTest(const FString& Parameters)
 
 	FWSkillTestWorld TestWorld(true);
 	TestWorld.World->CreateAISystem();
+	// 저장된 화염 BP도 새 네이티브 피격 캡슐을 상속하고 이동 응답을 되돌리지 않아야 한다.
+	UClass* FlameClass = LoadClass<AWAICharacter>(nullptr,
+		TEXT("/Game/Actors/AI/Prototype/BP_PrototypeFlameThreat.BP_PrototypeFlameThreat_C"));
+	if (!TestNotNull(TEXT("Saved flame enemy blueprint"), FlameClass))
+	{
+		return false;
+	}
+	auto* Flame = TestWorld.World->SpawnActor<AWAICharacter>(FlameClass, FVector(2500, 2000, 100), FRotator::ZeroRotator);
+	TestEqual(TEXT("Saved flame movement capsule ignores skill projectiles"),
+		Flame->GetCapsuleComponent()->GetCollisionResponseToChannel(WCollisionChannels::SkillProjectile), ECR_Ignore);
+	TestEqual(TEXT("Saved flame visual mesh has no collision"),
+		Flame->FindComponentByClass<UStaticMeshComponent>()->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+	UCapsuleComponent* FlameHitCapsule = nullptr;
+	TInlineComponentArray<UCapsuleComponent*> FlameCapsules(Flame);
+	for (UCapsuleComponent* Capsule : FlameCapsules)
+	{
+		if (Capsule->GetFName() == TEXT("ProjectileHitCapsule"))
+		{
+			FlameHitCapsule = Capsule;
+		}
+	}
+	if (!TestNotNull(TEXT("Saved flame inherits the separate hit capsule"), FlameHitCapsule))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Flame hit capsule blocks skill projectiles"),
+		FlameHitCapsule->GetCollisionResponseToChannel(WCollisionChannels::SkillProjectile), ECR_Block);
+	TestEqual(TEXT("Flame hit capsule cannot block pawn movement"),
+		FlameHitCapsule->GetCollisionResponseToChannel(ECC_Pawn), ECR_Ignore);
+	Flame->Destroy();
+
 	auto* Player = TestWorld.World->SpawnActor<AWPlayerCharacter>(FVector(0, 0, 100), FRotator::ZeroRotator);
 	Player->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
 	auto* PlayerSkills = Player->FindComponentByClass<UWSkillComponent>();
@@ -245,8 +278,15 @@ bool FWSharedFireBoltTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("AI selects Fire Bolt from its range hint"), Controller->TryExecuteAction(EWAIAction::EngageHostile));
 	TestEqual(TEXT("Fire Bolt prepares before launch"), EnemySkills->GetEquippedAbility(EWAbilitySlot::BasicAttack)->GetState(), EWAbilityState::Preparing);
 	TestEqual(TEXT("Windup creates no damaging projectile"), CountBolts(TestWorld.World), 0);
-	TestWorld.Advance(0.72f);
+	TestWorld.Advance(0.68f);
 	TestEqual(TEXT("Windup launches exactly one bolt"), CountBolts(TestWorld.World), 1);
+	// 발사 직후 탄이 몸 안에 있을 때 몬스터의 이동 질의도 자기 탄을 무시해야 한다.
+	const UCapsuleComponent* EnemyCapsule = Enemy->GetCapsuleComponent();
+	TestFalse(TEXT("AI movement capsule has no blocking overlap with its own freshly launched bolt"),
+		TestWorld.World->OverlapBlockingTestByChannel(EnemyCapsule->GetComponentLocation(), EnemyCapsule->GetComponentQuat(),
+			EnemyCapsule->GetCollisionObjectType(), EnemyCapsule->GetCollisionShape(),
+			FCollisionQueryParams(SCENE_QUERY_STAT(FireBoltCasterOverlap), false, Enemy),
+			FCollisionResponseParams(EnemyCapsule->GetCollisionResponseToChannels())));
 	Player->SetActorLocation(FVector(0, 220, 100));
 	TestWorld.Advance(2.0f);
 	TestEqual(TEXT("A visible flying bolt can be dodged sideways"), PlayerHealth->GetHealth(), InitialHealth);

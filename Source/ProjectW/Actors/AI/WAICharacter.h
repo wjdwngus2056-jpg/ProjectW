@@ -9,6 +9,7 @@ class UWHealthComponent;
 class UWSkillComponent;
 class UWCombatTeamComponent;
 class UStaticMeshComponent;
+class UCapsuleComponent;
 
 /** AI 실체의 공통 수명과 컴포넌트 조합. 역할 판단은 프로필/트리에 맡긴다. */
 UCLASS()
@@ -47,6 +48,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category="Combat")
 	TObjectPtr<UWSkillComponent> Skills;
+
+	/** 이동 캡슐과 분리해 스킬 투사체 질의에만 응답한다. 크기는 배치된 몸체 캡슐에 맞춘다. */
+	UPROPERTY(VisibleAnywhere, Category = "Combat|Collision")
+	TObjectPtr<UCapsuleComponent> ProjectileHitCapsule;
 
 private:
 	void HandleDeath();

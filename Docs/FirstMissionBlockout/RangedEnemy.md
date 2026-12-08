@@ -51,3 +51,15 @@
 | 채널링·빔 | 기존 WaterBlast 회귀만 통과. 이번 FireBolt를 근거로 모든 소유자의 유지 입력·대상 갱신·지속 비용 공용화를 완료했다고 주장하지 않음 |
 | 범위·근접·회복·구조 | 기존 클래스와 기획을 보존. 각 타입의 위치/방향/아군 대상·취소/해제·효과 경로는 별도 사례로 확인 필요 |
 | 소환·유도·다중 투사체·차지/콤보 | 이번 구현/검증 범위 밖. 특히 사거리→수명 환산은 현재 무중력·비유도 직선 탄을 전제로 함 |
+
+## 사용자 피드백: 발사 순간 자기 탄과의 차단 겹침
+
+2026-12-08 사용자가 몬스터 발사 순간 자기 메시와 충돌하는 듯한 현상을 보고했다. `IgnoreActorWhenMoving`은 해당 컴포넌트의 이동 질의에 적용되며 반대쪽 이동 컴포넌트도 별도 처리가 필요할 수 있다. [Epic UE 5.8 API](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UPrimitiveComponent/IgnoreActorWhenMoving?application_version=5.8)와 설치 엔진 `PrimitiveComponent.h/.cpp`의 `MoveIgnoreActors` 사용을 대조했다.
+
+기존 볼트는 시전자를 무시했지만 AI의 이동 캡슐은 `SkillProjectile`을 차단했다. 기존 공용 FireBolt 사례에 발사 직후 몸 안의 자기 탄을 포함한 이동 캡슐 차단 겹침 검사를 보강하자 수정 전 실패했다(`BoltCasterCollisionBefore.log`). 앞선 사례는 AI 이동을 끈 상태에서 투사체의 명중 경로만 확인해 반대 방향의 이동 질의를 놓쳤다.
+
+`AWAICharacter`에 플레이어와 같은 전용 `ProjectileHitCapsule`을 추가했다. 이동 캡슐·스켈레탈 메시는 기존 `SkillProjectile`을 무시하고, 전용 QueryOnly 캡슐만 이를 차단한다. 전용 캡슐은 다른 채널을 무시해 보행을 막지 않으며 Blueprint의 몸체 캡슐 크기를 따른다. 기존 BP 응답이 덮어쓰지 않도록 인스턴스 초기화에서 이동/메시 응답을 확정하고 사망 때 피격 캡슐도 닫는다. 새 채널·전역 CollisionProfile 변경이나 BP 재저장은 필요하지 않다.
+
+UE 5.8.3 Editor 빌드와 관련 5개 검사를 통과했다(`BoltCasterCollisionBuild.log`, `BoltCasterCollisionAfter.log`). 저장된 화염 BP의 시각 메시 `NoCollision`, 이동 캡슐 Ignore, 상속된 별도 피격 캡슐 Block 및 보행 Ignore를 확인했다. 자기 탄 차단 겹침은 사라졌으며 플레이어→적·동료→적·적→플레이어의 명중은 모두 `ProjectileHitCapsule / self=0 / penetrating=0`으로 확인했다. 아군 통과·벽 차단·회피·기존 워터볼트와 빔 검사도 유지했다.
+
+`FireBoltLaunch`의 작은 발사 섬광은 기존 정의대로 시전자 위치에 재생한다. 실제 충돌은 새 `LogWSkills Verbose`의 `Bolt impact` 행에서 맞은 Actor/Component와 `self`, `penetrating`으로 구분한다. 발사 연출을 숨겨 충돌 문제를 처리하지 않았다. 이번 실행 중 별도로 나타난 `DT_AbilityCues`, `DT_MissionDefinition`, `DT_UIScreens` 바이너리 변경은 덮어쓰거나 수정 커밋에 포함하지 않는다.
