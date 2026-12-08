@@ -21,8 +21,8 @@ public:
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
 	virtual void NativeUninitializeAnimation() override;
 
-	/** 다음 프레임에 캐릭터가 회전할 수 있는 클립의 각도 변화량이다. */
-	float GetStandingTurnStep(float DeltaSeconds) const;
+	/** 클립의 진행 각도에서 이미 몸에 적용한 각도를 빼서 반환한다. */
+	float ConsumeStandingTurnStep(float DeltaSeconds);
 
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "AnimInstance")
 	TObjectPtr<AWPlayerCharacter> Owner;
@@ -45,6 +45,14 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "AnimInstance")
 	bool bIsJumping = false;
 
+	/** AnimGraph에서 발이 향하는 방향과 커서 조준 사이의 상체 회전을 적용한다. */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Turning")
+	FRotator StandingAimRotation = FRotator::ZeroRotator;
+
+	/** 이 각도까지는 상체로 조준하고, 차이가 커지면 발 디딤 클립으로 전환한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Animation|Turning", meta = (ClampMin = "1", ClampMax = "90"))
+	float StandingAimLimit = 45.0f;
+
 	/** 45·90·180도 순서의 제자리 클립이다. TurnYaw 커브가 몸 회전을 결정한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Turning")
 	TArray<TObjectPtr<UAnimSequence>> StandingTurnLeft;
@@ -53,7 +61,7 @@ public:
 	TArray<TObjectPtr<UAnimSequence>> StandingTurnRight;
 
 private:
-	void UpdateStandingTurn();
+	void UpdateStandingTurn(float DeltaSeconds);
 	void StopStandingTurn();
 
 	UPROPERTY(Transient)
@@ -62,5 +70,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> StandingTurnSequence;
 
-	float StandingTurnSign = 0.0f;
+	float StandingTurnCurveDirection = 0.0f;
+	float AppliedTurnCurveYaw = 0.0f;
 };
