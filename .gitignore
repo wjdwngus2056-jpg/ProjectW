@@ -95,8 +95,10 @@ __pycache__/
 *.py[cod]
 
 # Local project notes and editor tools
-/Docs/
-/Scripts/
+/Docs/*
+!/Docs/FirstMissionBlockout/
+/Scripts/*
+!/Scripts/FirstMissionBlockout/
 
 #Content Asset
 Content/Assets/*
