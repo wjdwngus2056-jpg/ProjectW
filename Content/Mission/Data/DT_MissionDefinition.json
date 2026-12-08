@@ -3,6 +3,7 @@
         "Name": "Mission_Test",
         "DisplayName": "테스트 미션",
         "MissionLevel": "/Game/Level/L_Prototype_Mission.L_Prototype_Mission",
+        "SeedLayoutId": "None",
         "RequiredObjectiveIds": [
             "RescueCitizen",
             "DefeatThreat01",
@@ -18,6 +19,7 @@
         "Name": "Mission_FirstCourtyard",
         "DisplayName": "첫 출동 · 골목과 마당 [임시 블록아웃]",
         "MissionLevel": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout",
+        "SeedLayoutId": "FirstCourtyard",
         "RequiredObjectiveIds": [
             "First_RescueCitizen",
             "First_Threat01",
