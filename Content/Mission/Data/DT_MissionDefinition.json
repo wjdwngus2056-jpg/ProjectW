@@ -13,5 +13,20 @@
         "EntrySequence": "None",
         "ReturnSequence": "None",
         "SuccessCurrencyReward": 100
+    },
+    {
+        "Name": "Mission_FirstCourtyard",
+        "DisplayName": "첫 출동 · 골목과 마당 [임시 블록아웃]",
+        "MissionLevel": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout",
+        "RequiredObjectiveIds": [
+            "First_RescueCitizen",
+            "First_Threat01",
+            "First_Threat02",
+            "First_Threat03"
+        ],
+        "ExtractionPointId": "First_EntryExit",
+        "EntrySequence": "None",
+        "ReturnSequence": "None",
+        "SuccessCurrencyReward": 100
     }
 ]
