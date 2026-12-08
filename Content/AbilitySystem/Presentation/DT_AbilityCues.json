@@ -8,9 +8,29 @@
     {
         "Name": "WaterBlastChannel",
         "Effect": "None",
-        "EffectScale": 0.10,
+        "EffectScale": 0.1,
         "Sound": "None",
         "BeamMesh": "/Engine/BasicShapes/Cylinder.Cylinder",
         "BeamMaterial": "/Game/Actors/WorldObjects/Fire/Prototype/M_TestWater.M_TestWater"
+    },
+    {
+        "Name": "FireBoltWindup",
+        "Effect": "None",
+        "EffectScale": 0.025,
+        "Sound": "None",
+        "BeamMesh": "/Engine/BasicShapes/Cylinder.Cylinder",
+        "BeamMaterial": "/Game/Actors/WorldObjects/Fire/Prototype/M_TestFire.M_TestFire"
+    },
+    {
+        "Name": "FireBoltLaunch",
+        "Effect": "/Niagara/DefaultAssets/Templates/Systems/RadialBurst.RadialBurst",
+        "EffectScale": 0.12,
+        "Sound": "None"
+    },
+    {
+        "Name": "FireBoltImpact",
+        "Effect": "/Niagara/DefaultAssets/Templates/Systems/RadialBurst.RadialBurst",
+        "EffectScale": 0.4,
+        "Sound": "None"
     }
 ]
