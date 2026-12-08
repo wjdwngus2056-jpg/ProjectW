@@ -174,8 +174,10 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 			Skills->GetCooldownRemaining(Special->GetAbilityId()) <= 0.0f;
 		const UWAbility* Ability = bSpecialReady || !bCanUseBasic ? Special : Basic;
 		const float Range = Ability->GetAIUseRange();
-		if (Distance > Range * 0.85f)
-			return RequestMoveToTarget(Target, Range * 0.75f);
+		// 시야 인지와 총구 높이의 발사 경로는 다를 수 있다. 엄폐로 막히면 정지 사거리 안에서도 접근한다.
+		const bool bClearShot = WCombatQueries::HasClearSkillPath(Agent, Target->GetTargetLocation(Agent), Target);
+		if (Distance > Range * 0.85f || !bClearShot)
+			return RequestMoveToTarget(Target, bClearShot ? Range * 0.75f : 0.0f);
 
 		StopMovement();
 		MoveTarget.Reset();

@@ -1,0 +1,260 @@
+{
+  "gameplay_executed": false,
+  "manual_play": "pending",
+  "checks": {
+    "objective_ids": {
+      "First_RescueCitizen": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.WRescueTarget_1",
+      "First_Threat01": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_0",
+      "First_Threat02": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeFlameThreat_C_0",
+      "First_Threat03": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_1"
+    },
+    "roles": {
+      "melee": [
+        "First_Threat01",
+        "First_Threat03"
+      ],
+      "ranged": "First_Threat02"
+    },
+    "preserved_seed_references": {
+      "Courtyard": [
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.WRescueTarget_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_0",
+          "position": [
+            250.0,
+            -650.0,
+            62.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_1",
+          "position": [
+            1050.0,
+            -430.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeFlameThreat_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_2",
+          "position": [
+            1370.0,
+            410.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_3",
+          "position": [
+            420.0,
+            860.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_4",
+          "position": [
+            1430.0,
+            -500.0,
+            65.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_5",
+          "position": [
+            1410.0,
+            720.0,
+            65.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_2",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_6",
+          "position": [
+            1120.0,
+            740.0,
+            65.0
+          ]
+        }
+      ],
+      "NorthLane": [
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.WRescueTarget_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_7",
+          "position": [
+            180.0,
+            790.0,
+            62.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_8",
+          "position": [
+            520.0,
+            -495.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeFlameThreat_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_9",
+          "position": [
+            1080.0,
+            630.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_10",
+          "position": [
+            1520.0,
+            290.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_11",
+          "position": [
+            430.0,
+            400.0,
+            65.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_12",
+          "position": [
+            1370.0,
+            -495.0,
+            65.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_2",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_13",
+          "position": [
+            1550.0,
+            605.0,
+            65.0
+          ]
+        }
+      ],
+      "SouthLane": [
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.WRescueTarget_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_14",
+          "position": [
+            1450.0,
+            -470.0,
+            62.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_15",
+          "position": [
+            490.0,
+            -700.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeFlameThreat_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_16",
+          "position": [
+            1460.0,
+            380.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_PrototypeMeleeThreat_C_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_17",
+          "position": [
+            370.0,
+            870.0,
+            96.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_0",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_18",
+          "position": [
+            900.0,
+            -475.0,
+            65.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_1",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_19",
+          "position": [
+            490.0,
+            510.0,
+            65.0
+          ]
+        },
+        {
+          "subject": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.BP_TestFireSource_C_2",
+          "anchor": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout:PersistentLevel.TargetPoint_20",
+          "position": [
+            1450.0,
+            695.0,
+            65.0
+          ]
+        }
+      ]
+    },
+    "editor_navigation_paths_cm": {
+      "Courtyard": {
+        "FM_RescueCitizen_Temporary": 3625.4,
+        "FM_DesignatedThreat01_Temporary": 3885.9,
+        "FM_DesignatedThreat02_Temporary": 3878.6,
+        "FM_DesignatedThreat03_Temporary": 2969.5,
+        "FM_CourtyardFuel00_Temporary": 4246.9,
+        "FM_CourtyardFuel01_Temporary": 4119.0,
+        "FM_CourtyardFuel02_Temporary": 3878.5
+      },
+      "NorthLane": {
+        "FM_RescueCitizen_Temporary": 2719.8,
+        "FM_DesignatedThreat01_Temporary": 3583.8,
+        "FM_DesignatedThreat02_Temporary": 3589.6,
+        "FM_DesignatedThreat03_Temporary": 4050.4,
+        "FM_CourtyardFuel00_Temporary": 2943.8,
+        "FM_CourtyardFuel01_Temporary": 4191.2,
+        "FM_CourtyardFuel02_Temporary": 4292.7
+      },
+      "SouthLane": {
+        "FM_RescueCitizen_Temporary": 4252.3,
+        "FM_DesignatedThreat01_Temporary": 3750.5,
+        "FM_DesignatedThreat02_Temporary": 3971.8,
+        "FM_DesignatedThreat03_Temporary": 2923.3,
+        "FM_CourtyardFuel00_Temporary": 3804.5,
+        "FM_CourtyardFuel01_Temporary": 2995.2,
+        "FM_CourtyardFuel02_Temporary": 4165.1
+      }
+    },
+    "extraction_id": "First_EntryExit",
+    "fire_bolt": {
+      "range_cm": 1200,
+      "windup_seconds": 0.65,
+      "speed_cm_s": 650,
+      "homing": false,
+      "damage": 12.0,
+      "ignition_bonus": 0.20000000298023224
+    },
+    "prototype_flame_defaults_preserved": true,
+    "station_and_mission_rows_preserved": [
+      "Mission_FirstCourtyard",
+      "Mission_Test"
+    ]
+  },
+  "pass": true
+}

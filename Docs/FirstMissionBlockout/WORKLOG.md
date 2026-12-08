@@ -50,3 +50,7 @@
 - 고정 진입점에서 각 후보의 구조 대상·지정 적·가연물과 탈출점까지 이어진 경로를 기존 NavMesh에서 확인한다. 위치 적용이 끝나면 목표를 등록하고 미션을 시작한다. 지름길을 막는 가연성 적재물은 기존 자리를 유지한다. [Epic의 NavMesh 갱신 안내](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-how-to-modify-the-navigation-mesh-in-unreal-engine)
 
 `ProjectWEditor Win64 Development` 빌드와 에디터의 후보 위치 21곳에 대한 경로 검사를 통과했다. 시드 `4`로 실행해 `NorthLane` 배치의 액터 7개 이동, 필수 목표 4개 등록, 미션 시작을 플레이 로그에서 순서대로 확인했다. 구조·전투·탈출까지 한 판 완주하는 플레이 확인은 남아 있다.
+
+## 첫 미션 원거리 화염 적 — 2026-12-08
+
+`feature/first-mission-ranged-enemy`에서 기존 `First_Threat02` 액터에 공용 파이어 볼트와 원거리 프로필을 장착했다. 근접 두 체·목표 ID·세 배치 참조·탈출 흐름을 유지한다. 구현 전 UE 5.8 조사, 편집 위치, 공용 실행 검증과 남은 유형별 확인 범위는 [RangedEnemy.md](./RangedEnemy.md), 재로딩/21개 경로 기록은 [RangedEnemyReview.json](./RangedEnemyReview.json)을 따른다. 실제 한 판 완주와 원거리 전투 체감은 직접 플레이 확인 대상이다.
