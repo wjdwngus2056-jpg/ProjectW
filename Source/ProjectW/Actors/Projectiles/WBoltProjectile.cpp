@@ -109,7 +109,7 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	if (IsValid(HitActor) && HitActor != GetOwner())
 	{
 		// 오브젝트와 바닥 타일 모두 투사체가 실제로 부딪힌 몸체에서 환경 효과를 처리한다.
-		if (auto* Fire = HitActor->FindComponentByClass<UWFireStateComponent>())
+		if (auto* Fire = UWFireStateComponent::FindForSurface(Hit.GetComponent()))
 		{
 			Fire->TryApplySkillSuppression(SkillTags, SuppressionPower);
 			Fire->TryApplySkillIgnition(SkillTags, IgnitionChance);

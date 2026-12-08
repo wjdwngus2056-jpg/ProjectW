@@ -5,6 +5,7 @@
 #include "WFirePropagation.generated.h"
 
 class AActor;
+class UWFireStateComponent;
 
 /** 몬스터 발화원과 불붙은 표면이 공유하는 확산 정의. 확률은 틱이 아닌 지정 주기마다 적용한다. */
 USTRUCT(BlueprintType)
@@ -38,7 +39,7 @@ struct PROJECTW_API FWFireIgnitionChance
 namespace WFirePropagation
 {
 	void TickSpread(AActor* Source, float DeltaTime, float& Elapsed, const FWFireSpreadSettings& Settings,
-		float SourceAdditionalProbability = 0);
+		float SourceAdditionalProbability = 0, const UWFireStateComponent* SourceState = nullptr);
 
 	/** 속성 스킬이 실행 시 발화원의 기본/추가 확률과 자신의 추가값을 복사한다. */
 	FWFireIgnitionChance MakeSkillIgnitionChance(const AActor* Source, float SkillAdditionalProbability);

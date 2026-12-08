@@ -33,9 +33,13 @@ struct FWMissionPlacementVariant
 
 	UPROPERTY(EditAnywhere, Category = "Placement")
 	TArray<FWMissionPlacementMove> Moves;
+
+	/** 외형과 충돌을 함께 이동하는 재사용 구역이다. 모든 후보가 같은 구역을 배치해야 한다. */
+	UPROPERTY(EditAnywhere, Category = "Placement")
+	TArray<FWMissionPlacementMove> ZoneMoves;
 };
 
-/** 한 맵에서 함께 검증한 구조·전투·화재 위치 조합을 미션 시작 전에 적용한다. */
+/** 미션 월드가 구역·목표 배치와 준비 상태를 소유한다. 경로 확인은 최신 NavMesh 빌드 뒤 별도로 한다. */
 UCLASS()
 class PROJECTW_API AWMissionSeedLayout : public AInfo
 {
@@ -44,8 +48,15 @@ class PROJECTW_API AWMissionSeedLayout : public AInfo
 public:
 	FName GetLayoutId() const { return LayoutId; }
 
-	/** 진입·탈출을 유지하고 도달 가능한 배치만 한 번에 적용한다. */
-	bool TryApply(int32 Seed, const AActor& Extraction) const;
+	/** 구역과 목표를 한 번만 배치한다. 이 성공만으로 플레이를 열면 안 된다. */
+	bool TryApply(int32 Seed, const AActor& Extraction);
+
+	/** GameMode가 기하 등록·빌드 완료를 확인한 뒤 실제 배치 위치의 완전 경로를 검사한다. */
+	bool ValidateAppliedNavigation() const;
+
+	/** 배열 순서와 무관한 시드 재현/에디터 검토용 조회다. 잘못된 정의는 None을 반환한다. */
+	UFUNCTION(BlueprintPure, Category = "Placement")
+	FName SelectVariantId(int32 Seed) const;
 
 private:
 	UPROPERTY(EditAnywhere, Category = "Placement")
@@ -57,4 +68,7 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Placement", meta = (TitleProperty = "VariantId"))
 	TArray<FWMissionPlacementVariant> Variants;
+
+	FName AppliedVariantId;
+	TWeakObjectPtr<const AActor> AppliedExtraction;
 };

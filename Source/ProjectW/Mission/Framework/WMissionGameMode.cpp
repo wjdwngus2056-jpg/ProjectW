@@ -14,6 +14,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Math/RandomStream.h"
+#include "NavigationSystem.h"
+#include "TimerManager.h"
 #include "Misc/PackageName.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
@@ -82,6 +84,13 @@ void AWMissionGameMode::StartPlay()
 
 	if (GetGameState<AWMissionGameState>()->HasResult())
 		StopMissionGameplay();
+	else if (PendingLayout.IsValid())
+	{
+		// BeginPlay의 초기 화재/기하 등록 후 첫 틱부터 검사한다. 시작 대기 중 연소·AI·입력을 닫는다.
+		StopMissionGameplay();
+		PlacementDeadline = FPlatformTime::Seconds() + 20.0;
+		GetWorldTimerManager().SetTimer(PlacementNavigationTimer, this, &ThisClass::PollPlacementNavigation, 0.1f, true);
+	}
 	else
 		BeginEntrySequence();
 }
@@ -139,6 +148,17 @@ void AWMissionGameMode::InitializeMission()
 		Fail(TEXT("미션 배치를 준비하지 못했습니다."));
 		return;
 	}
+
+	if (!PendingLayout.IsValid())
+		RegisterMissionObjectives(*Definition);
+}
+
+void AWMissionGameMode::RegisterMissionObjectives(const FWMissionDefinition& DefinitionValue)
+{
+	const FWMissionDefinition* Definition = &DefinitionValue;
+	AWMissionGameState* State = GetGameState<AWMissionGameState>();
+	const TSet<FName> ExpectedIds(Definition->RequiredObjectiveIds);
+	auto Fail = [this](const TCHAR* Message) { FinalizeResult(false, FText::FromString(Message)); };
 
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -223,7 +243,7 @@ void AWMissionGameMode::InitializeMission()
 		*State->MissionId.ToString(), *State->AttemptId.ToString(), State->RequiredObjectives);
 }
 
-bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definition) const
+bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definition)
 {
 	int32 Seed = 0;
 	if (RequestedPlacementSeed.IsSet())
@@ -285,7 +305,67 @@ bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definiti
 		return false;
 	}
 
-	return Layout->TryApply(Seed, *Extraction);
+	if (!Layout->TryApply(Seed, *Extraction))
+		return false;
+
+	PendingLayout = Layout;
+	return true;
+}
+
+void AWMissionGameMode::PollPlacementNavigation()
+{
+	const auto* State = GetGameState<AWMissionGameState>();
+	if (!State || State->HasResult() || State->Phase != EWMissionPhase::Preparing)
+	{
+		GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
+		PendingLayout.Reset();
+		return;
+	}
+
+	auto Fail = [this]()
+	{
+		GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
+		PendingLayout.Reset();
+		FinalizeResult(false, NSLOCTEXT("Mission", "PlacementNavigationFailed",
+			"미션 구역의 이동 경로를 준비하지 못했습니다. 소방군 거점으로 복귀해 주세요."));
+	};
+	auto* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (!PendingLayout.IsValid() || !Navigation || FPlatformTime::Seconds() >= PlacementDeadline)
+	{
+		UE_LOG(LogTemp, Error, TEXT("MissionLayout Navigation preparation failed or timed out"));
+		Fail();
+		return;
+	}
+
+	if (!bPlacementBuildRequested)
+	{
+		// 전체 현장 한 번의 시작 빌드다. AsyncLoad 잠금은 임의로 풀지 않고 엔진 등록 완료를 기다린다.
+		if (Navigation->IsNavigationBuildingLocked())
+			return;
+		Navigation->Build();
+		bPlacementBuildRequested = true;
+		return;
+	}
+	// 빌드 직후 남은 dirty modifier까지 반영한 뒤 경로를 검증한다. 저장 NavMesh를 근거로 시작하지 않는다.
+	if (UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(GetWorld()))
+		return;
+	if (!PendingLayout->ValidateAppliedNavigation())
+	{
+		Fail();
+		return;
+	}
+
+	GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
+	PendingLayout.Reset();
+	const auto* Definition = MissionDataTable->FindRow<FWMissionDefinition>(State->MissionId, TEXT("Placement ready"), false);
+	if (!Definition)
+	{
+		Fail();
+		return;
+	}
+	RegisterMissionObjectives(*Definition);
+	if (!State->HasResult())
+		BeginEntrySequence();
 }
 
 void AWMissionGameMode::BeginEntrySequence()
@@ -323,7 +403,9 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 	State->NotifyStateChanged();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+		// 구역 하나에 포함된 여러 가연성 부위를 같은 미션 수명으로 재개한다.
+		TInlineComponentArray<UWFireStateComponent*> FireParts(*It);
+		for (UWFireStateComponent* Fire : FireParts)
 			Fire->SetSimulationEnabled(true);
 
 		if (auto* Agent = Cast<AWAICharacter>(*It))
@@ -488,7 +570,8 @@ void AWMissionGameMode::StopMissionGameplay()
 			Skills->SetSkillsEnabled(false);
 
 		// 결과/연출 동안 확산·연소·환경 진압도 함께 정지한다. 다음 출동은 새 월드에서 초기화한다.
-		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+		TInlineComponentArray<UWFireStateComponent*> FireParts(*It);
+		for (UWFireStateComponent* Fire : FireParts)
 			Fire->SetSimulationEnabled(false);
 
 		if (auto* Emitter = It->FindComponentByClass<UWFireEmitterComponent>())
@@ -604,6 +687,8 @@ void AWMissionGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::Type 
 
 void AWMissionGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
+	PendingLayout.Reset();
 	SequencePlayer->CancelWithoutContinuation();
 
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)

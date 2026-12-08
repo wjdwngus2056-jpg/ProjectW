@@ -18,7 +18,19 @@ UWFirePresentationComponent::UWFirePresentationComponent()
 void UWFirePresentationComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	FireState = GetOwner()->FindComponentByClass<UWFireStateComponent>();
+	const bool bBoundState = !StateComponent.ComponentProperty.IsNone() || !StateComponent.PathToComponent.IsEmpty() ||
+		StateComponent.OverrideComponent.IsValid() || StateComponent.OtherActor.IsValid();
+	if (bBoundState)
+	{
+		FireState = Cast<UWFireStateComponent>(StateComponent.GetComponent(GetOwner()));
+		if (FireState && FireState->GetOwner() != GetOwner())
+			FireState = nullptr;
+	}
+	else
+	{
+		TInlineComponentArray<UWFireStateComponent*> States(GetOwner());
+		FireState = States.Num() == 1 ? States[0] : nullptr;
+	}
 	if (!FireState)
 	{
 		UE_LOG(LogWFire, Warning, TEXT("Fire presentation needs FireState Actor=%s"), *GetNameSafe(GetOwner()));
@@ -31,29 +43,37 @@ void UWFirePresentationComponent::BeginPlay()
 		return;
 	}
 
-	// 부품 순서에 의존하지 않고 초기 스냅샷을 읽는다. 같은 Actor의 장식·재 메시를 제외한다.
+	// 명시적 부위는 해당 메시만 갱신한다. 같은 건물의 다른 기둥/벽에 그을림을 쓰지 않는다.
 	TArray<UMeshComponent*> Meshes;
-	GetOwner()->GetComponents(Meshes);
-	const bool bHasTaggedSurface = Meshes.ContainsByPredicate([](const UMeshComponent* Mesh)
+	if (FireState->HasExplicitSurface())
 	{
-		return Mesh->ComponentHasTag(SurfaceMeshTag) && !Mesh->ComponentHasTag(IgnoredMeshTag);
-	});
+		if (auto* Mesh = Cast<UMeshComponent>(FireState->GetSurfacePrimitive()))
+			Meshes.Add(Mesh);
+	}
+	else
+	{
+		GetOwner()->GetComponents(Meshes);
+		const bool bHasTaggedSurface = Meshes.ContainsByPredicate([](const UMeshComponent* Mesh)
+		{
+			return Mesh->ComponentHasTag(SurfaceMeshTag) && !Mesh->ComponentHasTag(IgnoredMeshTag);
+		});
+		Meshes.RemoveAll([bHasTaggedSurface](const UMeshComponent* Mesh)
+		{
+			return Mesh->ComponentHasTag(IgnoredMeshTag) || (bHasTaggedSurface && !Mesh->ComponentHasTag(SurfaceMeshTag));
+		});
+	}
 	for (UMeshComponent* Mesh : Meshes)
 	{
-		if (!Mesh->ComponentHasTag(IgnoredMeshTag) && (!bHasTaggedSurface || Mesh->ComponentHasTag(SurfaceMeshTag)))
-		{
-			SurfaceMeshes.Add(Mesh);
-			// 동일한 모델도 개별 Actor 이름의 시드로 얼룩 위치가 달라진다. 연소 중에는 시드를 바꾸지 않는다.
-			const float Seed = static_cast<float>(GetTypeHash(GetOwner()->GetFName()) & 65535) / 65535.0f;
-			Mesh->SetCustomPrimitiveDataFloat(FMath::Clamp(PatternSeedDataIndex, 0, 35), Seed);
-		}
+		SurfaceMeshes.Add(Mesh);
+		const float Seed = static_cast<float>(HashCombine(GetTypeHash(GetOwner()->GetFName()), GetTypeHash(Mesh->GetFName())) & 65535) / 65535.0f;
+		Mesh->SetCustomPrimitiveDataFloat(FMath::Clamp(PatternSeedDataIndex, 0, 35), Seed);
 	}
 
 	TArray<UNiagaraComponent*> Effects;
 	GetOwner()->GetComponents(Effects);
 	for (UNiagaraComponent* Effect : Effects)
 	{
-		if (Effect->ComponentHasTag(FlameComponentTag))
+		if (!FireState->HasExplicitSurface() && Effect->ComponentHasTag(FlameComponentTag))
 		{
 			FlameEffect = Effect;
 			break;

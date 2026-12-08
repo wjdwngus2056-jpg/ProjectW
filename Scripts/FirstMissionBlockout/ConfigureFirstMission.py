@@ -155,6 +155,10 @@ for i, position in enumerate([(1050, -430, 96), (1370, 410, 96), (420, 860, 96)]
     objective.set_editor_property('objective_id', 'First_Threat%02d' % i)
     # 이 현장은 구조와 전투 순서를 선택한다. 기존 테스트 미션의 구조 선행 조건은 바꾸지 않는다.
     objective.set_editor_property('prerequisite_objective_ids', [])
+    if i == 2:
+        threat.set_editor_property('profile', unreal.load_asset('/Game/AI/Prototype/DA_FirstMissionRanged'))
+        threat.get_component_by_class(unreal.WSkillComponent).set_editor_property('basic_ability_class',
+            unreal.load_class(None, '/Game/AbilitySystem/Bolts/AS_FireBolt.AS_FireBolt_C'))
     snapshot['anchors']['threat%02d' % i] = list(position)
 
 fire_cls = unreal.load_class(None, '/Game/Actors/WorldObjects/Fire/Prototype/BP_TestFireSource.BP_TestFireSource_C')
@@ -193,6 +197,13 @@ path('courtyard_corner_diagonal', (500, -250, 92), (1200, 550, 92))
 assert max(p[1] for p in snapshot['paths']['entry_to_rescue_burning']['points']) > 450, '불을 통과하는 잘못된 경로'
 configure_seeded_placement = runpy.run_path(str(Path(__file__).with_name('ConfigureSeededPlacement.py')))['configure_seeded_placement']
 configure_seeded_placement(world)
+# 재구성 시에도 저장된 재사용 구역 외형과 원거리 화염 적 설정을 이어간다.
+configure_zones = runpy.run_path(str(Path(__file__).with_name('ConfigureZoneComposition.py')))['configure_zone_composition']
+configure_zones(world)
+configure_buildings = runpy.run_path(str(Path(__file__).with_name('ConfigureModularBuildings.py')))['configure_modular_buildings']
+configure_buildings(world)
+assert unreal.WAIAssetBuilder.build_prototype_navigation(bounds, unreal.Vector(4200, 2800, 650),
+    unreal.Vector(-1770, -700, 92), unreal.Vector(250, -650, 92))
 unreal.EditorAssetLibrary.set_metadata_tag(world, 'PrototypePurpose', PURPOSE)
 unreal.EditorAssetLibrary.set_metadata_tag(world, 'MissionId', 'Mission_FirstCourtyard')
 ACTORS.set_selected_level_actors([])

@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/EngineTypes.h"
 #include "WFirePresentationComponent.generated.h"
 
 class UMeshComponent;
@@ -18,6 +19,10 @@ class PROJECTW_API UWFirePresentationComponent : public UActorComponent
 
 public:
 	UWFirePresentationComponent();
+
+	/** 같은 Actor의 부위별 상태를 선택한다. 비우면 기존 단일 상태 표현과 호환한다. */
+	UPROPERTY(EditAnywhere, Category = "Fire|Surface", meta = (UseComponentPicker, AllowedClasses = "/Script/ProjectW.WFireStateComponent"))
+	FComponentReference StateComponent;
 
 	/** 공용 Niagara의 크기·발생량은 대상 메시의 월드 경계와 현재 강도에서 계산한다. */
 	UPROPERTY(EditAnywhere, Category = "Fire|Presentation")

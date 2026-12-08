@@ -59,32 +59,39 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllObjects);
 	GetWorld()->OverlapMultiByObjectType(Hits, Center, FQuat::Identity, Objects,
 		FCollisionShape::MakeSphere(Radius), FCollisionQueryParams(SCENE_QUERY_STAT(WAreaPulse), false, Owner));
-	TSet<AActor*> Applied;
+	TSet<AActor*> DamagedActors;
+	TSet<UWFireStateComponent*> AppliedSurfaces;
 	for (const FOverlapResult& Hit : Hits)
 	{
 		AActor* Target = Hit.GetActor();
 		// 복수 컴포넌트 중복과 중심에서 벽 너머로 퍼지는 피해를 각각 차단한다.
-		auto* Fire = IsValid(Target) ? Target->FindComponentByClass<UWFireStateComponent>() : nullptr;
+		auto* Fire = IsValid(Target) ? UWFireStateComponent::FindForSurface(Hit.GetComponent()) : nullptr;
 		const bool bHostile = WCombatQueries::IsLivingHostile(Owner, Target);
-		if (!IsValid(Target) || Applied.Contains(Target) || (!bHostile && !Fire))
+		if (!IsValid(Target) || (!bHostile && !Fire))
 			continue;
 
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(WAreaImpact), false, Owner);
 		FHitResult Block;
 
-		const FVector End = Fire ? WFirePropagation::GetSurfacePoint(Target) : Target->GetActorLocation();
-		if (GetWorld()->LineTraceSingleByChannel(Block, Center, End, ECC_Visibility, Params) && Block.GetActor() != Target)
+		const FVector End = Fire ? (Fire->HasExplicitSurface() ? Fire->GetSurfaceBounds().GetClosestPointTo(Center) :
+			WFirePropagation::GetSurfacePoint(Target)) : Target->GetActorLocation();
+		if (GetWorld()->LineTraceSingleByChannel(Block, Center, End, ECC_Visibility, Params) &&
+			(Fire && Fire->HasExplicitSurface() ? Block.GetComponent() != Hit.GetComponent() : Block.GetActor() != Target))
 			continue;
 
-		Applied.Add(Target);
-		if (Fire)
+		// 환경은 부위별 한 번, 전투 피해는 Actor별 한 번으로 각각 중복을 제거한다.
+		if (Fire && !AppliedSurfaces.Contains(Fire))
 		{
+			AppliedSurfaces.Add(Fire);
 			Fire->TryApplySkillSuppression(AbilityTags, SuppressionPower);
 			Fire->TryApplySkillIgnition(AbilityTags, IgnitionChance);
 		}
 
-		if (bHostile)
+		if (bHostile && !DamagedActors.Contains(Target))
+		{
+			DamagedActors.Add(Target);
 			UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
+		}
 	}
 	// 테스트용 범위 표시이며 정식 효과는 동일 판정 중심·반경을 사용한다.
 	DrawDebugSphere(GetWorld(), Center, Radius, 24, FColor::Cyan, false, 0.4f, 0, 2);
