@@ -119,7 +119,7 @@ void AWMissionLoopHUD::DrawHUD()
 	if (Station)
 	{
 		Line(TEXT("소방군 거점  |  미션 패널 선택 → 출동 포탈  |  [K] 술법과 수련  [I] 강화석·써클"));
-		Line(FString::Printf(TEXT("선택: %s"), *Station->GetSelectedMissionId().ToString()));
+		Line(FString::Printf(TEXT("선택: %s"), *Station->GetSelectedMissionDisplayName().ToString()));
 		if (Station->HasLastResult())
 		{
 			const FWMissionResult Result = Station->GetLastResult();

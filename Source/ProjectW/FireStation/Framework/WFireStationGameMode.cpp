@@ -6,6 +6,8 @@
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/PlayerController.h"
+#include "Math/RandomStream.h"
 #include "Misc/PackageName.h"
 #include "Kismet/GameplayStatics.h"
 #include "ProjectW/Mission/Data/WMissionDefinition.h"
@@ -20,6 +22,7 @@ AWFireStationGameMode::AWFireStationGameMode()
 void AWFireStationGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	GenerateMissionOffers();
 	TravelFailureHandle = GEngine->OnTravelFailure().AddUObject(this, &ThisClass::HandleTravelFailure);
 	if (UGameInstance* Instance = GetGameInstance()) bHasLastResult = Instance->GetSubsystem<UWMissionResultTransfer>()->Consume(LastResult);
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Station Ready PreviousResult=%d Attempt=%s"), bHasLastResult, *LastResult.AttemptId.ToString());
@@ -28,7 +31,65 @@ void AWFireStationGameMode::BeginPlay()
 void AWFireStationGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (GEngine) GEngine->OnTravelFailure().Remove(TravelFailureHandle);
+	OnMissionBoardRequested.Clear();
 	Super::EndPlay(EndPlayReason);
+}
+
+void AWFireStationGameMode::GenerateMissionOffers()
+{
+	MissionOffers.Reset();
+	if (!IsValid(MissionDataTable) || MissionDataTable->GetRowStruct() != FWMissionDefinition::StaticStruct())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("MissionBoard has no valid mission table"));
+		return;
+	}
+
+	TArray<FWStationMissionOffer> Candidates;
+	for (const FName Id : MissionDataTable->GetRowNames())
+	{
+		const FWMissionDefinition* Definition = FindMissionDefinition(Id);
+		if (Definition && !Definition->MissionLevel.IsNull() &&
+			FPackageName::DoesPackageExist(Definition->MissionLevel.ToSoftObjectPath().GetLongPackageName()))
+		{
+			Candidates.Add({ Id, FText::FromName(Definition->DisplayName.IsNone() ? Id : Definition->DisplayName) });
+		}
+	}
+
+	Candidates.Sort([](const FWStationMissionOffer& A, const FWStationMissionOffer& B)
+	{
+		return A.MissionId.LexicalLess(B.MissionId);
+	});
+	const int32 Count = FMath::Clamp(MissionOfferCount, 0, Candidates.Num());
+	if (Count < Candidates.Num())
+	{
+		// 앞에서부터 표본을 하나씩 확정한다. 선택한 행은 이후 추첨에 다시 들어가지 않는다.
+		const FRandomStream Random(FMath::Rand());
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			Candidates.Swap(Index, Random.RandRange(Index, Candidates.Num() - 1));
+		}
+		Candidates.SetNum(Count);
+	}
+
+	MissionOffers = MoveTemp(Candidates);
+	UE_LOG(LogTemp, Log, TEXT("MissionBoard ready offers=%d"), MissionOffers.Num());
+}
+
+bool AWFireStationGameMode::CanOpenMissionBoard(const APlayerController* Requester) const
+{
+	return !bMissionTravelRequested && IsValid(Requester) && Requester->GetWorld() == GetWorld() && IsValid(Requester->GetPawn());
+}
+
+bool AWFireStationGameMode::RequestMissionBoard(APlayerController* Requester)
+{
+	if (!CanOpenMissionBoard(Requester))
+	{
+		return false;
+	}
+
+	// 실제 표시와 입력 모드는 현재 플레이어의 메뉴 연결자가 처리한다.
+	OnMissionBoardRequested.Broadcast(Requester);
+	return true;
 }
 
 void AWFireStationGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::Type Type, const FString& Error)
@@ -40,14 +101,16 @@ void AWFireStationGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::T
 
 bool AWFireStationGameMode::SelectMission(FName MissionId)
 {
-	if (bMissionTravelRequested || MissionId.IsNone() || !IsValid(MissionDataTable) || MissionDataTable->GetRowStruct() != FWMissionDefinition::StaticStruct())
+	if (bMissionTravelRequested || !MissionOffers.ContainsByPredicate([MissionId](const FWStationMissionOffer& Offer)
+	{
+		return Offer.MissionId == MissionId;
+	}))
 	{
 		return false;
 	}
 
-	const FWMissionDefinition* Mission = MissionDataTable->FindRow<FWMissionDefinition>(
-		MissionId, TEXT("AWFireStationGameMode::SelectMission"), false);
-	if (!Mission)
+	const FWMissionDefinition* Mission = FindMissionDefinition(MissionId);
+	if (!Mission || Mission->MissionLevel.IsNull())
 	{
 		return false;
 	}
@@ -91,11 +154,22 @@ bool AWFireStationGameMode::TryStartSelectedMission()
 
 const FWMissionDefinition* AWFireStationGameMode::GetSelectedMissionDefinition() const
 {
-	if (SelectedMissionId.IsNone() || !IsValid(MissionDataTable) || MissionDataTable->GetRowStruct() != FWMissionDefinition::StaticStruct())
+	return FindMissionDefinition(SelectedMissionId);
+}
+
+const FWMissionDefinition* AWFireStationGameMode::FindMissionDefinition(FName MissionId) const
+{
+	if (MissionId.IsNone() || !IsValid(MissionDataTable) || MissionDataTable->GetRowStruct() != FWMissionDefinition::StaticStruct())
 	{
 		return nullptr;
 	}
 
 	return MissionDataTable->FindRow<FWMissionDefinition>(
-		SelectedMissionId, TEXT("AWFireStationGameMode::GetSelectedMissionDefinition"), false);
+		MissionId, TEXT("Station mission definition"), false);
+}
+
+FText AWFireStationGameMode::GetSelectedMissionDisplayName() const
+{
+	const FWMissionDefinition* Mission = GetSelectedMissionDefinition();
+	return Mission ? FText::FromName(Mission->DisplayName.IsNone() ? SelectedMissionId : Mission->DisplayName) : FText::GetEmpty();
 }

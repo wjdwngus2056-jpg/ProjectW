@@ -5,6 +5,8 @@
 
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 
 AWMissionPanel::AWMissionPanel()
@@ -22,13 +24,11 @@ AWMissionPanel::AWMissionPanel()
 
 bool AWMissionPanel::CanInteract(AActor* Interactor) const
 {
-	if (!IsValid(Interactor) || MissionId.IsNone())
-	{
-		return false;
-	}
-
+	const APawn* Pawn = Cast<APawn>(Interactor);
 	const UWorld* World = GetWorld();
-	if (!World || Interactor->GetWorld() != World || !World->GetAuthGameMode<AWFireStationGameMode>())
+	const auto* Station = World ? World->GetAuthGameMode<AWFireStationGameMode>() : nullptr;
+	if (!IsValid(Pawn) || Pawn->GetWorld() != World || !Station ||
+		!Station->CanOpenMissionBoard(Cast<APlayerController>(Pawn->GetController())))
 	{
 		return false;
 	}
@@ -47,8 +47,8 @@ bool AWMissionPanel::TryInteract(AActor* Interactor)
 
 	if (AWFireStationGameMode* GameMode = GetWorld()->GetAuthGameMode<AWFireStationGameMode>())
 	{
-		// 데이터 행 검증과 선택 상태 변경은 GameMode가 담당한다.
-		return GameMode->SelectMission(MissionId);
+		// 직접 선택하지 않고 상호작용한 플레이어에게 현재의 제안 목록을 연다.
+		return GameMode->RequestMissionBoard(Cast<APlayerController>(CastChecked<APawn>(Interactor)->GetController()));
 	}
 
 	return false;
@@ -56,5 +56,5 @@ bool AWMissionPanel::TryInteract(AActor* Interactor)
 
 FText AWMissionPanel::GetInteractionText(AActor* Interactor) const
 {
-	return NSLOCTEXT("Interaction", "SelectMission", "미션 선택");
+	return NSLOCTEXT("Interaction", "OpenMissionBoard", "미션 게시판 열기");
 }

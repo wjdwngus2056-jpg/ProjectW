@@ -201,22 +201,15 @@ assert unreal.DataTableFunctionLibrary.fill_data_table_from_json_file(table, str
 table.get_editor_property('asset_import_data').scripted_add_filename(str(ROOT / 'Content/Mission/Data/DT_MissionDefinition.json'), 0, '')
 save(table)
 
-# 거점에는 새 미션 패널 하나만 추가한다. 기존 테스트 패널·출동 포탈과 그 설정은 보존한다.
+# 거점의 기존 게시판과 출동 포탈을 공통 미션 선택에 사용한다.
 unreal.EditorLoadingAndSavingUtils.load_map(STATION)
-existing = [a for a in ACTORS.get_all_level_actors() if unreal.Name(TAG) in a.tags]
-for actor in existing:
-    assert ACTORS.destroy_actor(actor)
-portal = next(a for a in ACTORS.get_all_level_actors() if isinstance(a, unreal.WPortal) and a.get_editor_property('use_selected_mission'))
+station_actors = ACTORS.get_all_level_actors()
+panel = next(a for a in station_actors if isinstance(a, unreal.WMissionPanel) and a.get_actor_label() == 'BP_MissionPanel')
+portal = next(a for a in station_actors if isinstance(a, unreal.WPortal) and a.get_editor_property('use_selected_mission'))
 portal_pos = portal.get_actor_location()
-panel_pos = (portal_pos.x + 360, portal_pos.y - 200, portal_pos.z)
-panel = spawn(unreal.WMissionPanel, 'FirstMissionPanel', panel_pos, 'StationSelection')
-panel.set_editor_property('mission_id', 'Mission_FirstCourtyard')
-piece('FirstPanelPost', (panel_pos[0], panel_pos[1], panel_pos[2] + 15), (20, 20, 110), 'Timber', 'StationSelection')
-piece('FirstPanelBoard', (panel_pos[0], panel_pos[1], panel_pos[2] + 65), (24, 180, 75), 'Teal', 'StationSelection')
-label('FirstMissionSelection', 'FIRST MISSION [TEMP]', (panel_pos[0] - 25, panel_pos[1], panel_pos[2] + 130), 26)
-snapshot['station_panel'] = list(panel_pos)
+panel_pos = panel.get_actor_location()
+snapshot['station_panel'] = [panel_pos.x, panel_pos.y, panel_pos.z]
 snapshot['station_portal'] = [portal_pos.x, portal_pos.y, portal_pos.z]
-assert unreal.EditorLoadingAndSavingUtils.save_current_level()
 assert hashlib.sha256(test_file.read_bytes()).hexdigest() == test_hash, '기존 테스트 맵 파일 변경 감지'
 snapshot['test_mission_sha256'] = test_hash
 (HERE / 'LayoutSnapshot.json').write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

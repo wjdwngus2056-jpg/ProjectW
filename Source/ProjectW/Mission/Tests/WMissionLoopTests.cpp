@@ -8,10 +8,12 @@
 #include "Engine/DataTable.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
+#include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Mission/Data/WMissionDefinition.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
@@ -145,6 +147,70 @@ bool FWMissionTransferTest::RunTest(const FString& Parameters)
 	Transfer->Store(Result);
 	Transfer->Clear();
 	TestFalse(TEXT("Abandoned transfer cleared"), Transfer->Consume(Received));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWStationMissionBoardTest, "ProjectW.MissionLoop.BoardOffers",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FWStationMissionBoardTest::RunTest(const FString& Parameters)
+{
+	for (const int32 Available : { 0, 2, 3, 6 })
+	{
+		// 빈 테스트 월드에서도 실제 거점 GameMode의 한 방문 초기화를 사용한다.
+		auto* Instance = NewObject<UGameInstance>(GEngine);
+		Instance->InitializeStandalone();
+		UWorld* World = Instance->GetWorld();
+		ON_SCOPE_EXIT
+		{
+			World->EndPlay(EEndPlayReason::Quit);
+			Instance->Shutdown();
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+		};
+
+		FURL URL;
+		URL.AddOption(TEXT("game=/Script/ProjectW.WFireStationGameMode"));
+		World->SetGameMode(URL);
+		auto* Station = World->GetAuthGameMode<AWFireStationGameMode>();
+		if (!TestNotNull(TEXT("Station GameMode"), Station))
+		{
+			return false;
+		}
+
+		auto* Table = NewObject<UDataTable>(Station);
+		Table->RowStruct = FWMissionDefinition::StaticStruct();
+		Table->AddRow(TEXT("NoDestination"), FWMissionDefinition());
+		FWMissionDefinition Definition;
+		Definition.DisplayName = TEXT("Board test destination");
+		Definition.MissionLevel = TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/L_Prototype_Mission.L_Prototype_Mission")));
+		for (int32 Index = 0; Index < Available; ++Index)
+		{
+			Table->AddRow(FName(*FString::Printf(TEXT("Offer_%d"), Index)), Definition);
+		}
+		FindFProperty<FObjectProperty>(Station->GetClass(), TEXT("MissionDataTable"))->SetObjectPropertyValue_InContainer(Station, Table);
+		World->InitializeActorsForPlay(URL);
+		World->BeginPlay();
+
+		const auto& Offers = Station->GetMissionOffers();
+		TestEqual(TEXT("Offer count is the smaller of three and the valid mission count"), Offers.Num(), FMath::Min(3, Available));
+		TSet<FName> Ids;
+		for (const FWStationMissionOffer& Offer : Offers)
+		{
+			Ids.Add(Offer.MissionId);
+			TestTrue(TEXT("Offer has a defined destination"), Offer.MissionId != TEXT("NoDestination"));
+		}
+		TestEqual(TEXT("Offers never repeat an ID"), Ids.Num(), Offers.Num());
+		TestFalse(TEXT("Opening a station requires an explicit choice before departure"), Station->CanStartSelectedMission());
+		TestFalse(TEXT("Unlisted mission cannot be chosen"), Station->SelectMission(TEXT("NoDestination")));
+		if (!Offers.IsEmpty())
+		{
+			TestTrue(TEXT("An offered row can be selected"), Station->SelectMission(Offers.Last().MissionId));
+			TestFalse(TEXT("Invalid choice cannot replace a valid selection"), Station->SelectMission(TEXT("MissingRow")));
+			TestEqual(TEXT("One confirmed mission ID is retained"), Station->GetSelectedMissionId(), Offers.Last().MissionId);
+			TestTrue(TEXT("Departure is enabled after choosing"), Station->CanStartSelectedMission());
+		}
+	}
 	return true;
 }
 #endif

@@ -8,12 +8,15 @@
 #include "WMissionUIBridge.generated.h"
 
 class AWMissionGameState;
+class AWFireStationGameMode;
 class UWHealthComponent;
 class UDataTable;
 class UWMissionHUDWidget;
 class UWMissionResultWidget;
+class UWMissionBoardWidget;
 class AGameStateBase;
 class UWMenuHost;
+class UWMenuWidget;
 struct FStreamableHandle;
 
 /** 로컬 HUD 수명의 연결자. 도메인 구독·값 변환·화면 등록 로드와 복귀 요청만 담당한다. */
@@ -56,9 +59,17 @@ private:
 	void CloseScreen(bool bResult);
 	void ReportRegistrationError(const FString& Message);
 
+	/** 거점 요청을 로컬 메뉴와 연결한다. 제안·선택 검증은 거점 GameMode가 담당한다. */
+	void OpenMissionBoard(APlayerController* Requester);
+	void HandleMenuOpened(FName Id, UWMenuWidget* Widget);
+	void HandleMenuClosed();
+	void SelectBoardMission(FName MissionId);
+
 	// 이 연결자 밖으로 게임플레이 참조를 내보내지 않는다.
 	TWeakObjectPtr<APlayerController> Controller;
 	TWeakObjectPtr<UWMenuHost> MenuHost;
+	TWeakObjectPtr<AWFireStationGameMode> StationMode;
+	TWeakObjectPtr<UWMissionBoardWidget> MissionBoard;
 	TWeakObjectPtr<AWMissionGameState> MissionState;
 	TWeakObjectPtr<UWHealthComponent> HealthSource;
 	FDelegateHandle MissionHandle;
