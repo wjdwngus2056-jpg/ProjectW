@@ -9,7 +9,16 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "BrainComponent.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISense_Sight.h"
+#include "ProjectW/AI/Controller/WAIController.h"
+#include "ProjectW/AI/Data/WAIAgentProfile.h"
+#include "ProjectW/AI/Tasks/BTTask_WAction.h"
+#include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
@@ -176,6 +185,152 @@ bool FWBoltPlayerCollisionTest::RunTest(const FString& Parameters)
 	TestWorld.Advance(0.6f);
 	TestEqual(TEXT("Hostile bolt reaches the player at a different height"), Health->GetHealth(), HealthBefore - 10.0f);
 	TestTrue(TEXT("Hostile bolt impact does not move the player"), Character->GetActorLocation().Equals(PositionBefore));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWSharedFireBoltTest, "ProjectW.Skills.SharedFireBolt",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FWSharedFireBoltTest::RunTest(const FString& Parameters)
+{
+	UClass* FireClass = LoadClass<UWAbility_Bolt>(nullptr, TEXT("/Game/AbilitySystem/Bolts/AS_FireBolt.AS_FireBolt_C"));
+	auto* RangedProfile = LoadObject<UWAIAgentProfile>(nullptr, TEXT("/Game/AI/Prototype/DA_FirstMissionRanged.DA_FirstMissionRanged"));
+	auto* FollowerProfile = LoadObject<UWAIAgentProfile>(nullptr, TEXT("/Game/AI/Prototype/DA_PrototypeFollower.DA_PrototypeFollower"));
+	if (!TestNotNull(TEXT("Fire Bolt definition"), FireClass) || !TestNotNull(TEXT("Ranged profile"), RangedProfile) ||
+		!TestNotNull(TEXT("Follower profile"), FollowerProfile))
+	{
+		return false;
+	}
+
+	FWSkillTestWorld TestWorld(true);
+	TestWorld.World->CreateAISystem();
+	auto* Player = TestWorld.World->SpawnActor<AWPlayerCharacter>(FVector(0, 0, 100), FRotator::ZeroRotator);
+	Player->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+	auto* PlayerSkills = Player->FindComponentByClass<UWSkillComponent>();
+	TestTrue(TEXT("Player can equip identical Fire Bolt without an unlock rule"), PlayerSkills->TryEquipAbility(EWAbilitySlot::BasicAttack, FireClass));
+
+	auto SpawnAgent = [&](UWAIAgentProfile* Profile, FVector Position)
+	{
+		const FTransform Transform(FRotator(0, 180, 0), Position);
+		auto* Agent = TestWorld.World->SpawnActorDeferred<AWAICharacter>(AWAICharacter::StaticClass(), Transform);
+		Agent->Profile = Profile;
+		FWSkillTestWorld::SetClass(Agent->FindComponentByClass<UWSkillComponent>(), TEXT("BasicAbilityClass"), FireClass);
+		Agent->FinishSpawning(Transform);
+		Agent->GetCharacterMovement()->DisableMovement();
+		// 인지 후보 주입 후 요청 한 번을 관찰한다. 반복 BT 실행으로 결과가 섞이지 않게 한다.
+		if (auto* AI = Cast<AWAIController>(Agent->GetController()))
+		{
+			AI->GetBrainComponent()->StopLogic(TEXT("Single request observation"));
+		}
+		return Agent;
+	};
+	auto* Enemy = SpawnAgent(RangedProfile, FVector(600, 0, 100));
+	auto* EnemySkills = Enemy->FindComponentByClass<UWSkillComponent>();
+	auto* Controller = Cast<AWAIController>(Enemy->GetController());
+	if (!TestNotNull(TEXT("Enemy uses common controller"), Controller))
+	{
+		return false;
+	}
+	auto* Ally = SpawnAgent(RangedProfile, FVector(300, 0, 100));
+	const auto* PlayerHealth = Player->FindComponentByClass<UWHealthComponent>();
+	const auto* AllyHealth = Ally->FindComponentByClass<UWHealthComponent>();
+	const float InitialHealth = PlayerHealth->GetHealth();
+	const FVector InitialPosition = Player->GetActorLocation();
+	FWAbilityContext EnemyAim;
+	EnemyAim.AimDirection = -FVector::ForwardVector;
+	EnemyAim.TargetActor = Player;
+	Controller->GetAIPerceptionComponent()->RegisterStimulus(Player,
+		FAIStimulus(*GetDefault<UAISense_Sight>(), 1.0f, InitialPosition, Enemy->GetActorLocation()));
+	Controller->GetAIPerceptionComponent()->ProcessStimuli();
+	TestTrue(TEXT("AI selects Fire Bolt from its range hint"), Controller->TryExecuteAction(EWAIAction::EngageHostile));
+	TestEqual(TEXT("Fire Bolt prepares before launch"), EnemySkills->GetEquippedAbility(EWAbilitySlot::BasicAttack)->GetState(), EWAbilityState::Preparing);
+	TestEqual(TEXT("Windup creates no damaging projectile"), CountBolts(TestWorld.World), 0);
+	TestWorld.Advance(0.72f);
+	TestEqual(TEXT("Windup launches exactly one bolt"), CountBolts(TestWorld.World), 1);
+	Player->SetActorLocation(FVector(0, 220, 100));
+	TestWorld.Advance(2.0f);
+	TestEqual(TEXT("A visible flying bolt can be dodged sideways"), PlayerHealth->GetHealth(), InitialHealth);
+	TestEqual(TEXT("Miss expires at the configured travel limit"), CountBolts(TestWorld.World), 0);
+
+	Player->SetActorLocation(InitialPosition);
+	TestTrue(TEXT("Enemy retries after cooldown"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).IsAccepted());
+	TestWorld.Advance(2.7f);
+	TestEqual(TEXT("Enemy bolt damages separate player hit capsule once"), PlayerHealth->GetHealth(), InitialHealth - 12.0f);
+	TestTrue(TEXT("Impact preserves player position"), Player->GetActorLocation().Equals(InitialPosition));
+	TestEqual(TEXT("Same-team pawn is ignored by path and projectile"), AllyHealth->GetHealth(), 100.0f);
+	Ally->Destroy();
+
+	// 엄폐는 시작 시 거부하고, 예고 중 새로 생긴 엄폐도 커밋 시 거부한다.
+	auto* Wall = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(FVector(300, 0, 100), FRotator::ZeroRotator);
+	TestEqual(TEXT("Covered target is rejected"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).Status, EWAbilityRequestStatus::CustomConditionFailed);
+	Wall->SetActorLocation(FVector(300, 300, 100));
+	TestTrue(TEXT("Clear target starts windup"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).IsAccepted());
+	Wall->SetActorLocation(FVector(300, 0, 100));
+	TestWorld.Advance(0.8f);
+	TestEqual(TEXT("Cover appearing during windup prevents launch"), CountBolts(TestWorld.World), 0);
+	TestEqual(TEXT("Failed commit consumes no cooldown"), EnemySkills->GetCooldownRemaining(TEXT("FireBolt")), 0.0f);
+	Wall->SetActorLocation(FVector(300, 300, 100));
+	TestTrue(TEXT("Shot before cover appears"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).IsAccepted());
+	TestWorld.Advance(0.72f);
+	Wall->SetActorLocation(FVector(300, 0, 100));
+	TestWorld.Advance(2.0f);
+	TestEqual(TEXT("Flight hits first cover once"), Wall->HitCount, 1);
+	TestEqual(TEXT("Cover prevents player damage"), PlayerHealth->GetHealth(), InitialHealth - 12.0f);
+	Wall->Destroy();
+	Player->SetActorLocation(FVector(-800, 0, 100));
+	TestEqual(TEXT("Out of range request rejected"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).Status, EWAbilityRequestStatus::CustomConditionFailed);
+	Player->SetActorLocation(InitialPosition);
+	TestTrue(TEXT("Cancelable windup starts"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).IsAccepted());
+	EnemySkills->SetSkillsEnabled(false);
+	TestWorld.Advance(0.8f);
+	TestEqual(TEXT("Disable clears pending launch"), CountBolts(TestWorld.World), 0);
+	Enemy->SetActorLocation(FVector(600, 400, 100));
+
+	// 동료 NPC도 같은 정의와 Controller를 사용해 적대 팀을 맞힌다.
+	auto* Follower = SpawnAgent(FollowerProfile, InitialPosition);
+	Player->SetActorLocation(FVector(-250, 400, 100));
+	auto* FollowerAI = Cast<AWAIController>(Follower->GetController());
+	if (!TestNotNull(TEXT("Follower uses common controller"), FollowerAI))
+	{
+		return false;
+	}
+	Enemy->SetAgentEnabled(true);
+	CastChecked<AWAIController>(Enemy->GetController())->GetBrainComponent()->StopLogic(TEXT("Target only"));
+	FollowerAI->GetAIPerceptionComponent()->RegisterStimulus(Enemy,
+		FAIStimulus(*GetDefault<UAISense_Sight>(), 1.0f, Enemy->GetActorLocation(), Follower->GetActorLocation()));
+	FollowerAI->GetAIPerceptionComponent()->ProcessStimuli();
+	TestTrue(TEXT("Follower selects same Fire Bolt"), FollowerAI->TryExecuteAction(EWAIAction::EngageHostile));
+	TestWorld.Advance(2.0f);
+	const auto* EnemyHealth = Enemy->FindComponentByClass<UWHealthComponent>();
+	TestEqual(TEXT("Follower bolt damages hostile team"), EnemyHealth->GetHealth(), 88.0f);
+	Follower->Destroy();
+
+	FWAbilityContext CursorAim;
+	CursorAim.AimDirection = FVector::ForwardVector;
+	CursorAim.bHasAimLocation = true;
+	CursorAim.AimLocation = Enemy->GetActorLocation();
+	TestTrue(TEXT("Player surface context runs identical definition"), PlayerSkills->TryActivateSlot(EWAbilitySlot::BasicAttack, CursorAim).IsAccepted());
+	TestWorld.Advance(2.0f);
+	TestEqual(TEXT("Player Fire Bolt uses same damage path"), EnemyHealth->GetHealth(), 76.0f);
+
+	// 실제 충돌의 Fire 태그·확률 스냅샷을 확인한다. 지속 확산은 켜지 않고 시전자 기본 확률만 고정한다.
+	auto* Emitter = NewObject<UWFireEmitterComponent>(Player);
+	Player->AddInstanceComponent(Emitter);
+	Emitter->SpreadSettings.IgnitionProbability = 1.0f;
+	Emitter->RegisterComponent();
+	auto* Fuel = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(FVector(150, 400, 100), FRotator::ZeroRotator);
+	auto* Fire = NewObject<UWFireStateComponent>(Fuel);
+	Fuel->AddInstanceComponent(Fire);
+	Fire->RegisterComponent();
+	CursorAim.AimLocation = Fuel->GetActorLocation();
+	TestWorld.Advance(PlayerSkills->GetCooldownRemaining(TEXT("FireBolt")) + 0.1f);
+	TestTrue(TEXT("Fire Bolt can target a flammable surface"), PlayerSkills->TryActivateSlot(EWAbilitySlot::BasicAttack, CursorAim).IsAccepted());
+	TestWorld.Advance(0.72f);
+	Emitter->SpreadSettings.IgnitionProbability = 0.0f;
+	TestWorld.Advance(1.0f);
+	TestFalse(TEXT("Launched Fire Bolt retains its ignition snapshot"), Fire->IsExtinguished());
+	TestEqual(TEXT("Environment receives one physical impact"), Fuel->HitCount, 1);
+	TestEqual(TEXT("Shared definition CDO remains idle"), FireClass->GetDefaultObject<UWAbility>()->GetState(), EWAbilityState::Idle);
 	return true;
 }
 #endif
