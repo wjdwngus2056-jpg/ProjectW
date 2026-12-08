@@ -13,6 +13,7 @@
 #include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Math/RandomStream.h"
 #include "Misc/PackageName.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
@@ -25,6 +26,7 @@
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
 #include "ProjectW/Mission/Data/WMissionDefinition.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
+#include "ProjectW/Mission/Placement/WMissionSeedLayout.h"
 #include "ProjectW/Mission/Travel/WMissionResultTransfer.h"
 #include "ProjectW/UI/Mission/WMissionLoopHUD.h"
 #include "ProjectW/Systems/Progression/WPlayerProgression.h"
@@ -53,6 +55,11 @@ void AWMissionGameMode::InitGame(const FString& MapName, const FString& Options,
 		HUDClass = AWMissionLoopHUD::StaticClass();
 	}
 	RequestedMissionId = UGameplayStatics::ParseOption(Options, TEXT("MissionId"));
+
+	if (UGameplayStatics::HasOption(Options, TEXT("MissionSeed")))
+	{
+		RequestedPlacementSeed = UGameplayStatics::ParseOption(Options, TEXT("MissionSeed"));
+	}
 }
 
 void AWMissionGameMode::StartPlay()
@@ -126,6 +133,13 @@ void AWMissionGameMode::InitializeMission()
 		}
 		ExpectedIds.Add(Id);
 	}
+
+	if (!Definition->SeedLayoutId.IsNone() && !ApplySeededPlacement(*Definition))
+	{
+		Fail(TEXT("미션 배치를 준비하지 못했습니다."));
+		return;
+	}
+
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		TInlineComponentArray<UWMissionObjectiveComponent*> Objectives(*It);
@@ -207,6 +221,71 @@ void AWMissionGameMode::InitializeMission()
 	State->NotifyStateChanged();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Prepared Mission=%s Attempt=%s Progress=0/%d"),
 		*State->MissionId.ToString(), *State->AttemptId.ToString(), State->RequiredObjectives);
+}
+
+bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definition) const
+{
+	int32 Seed = 0;
+	if (RequestedPlacementSeed.IsSet())
+	{
+		// 재현용 시드는 잘못된 값을 자동 보정하지 않는다.
+		const TCHAR* SeedText = *RequestedPlacementSeed.GetValue();
+		TCHAR* End = nullptr;
+		const int64 ParsedSeed = FCString::Strtoi64(SeedText, &End, 10);
+		if (End == SeedText || *End != 0 || ParsedSeed < MIN_int32 || ParsedSeed > MAX_int32)
+		{
+			UE_LOG(LogTemp, Error, TEXT("MissionLayout Invalid MissionSeed=%s"), *RequestedPlacementSeed.GetValue());
+			return false;
+		}
+
+		Seed = static_cast<int32>(ParsedSeed);
+	}
+	else
+	{
+		FRandomStream Stream;
+		Stream.GenerateNewSeed();
+		Seed = Stream.GetInitialSeed();
+	}
+
+	AWMissionSeedLayout* Layout = nullptr;
+	for (TActorIterator<AWMissionSeedLayout> It(GetWorld()); It; ++It)
+	{
+		if (It->GetLayoutId() == Definition.SeedLayoutId)
+		{
+			if (Layout)
+			{
+				UE_LOG(LogTemp, Error, TEXT("MissionLayout Duplicate Layout=%s"), *Definition.SeedLayoutId.ToString());
+				return false;
+			}
+
+			Layout = *It;
+		}
+	}
+
+	if (!Layout)
+	{
+		UE_LOG(LogTemp, Error, TEXT("MissionLayout Missing Layout=%s"), *Definition.SeedLayoutId.ToString());
+		return false;
+	}
+
+	// 진입과 탈출 지점은 미션 맵에 고정하며 기존 선택·상호작용 경로를 사용한다.
+	const AWMissionExtractionPoint* Extraction = nullptr;
+	for (TActorIterator<AWMissionExtractionPoint> It(GetWorld()); It; ++It)
+	{
+		if (It->ExtractionId == Definition.ExtractionPointId)
+		{
+			Extraction = *It;
+			break;
+		}
+	}
+
+	if (!Extraction)
+	{
+		UE_LOG(LogTemp, Error, TEXT("MissionLayout Missing extraction Layout=%s"), *Definition.SeedLayoutId.ToString());
+		return false;
+	}
+
+	return Layout->TryApply(Seed, *Extraction);
 }
 
 void AWMissionGameMode::BeginEntrySequence()
