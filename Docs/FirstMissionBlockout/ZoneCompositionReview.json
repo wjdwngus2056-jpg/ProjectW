@@ -7,7 +7,7 @@
       "zone_assets": [
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Alley.BP_Zone_Alley_C",
-          "meshes": 9
+          "meshes": 15
         },
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Courtyard.BP_Zone_Courtyard_C",
@@ -15,12 +15,12 @@
         },
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Detour.BP_Zone_Detour_C",
-          "meshes": 16
+          "meshes": 22
         }
       ],
       "targets": {
         "FM_RescueCitizen_Temporary": {
-          "length_cm": 3625.4,
+          "length_cm": 3630.9,
           "points": [
             [
               -1770.0,
@@ -29,11 +29,11 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
               5.0
             ],
             [
-              -988.0,
+              -1178.0,
               494.0,
               5.0
             ],
@@ -55,7 +55,7 @@
           ]
         },
         "FM_DesignatedThreat01_Temporary": {
-          "length_cm": 3885.9,
+          "length_cm": 3891.5,
           "points": [
             [
               -1770.0,
@@ -64,11 +64,11 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
               5.0
             ],
             [
-              -988.0,
+              -1178.0,
               494.0,
               5.0
             ],
@@ -90,7 +90,7 @@
           ]
         },
         "FM_DesignatedThreat02_Temporary": {
-          "length_cm": 3878.6,
+          "length_cm": 3884.1,
           "points": [
             [
               -1770.0,
@@ -99,11 +99,11 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
               5.0
             ],
             [
-              -988.0,
+              -1178.0,
               494.0,
               5.0
             ],
@@ -130,7 +130,7 @@
           ]
         },
         "FM_DesignatedThreat03_Temporary": {
-          "length_cm": 2969.5,
+          "length_cm": 2972.1,
           "points": [
             [
               -1770.0,
@@ -139,7 +139,12 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
+              5.0
+            ],
+            [
+              -1178.0,
+              494.0,
               5.0
             ],
             [
@@ -150,7 +155,7 @@
           ]
         },
         "FM_CourtyardFuel00_Temporary": {
-          "length_cm": 4246.9,
+          "length_cm": 4252.5,
           "points": [
             [
               -1770.0,
@@ -159,11 +164,11 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
               5.0
             ],
             [
-              -988.0,
+              -1178.0,
               494.0,
               5.0
             ],
@@ -185,7 +190,7 @@
           ]
         },
         "FM_CourtyardFuel01_Temporary": {
-          "length_cm": 4119.0,
+          "length_cm": 4119.6,
           "points": [
             [
               -1770.0,
@@ -194,7 +199,12 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
+              5.0
+            ],
+            [
+              -1178.0,
+              494.0,
               5.0
             ],
             [
@@ -220,7 +230,7 @@
           ]
         },
         "FM_CourtyardFuel02_Temporary": {
-          "length_cm": 3878.5,
+          "length_cm": 3879.0,
           "points": [
             [
               -1770.0,
@@ -229,7 +239,12 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
+              5.0
+            ],
+            [
+              -1178.0,
+              494.0,
               5.0
             ],
             [
@@ -250,7 +265,7 @@
           ]
         },
         "extraction": {
-          "length_cm": 3625.4,
+          "length_cm": 3630.9,
           "points": [
             [
               250.0,
@@ -268,13 +283,13 @@
               5.0
             ],
             [
-              -988.0,
+              -1178.0,
               494.0,
               5.0
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
               5.0
             ],
             [
@@ -287,7 +302,7 @@
       },
       "closed_routes": {
         "alley": {
-          "length_cm": 3625.4,
+          "length_cm": 3630.9,
           "points": [
             [
               -1770.0,
@@ -296,11 +311,11 @@
             ],
             [
               -1197.0,
-              475.0,
+              456.0,
               5.0
             ],
             [
-              -988.0,
+              -1178.0,
               494.0,
               5.0
             ],
@@ -384,7 +399,7 @@
       "zone_assets": [
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Alley.BP_Zone_Alley_C",
-          "meshes": 9
+          "meshes": 15
         },
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Courtyard.BP_Zone_Courtyard_C",
@@ -392,12 +407,12 @@
         },
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Detour.BP_Zone_Detour_C",
-          "meshes": 16
+          "meshes": 22
         }
       ],
       "targets": {
         "FM_RescueCitizen_Temporary": {
-          "length_cm": 2835.9,
+          "length_cm": 2823.1,
           "points": [
             [
               -1770.0,
@@ -406,6 +421,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -417,7 +437,7 @@
           ]
         },
         "FM_DesignatedThreat01_Temporary": {
-          "length_cm": 3632.4,
+          "length_cm": 3618.9,
           "points": [
             [
               -1770.0,
@@ -426,6 +446,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -442,7 +467,7 @@
           ]
         },
         "FM_DesignatedThreat02_Temporary": {
-          "length_cm": 3711.6,
+          "length_cm": 3698.2,
           "points": [
             [
               -1770.0,
@@ -451,6 +476,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -462,7 +492,7 @@
           ]
         },
         "FM_DesignatedThreat03_Temporary": {
-          "length_cm": 4159.6,
+          "length_cm": 4146.1,
           "points": [
             [
               -1770.0,
@@ -471,6 +501,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -487,7 +522,7 @@
           ]
         },
         "FM_CourtyardFuel00_Temporary": {
-          "length_cm": 3064.4,
+          "length_cm": 3050.8,
           "points": [
             [
               -1770.0,
@@ -496,6 +531,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -512,7 +552,7 @@
           ]
         },
         "FM_CourtyardFuel01_Temporary": {
-          "length_cm": 4360.9,
+          "length_cm": 4347.4,
           "points": [
             [
               -1770.0,
@@ -521,6 +561,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -542,7 +587,7 @@
           ]
         },
         "FM_CourtyardFuel02_Temporary": {
-          "length_cm": 4444.4,
+          "length_cm": 4433.2,
           "points": [
             [
               -1770.0,
@@ -551,6 +596,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -577,7 +627,7 @@
           ]
         },
         "extraction": {
-          "length_cm": 2835.9,
+          "length_cm": 2823.1,
           "points": [
             [
               180.0,
@@ -585,8 +635,13 @@
               5.0
             ],
             [
-              -1368.0,
+              -1330.0,
               494.0,
+              5.0
+            ],
+            [
+              -1368.0,
+              475.0,
               5.0
             ],
             [
@@ -599,7 +654,7 @@
       },
       "closed_routes": {
         "alley": {
-          "length_cm": 3629.6,
+          "length_cm": 3616.1,
           "points": [
             [
               -1770.0,
@@ -608,6 +663,11 @@
             ],
             [
               -1368.0,
+              475.0,
+              5.0
+            ],
+            [
+              -1330.0,
               494.0,
               5.0
             ],
@@ -691,7 +751,7 @@
       "zone_assets": [
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Alley.BP_Zone_Alley_C",
-          "meshes": 9
+          "meshes": 15
         },
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Courtyard.BP_Zone_Courtyard_C",
@@ -699,21 +759,16 @@
         },
         {
           "asset": "/Game/Mission/FirstMission/Zones/BP_Zone_Detour.BP_Zone_Detour_C",
-          "meshes": 16
+          "meshes": 22
         }
       ],
       "targets": {
         "FM_RescueCitizen_Temporary": {
-          "length_cm": 4179.7,
+          "length_cm": 4176.8,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -722,13 +777,8 @@
               5.0
             ],
             [
-              95.0,
+              114.0,
               494.0,
-              5.0
-            ],
-            [
-              133.0,
-              475.0,
               5.0
             ],
             [
@@ -739,16 +789,11 @@
           ]
         },
         "FM_DesignatedThreat01_Temporary": {
-          "length_cm": 3786.7,
+          "length_cm": 3781.1,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -757,13 +802,13 @@
               5.0
             ],
             [
-              95.0,
+              114.0,
               494.0,
               5.0
             ],
             [
               133.0,
-              475.0,
+              437.0,
               5.0
             ],
             [
@@ -774,16 +819,11 @@
           ]
         },
         "FM_DesignatedThreat02_Temporary": {
-          "length_cm": 3980.5,
+          "length_cm": 3974.6,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -814,16 +854,11 @@
           ]
         },
         "FM_DesignatedThreat03_Temporary": {
-          "length_cm": 2842.3,
+          "length_cm": 2836.4,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -839,16 +874,11 @@
           ]
         },
         "FM_CourtyardFuel00_Temporary": {
-          "length_cm": 3779.7,
+          "length_cm": 3777.0,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -857,13 +887,8 @@
               5.0
             ],
             [
-              95.0,
+              114.0,
               494.0,
-              5.0
-            ],
-            [
-              133.0,
-              475.0,
               5.0
             ],
             [
@@ -874,16 +899,11 @@
           ]
         },
         "FM_CourtyardFuel01_Temporary": {
-          "length_cm": 2911.3,
+          "length_cm": 2905.4,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -899,16 +919,11 @@
           ]
         },
         "FM_CourtyardFuel02_Temporary": {
-          "length_cm": 3881.4,
+          "length_cm": 3875.5,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -929,7 +944,7 @@
           ]
         },
         "extraction": {
-          "length_cm": 4179.7,
+          "length_cm": 4176.8,
           "points": [
             [
               1450.0,
@@ -937,23 +952,13 @@
               5.0
             ],
             [
-              133.0,
-              475.0,
-              5.0
-            ],
-            [
-              95.0,
+              114.0,
               494.0,
               5.0
             ],
             [
               -988.0,
               494.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -966,16 +971,11 @@
       },
       "closed_routes": {
         "alley": {
-          "length_cm": 3689.8,
+          "length_cm": 3682.7,
           "points": [
             [
               -1770.0,
               -700.0,
-              5.0
-            ],
-            [
-              -1026.0,
-              475.0,
               5.0
             ],
             [
@@ -984,13 +984,13 @@
               5.0
             ],
             [
-              95.0,
+              114.0,
               494.0,
               5.0
             ],
             [
               133.0,
-              475.0,
+              437.0,
               5.0
             ],
             [
@@ -1099,28 +1099,5 @@
     "Mission_FirstCourtyard",
     "Mission_Test"
   ],
-  "pass": true,
-  "runtime_startup": {
-    "time_kst": "2026-12-08 21:42",
-    "seed": 17,
-    "variant": "SouthLane",
-    "zones": 3,
-    "subjects": 7,
-    "complete_destination_paths": 7,
-    "required_objectives": 4,
-    "order": [
-      "placed",
-      "current_navigation_built",
-      "destination_paths_complete",
-      "navigation_ready",
-      "objectives_prepared_0_of_4",
-      "mission_started"
-    ],
-    "game_windows_observed": 1,
-    "game_input_injected": false,
-    "exit": "ViewportClosed, exit status 0 at 21:42:30 KST",
-    "screen_capture_completed": false,
-    "full_mission_completed": "unverified",
-    "log": "Saved/Logs/ZoneCompositionPlay.log"
-  }
+  "pass": true
 }
