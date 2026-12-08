@@ -17,6 +17,10 @@ struct PROJECTW_API FWMissionDefinition : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission")
 	TSoftObjectPtr<UWorld> MissionLevel;
 
+	/** 이 ID의 배치 액터를 맵에서 찾는다. 비워 두면 에디터에 놓인 위치로 시작한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Placement")
+	FName SeedLayoutId = NAME_None;
+
 	/** 각 ID에 해당하는 월드 대상이 정확히 하나 필요하다. 실행 중 완료 상태와 분리한 정의다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Objectives")
 	TArray<FName> RequiredObjectiveIds = { TEXT("RescueCitizen") };

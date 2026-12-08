@@ -42,3 +42,11 @@
 검증용 JSON을 `Content`에 두었을 때 에디터가 DataTable 자동 임포트 창을 표시했다. 해당 임포트는 취소하고 작성 도구는 `Scripts/FirstMissionBlockout`, 기록은 `Docs/FirstMissionBlockout`으로 옮겼다. `.gitignore`는 이 두 하위 폴더만 추적하도록 예외를 두며 `Content/Assets` 제외는 유지한다. 이 과정의 자동 재임포트가 만든 무관한 `DT_SkillTree.uasset` 변경은 백업 후 원복하여 미션 PR에 포함하지 않는다.
 
 자동 플레이·새 자동화 테스트 묶음·쿠킹·패키징은 실행하지 않았다. 저장본 검토 commandlet은 오류 0으로 통과했으며 맵 로드·종료의 기존 `UCrowdManager/RecastNavMesh` 경고는 남는다. 플레이 창을 열기 전 사용자가 화면 제어를 중단했고, **실제 한 판 완주는 미확인**이다. 2026-12-08 사용자가 커밋·푸시·PR·develop 머지를 명시적으로 요청하여 이 검증 한계를 PR에 기록한 뒤 통합한다. 플레이 성공과 사용성 완료는 이후 직접 플레이 결과로 별도 확정한다.
+
+## 시드 기반 배치
+
+- 배치 좌표는 레벨의 `Target Point`로 두고 `FM_SeedLayout`에서 배치 후보별로 연결한다. 첫 미션은 `DT_MissionDefinition`의 `SeedLayoutId`로 이 액터를 선택한다. 제작자는 에디터에서 후보 위치를 바꾸고 기존 목표 ID와 적 설정을 그대로 사용할 수 있다. [Epic의 Target Point 안내](https://dev.epicgames.com/documentation/en-us/unreal-engine/target-point-actors-in-unreal-engine)
+- 마당, 북쪽 골목, 남쪽 골목 세 가지 배치를 정렬된 후보 ID와 `FRandomStream`으로 선택한다. 같은 후보 목록과 시드를 쓰면 같은 배치가 적용된다. 정상 출동 시 새 시드를 발급하고, 재현 시에는 맵 이동 옵션에 `?MissionId=Mission_FirstCourtyard?MissionSeed=4`처럼 정수 시드를 붙인다. 적용 결과는 `LogMissionPlacement`에 남는다. [Epic의 Random Streams 안내](https://dev.epicgames.com/documentation/en-us/unreal-engine/random-streams-in-unreal-engine)
+- 고정 진입점에서 각 후보의 구조 대상·지정 적·가연물과 탈출점까지 이어진 경로를 기존 NavMesh에서 확인한다. 위치 적용이 끝나면 목표를 등록하고 미션을 시작한다. 지름길을 막는 가연성 적재물은 기존 자리를 유지한다. [Epic의 NavMesh 갱신 안내](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-how-to-modify-the-navigation-mesh-in-unreal-engine)
+
+`ProjectWEditor Win64 Development` 빌드와 에디터의 후보 위치 21곳에 대한 경로 검사를 통과했다. 시드 `4`로 실행해 `NorthLane` 배치의 액터 7개 이동, 필수 목표 4개 등록, 미션 시작을 플레이 로그에서 순서대로 확인했다. 구조·전투·탈출까지 한 판 완주하는 플레이 확인은 남아 있다.

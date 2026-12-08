@@ -8,6 +8,7 @@
 #include "WMissionGameMode.generated.h"
 
 class UDataTable;
+struct FWMissionDefinition;
 class UWMissionObjectiveComponent;
 class AWMissionExtractionPoint;
 class UWMissionSequenceComponent;
@@ -71,6 +72,9 @@ private:
 	/** 새 시도의 소유 상태와 정의·배치 검증. 오류는 진행 대신 복귀 가능한 실패 결과로 연결한다. */
 	void InitializeMission();
 
+	/** 정의에서 선택한 시드 배치를 목표 등록 전에 적용한다. */
+	bool ApplySeededPlacement(const FWMissionDefinition& Definition) const;
+
 	/** 연출 콜백은 현재 시도·단계와 일치할 때만 한 번 진행한다. */
 	void BeginEntrySequence();
 	void OpenMissionGameplay(const FGuid& AttemptId);
@@ -91,6 +95,7 @@ private:
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type Type, const FString& Error);
 
 	FString RequestedMissionId;
+	TOptional<FString> RequestedPlacementSeed;
 	bool bInvalidStateClass = false;
 
 	/** 초기화 때 고정한 대상만 현재 시도에 보고할 수 있다. 종료 시 월드와 함께 제거된다. */

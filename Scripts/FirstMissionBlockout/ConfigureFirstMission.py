@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import runpy
 import unreal
 
 ROOT = Path(unreal.Paths.project_dir())
@@ -190,6 +191,8 @@ for i in range(1, 4):
     path('threat%02d_to_rescue' % i, snapshot['anchors']['threat%02d' % i], (250, -650, 92))
 path('courtyard_corner_diagonal', (500, -250, 92), (1200, 550, 92))
 assert max(p[1] for p in snapshot['paths']['entry_to_rescue_burning']['points']) > 450, '불을 통과하는 잘못된 경로'
+configure_seeded_placement = runpy.run_path(str(Path(__file__).with_name('ConfigureSeededPlacement.py')))['configure_seeded_placement']
+configure_seeded_placement(world)
 unreal.EditorAssetLibrary.set_metadata_tag(world, 'PrototypePurpose', PURPOSE)
 unreal.EditorAssetLibrary.set_metadata_tag(world, 'MissionId', 'Mission_FirstCourtyard')
 ACTORS.set_selected_level_actors([])
