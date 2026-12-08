@@ -2,6 +2,9 @@
 #include "ProjectW/Mission/Framework/WMissionGameMode.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Blueprint/WidgetBlueprintLibrary.h"
+#include "Components/Button.h"
+#include "Components/PanelWidget.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -26,6 +29,7 @@
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "ProjectW/Mission/Travel/WMissionResultTransfer.h"
 #include "ProjectW/UI/Mission/WMissionLoopHUD.h"
+#include "ProjectW/UI/Mission/WMissionBoardWidget.h"
 
 namespace
 {
@@ -33,7 +37,8 @@ namespace
 	class FWMissionRoundTripCommand : public IAutomationLatentCommand
 	{
 	public:
-		explicit FWMissionRoundTripCommand(FAutomationTestBase* InTest) : Test(InTest) {}
+		explicit FWMissionRoundTripCommand(FAutomationTestBase* InTest, bool bInBoardOnly = false)
+			: Test(InTest), bBoardOnly(bInBoardOnly) {}
 		virtual bool Update() override
 		{
 			const double Now = FPlatformTime::Seconds();
@@ -91,7 +96,21 @@ namespace
 			{
 				AWFireStationGameMode* Station = World->GetAuthGameMode<AWFireStationGameMode>();
 				if (!Station) return false;
-				if (!Test->TestEqual(TEXT("Input selected existing Mission_Test row"), Station->GetSelectedMissionId(), FName(TEXT("Mission_Test")))) return true;
+				// E로 연 등록 메뉴가 준비될 때까지 기존 맵의 실제 비동기 경로를 사용한다.
+				TArray<UUserWidget*> Boards;
+				UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Boards, UWMissionBoardWidget::StaticClass(), true);
+				if (Boards.IsEmpty()) return false;
+				Test->TestTrue(TEXT("Opening the board does not select a mission"), Station->GetSelectedMissionId().IsNone());
+				const FName ChosenId(bBoardOnly ? TEXT("Mission_FirstCourtyard") : TEXT("Mission_Test"));
+				const auto& Offers = Station->GetMissionOffers();
+				const int32 Row = Offers.IndexOfByPredicate([ChosenId](const FWStationMissionOffer& Offer) { return Offer.MissionId == ChosenId; });
+				const auto* List = Cast<UPanelWidget>(Boards[0]->GetWidgetFromName(TEXT("MissionList")));
+				if (!Test->TestTrue(TEXT("The Designer list renders each offer"), List && List->GetChildrenCount() == Offers.Num() && Row != INDEX_NONE)) return true;
+				auto* Entry = Cast<UUserWidget>(List->GetChildAt(Row));
+				auto* Choose = Entry ? Cast<UButton>(Entry->GetWidgetFromName(TEXT("ChooseButton"))) : nullptr;
+				if (!Test->TestNotNull(TEXT("The Designer entry has a choice button"), Choose)) return true;
+				Choose->OnClicked.Broadcast();
+				if (!Test->TestEqual(TEXT("The clicked row becomes the selected mission"), Station->GetSelectedMissionId(), ChosenId)) return true;
 				TActorIterator<AWPortal> Portal(World);
 				if (!Interact(Portal ? *Portal : nullptr)) return true;
 				Next(2); return false;
@@ -101,6 +120,11 @@ namespace
 			if (Stage == 2)
 			{
 				Test->TestTrue(TEXT("Mission starts in progress"), State->GetPhase() == EWMissionPhase::InProgress);
+				if (bBoardOnly)
+				{
+					Test->TestEqual(TEXT("Portal entered the clicked courtyard mission"), State->GetMissionId(), FName(TEXT("Mission_FirstCourtyard")));
+					return true;
+				}
 				Test->TestEqual(TEXT("MissionId read from portal options"), State->GetMissionId(), FName(TEXT("Mission_Test")));
 				Test->TestEqual(TEXT("Redeploy resets progress"), State->GetCompletedObjectives(), 0);
 				Test->TestFalse(TEXT("Redeploy has no result"), State->HasResult());
@@ -172,6 +196,7 @@ namespace
 		}
 	private:
 		FAutomationTestBase* Test;
+		bool bBoardOnly;
 		int32 Stage = 0;
 		int32 Round = 0;
 		FGuid PreviousAttempt;
@@ -185,6 +210,14 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWMissionPlayRoundTripTest, "ProjectW.MissionLo
 bool FWMissionPlayRoundTripTest::RunTest(const FString& Parameters)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWMissionRoundTripCommand(this));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWMissionBoardDepartureTest, "ProjectW.MissionLoop.BoardDeparture",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+bool FWMissionBoardDepartureTest::RunTest(const FString& Parameters)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWMissionRoundTripCommand(this, true));
 	return true;
 }
 #endif

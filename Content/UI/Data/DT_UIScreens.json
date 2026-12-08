@@ -22,5 +22,11 @@
     "Layer": "Menu",
     "WidgetClass": "/Game/UI/SkillTree/WBP_SkillTree.WBP_SkillTree_C",
     "ZOrder": 0
+  },
+  {
+    "Name": "Station.MissionBoard",
+    "Layer": "Menu",
+    "WidgetClass": "/Game/UI/Mission/WBP_MissionBoard.WBP_MissionBoard_C",
+    "ZOrder": 0
   }
 ]

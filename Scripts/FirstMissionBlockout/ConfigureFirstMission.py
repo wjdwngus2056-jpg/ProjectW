@@ -201,7 +201,7 @@ assert unreal.DataTableFunctionLibrary.fill_data_table_from_json_file(table, str
 table.get_editor_property('asset_import_data').scripted_add_filename(str(ROOT / 'Content/Mission/Data/DT_MissionDefinition.json'), 0, '')
 save(table)
 
-# 거점에는 새 미션 패널 하나만 추가한다. 기존 테스트 패널·출동 포탈과 그 설정은 보존한다.
+# 거점에는 공통 미션 목록을 여는 임시 패널 하나를 추가한다.
 unreal.EditorLoadingAndSavingUtils.load_map(STATION)
 existing = [a for a in ACTORS.get_all_level_actors() if unreal.Name(TAG) in a.tags]
 for actor in existing:
@@ -209,8 +209,7 @@ for actor in existing:
 portal = next(a for a in ACTORS.get_all_level_actors() if isinstance(a, unreal.WPortal) and a.get_editor_property('use_selected_mission'))
 portal_pos = portal.get_actor_location()
 panel_pos = (portal_pos.x + 360, portal_pos.y - 200, portal_pos.z)
-panel = spawn(unreal.WMissionPanel, 'FirstMissionPanel', panel_pos, 'StationSelection')
-panel.set_editor_property('mission_id', 'Mission_FirstCourtyard')
+spawn(unreal.WMissionPanel, 'FirstMissionPanel', panel_pos, 'StationSelection')
 piece('FirstPanelPost', (panel_pos[0], panel_pos[1], panel_pos[2] + 15), (20, 20, 110), 'Timber', 'StationSelection')
 piece('FirstPanelBoard', (panel_pos[0], panel_pos[1], panel_pos[2] + 65), (24, 180, 75), 'Teal', 'StationSelection')
 label('FirstMissionSelection', 'FIRST MISSION [TEMP]', (panel_pos[0] - 25, panel_pos[1], panel_pos[2] + 130), 26)

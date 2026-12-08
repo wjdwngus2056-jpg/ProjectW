@@ -2,6 +2,7 @@
 #include "WMissionUIBridge.h"
 
 #include "WMissionHUDWidget.h"
+#include "WMissionBoardWidget.h"
 #include "Engine/LocalPlayer.h"
 #include "ProjectW/Systems/Progression/WPlayerProgression.h"
 #include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
@@ -19,9 +20,15 @@
 #include "ProjectW/Actors/Interfaces/WInteractable.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
+#include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 #include "ProjectW/Mission/Framework/WMissionGameMode.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "ProjectW/UI/Screens/WUIScreenDefinition.h"
+
+namespace
+{
+	const FName MissionBoardScreenId(TEXT("Station.MissionBoard"));
+}
 
 UWMissionUIBridge::UWMissionUIBridge()
 {
@@ -37,12 +44,67 @@ void UWMissionUIBridge::Initialize(APlayerController* OwnerController, UWMenuHos
 	bActive = true;
 	Controller = OwnerController;
 	MenuHost = Host;
+	StationMode = GetWorld()->GetAuthGameMode<AWFireStationGameMode>();
+	if (StationMode.IsValid() && Host)
+	{
+		StationMode->OnMissionBoardRequested.AddUObject(this, &ThisClass::OpenMissionBoard);
+		Host->OnOpened.AddUObject(this, &ThisClass::HandleMenuOpened);
+		Host->OnClosed.AddUObject(this, &ThisClass::HandleMenuClosed);
+	}
+
 	OwnerController->OnPossessedPawnChanged.AddDynamic(this, &ThisClass::HandlePawnChanged);
 	GameStateHandle = GetWorld()->GameStateSetEvent.AddUObject(this, &ThisClass::HandleGameStateSet);
 	HandlePawnChanged(nullptr, OwnerController->GetPawn());
 	HandleGameStateSet(GetWorld()->GetGameState());
 	// 현재 탐색 API는 이동/거리 기반이다. 안내만 저빈도로 탐색하고 문구 변화 때만 위젯에 알린다.
 	GetWorld()->GetTimerManager().SetTimer(InteractionTimer, this, &ThisClass::RefreshInteraction, 0.1f, true);
+}
+
+void UWMissionUIBridge::OpenMissionBoard(APlayerController* Requester)
+{
+	if (bActive && Controller.Get() == Requester && MenuHost.IsValid())
+	{
+		MenuHost->OpenMenu(MissionBoardScreenId, UWMissionBoardWidget::StaticClass());
+	}
+}
+
+void UWMissionUIBridge::HandleMenuOpened(FName Id, UWMenuWidget* Widget)
+{
+	if (Id != MissionBoardScreenId || !StationMode.IsValid())
+	{
+		return;
+	}
+
+	MissionBoard = CastChecked<UWMissionBoardWidget>(Widget);
+	MissionBoard->OnMissionChosen.AddUObject(this, &ThisClass::SelectBoardMission);
+	MissionBoard->ApplyOffers(StationMode->GetMissionOffers(), StationMode->GetSelectedMissionId());
+}
+
+void UWMissionUIBridge::HandleMenuClosed()
+{
+	if (MissionBoard.IsValid())
+	{
+		MissionBoard->OnMissionChosen.RemoveAll(this);
+	}
+	MissionBoard.Reset();
+}
+
+void UWMissionUIBridge::SelectBoardMission(FName MissionId)
+{
+	if (!MissionBoard.IsValid() || !StationMode.IsValid() || !MenuHost.IsValid())
+	{
+		return;
+	}
+
+	// 목록이 열린 뒤 상태가 바뀐 요청도 기존 규칙으로 재검증한다.
+	if (StationMode->CanOpenMissionBoard(Controller.Get()) && StationMode->SelectMission(MissionId))
+	{
+		MenuHost->CloseMenu();
+	}
+	else
+	{
+		MissionBoard->ShowSelectionRejected();
+	}
 }
 
 void UWMissionUIBridge::HandlePawnChanged(APawn* OldPawn, APawn* NewPawn)
@@ -435,6 +497,17 @@ void UWMissionUIBridge::Shutdown()
 	++Lifetime;
 	CloseScreen(false);
 	CloseScreen(true);
+	HandleMenuClosed();
+	if (StationMode.IsValid())
+	{
+		StationMode->OnMissionBoardRequested.RemoveAll(this);
+	}
+	if (MenuHost.IsValid())
+	{
+		MenuHost->OnOpened.RemoveAll(this);
+		MenuHost->OnClosed.RemoveAll(this);
+	}
+	StationMode.Reset();
 	if (Controller.IsValid())
 		Controller->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::HandlePawnChanged);
 	if (MissionState.IsValid())
