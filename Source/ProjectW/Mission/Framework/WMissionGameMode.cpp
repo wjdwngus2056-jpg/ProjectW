@@ -403,7 +403,9 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 	State->NotifyStateChanged();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+		// 구역 하나에 포함된 여러 가연성 부위를 같은 미션 수명으로 재개한다.
+		TInlineComponentArray<UWFireStateComponent*> FireParts(*It);
+		for (UWFireStateComponent* Fire : FireParts)
 			Fire->SetSimulationEnabled(true);
 
 		if (auto* Agent = Cast<AWAICharacter>(*It))
@@ -568,7 +570,8 @@ void AWMissionGameMode::StopMissionGameplay()
 			Skills->SetSkillsEnabled(false);
 
 		// 결과/연출 동안 확산·연소·환경 진압도 함께 정지한다. 다음 출동은 새 월드에서 초기화한다.
-		if (auto* Fire = It->FindComponentByClass<UWFireStateComponent>())
+		TInlineComponentArray<UWFireStateComponent*> FireParts(*It);
+		for (UWFireStateComponent* Fire : FireParts)
 			Fire->SetSimulationEnabled(false);
 
 		if (auto* Emitter = It->FindComponentByClass<UWFireEmitterComponent>())

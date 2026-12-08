@@ -156,7 +156,7 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 		return;
 	}
 
-	if (auto* Fire = Contact->FindComponentByClass<UWFireStateComponent>())
+	if (auto* Fire = UWFireStateComponent::FindForSurface(Hit.GetComponent()))
 	{
 		const float Rate = SuppressionPerSecond + GetExecutionSuppressionBonus();
 		Fire->TryApplySkillSuppression(AbilityTags, Rate * Seconds);

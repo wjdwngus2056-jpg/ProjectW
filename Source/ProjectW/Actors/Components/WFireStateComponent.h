@@ -3,12 +3,15 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/EngineTypes.h"
 #include "GameplayTagContainer.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "WFireStateComponent.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogWFire, Log, All);
 DECLARE_MULTICAST_DELEGATE(FWFireAppearanceChanged);
+
+class UPrimitiveComponent;
 
 /** 임의의 오브젝트·타일에 조합하는 가연성 상태. 화염 강도와 소모되는 연소 내구도를 따로 소유한다. */
 UCLASS(ClassGroup = (Fire), meta = (BlueprintSpawnableComponent))
@@ -18,6 +21,17 @@ class PROJECTW_API UWFireStateComponent : public UActorComponent
 
 public:
 	UWFireStateComponent();
+
+	/** 같은 Actor 안의 가연성 메시 부위다. 비워두면 기존 단일 표면 Actor와 호환한다. */
+	UPROPERTY(EditAnywhere, Category = "Fire|Surface", meta = (UseComponentPicker, AllowedClasses = "/Script/Engine.PrimitiveComponent"))
+	FComponentReference SurfaceComponent;
+
+	bool HasExplicitSurface() const;
+	UPrimitiveComponent* GetSurfacePrimitive() const;
+	FBox GetSurfaceBounds() const;
+
+	/** 실제 명중 부위에 연결된 상태만 선택한다. 명시적 표면이 없는 단일 Actor도 지원한다. */
+	static UWFireStateComponent* FindForSurface(const UPrimitiveComponent* Surface);
 
 	/** 명중 경로가 전달한 속성·진압량만 검사한다. 입력 키나 스킬 클래스 이름에 의존하지 않는다. */
 	float TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount);
