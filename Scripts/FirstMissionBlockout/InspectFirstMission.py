@@ -92,8 +92,10 @@ assert 'Skill.Element.Water' in bolt.get_editor_property('ability_tags').export_
 audit['checks']['water_bolt_suppression'] = bolt.get_editor_property('suppression_power')
 
 unreal.EditorLoadingAndSavingUtils.load_map('/Game/Level/L_Prototype_FireStation')
-panels = [a.get_actor_label() for a in ACTORS.get_all_level_actors() if isinstance(a, unreal.WMissionPanel)]
-assert sorted(panels) == ['BP_MissionPanel', 'FM_FirstMissionPanel']
+station_actors = ACTORS.get_all_level_actors()
+panels = [a.get_actor_label() for a in station_actors if isinstance(a, unreal.WMissionPanel)]
+assert panels == ['BP_MissionPanel']
+assert not any(a.get_actor_label() in ('FM_FirstPanelPost', 'FM_FirstPanelBoard', 'FM_FirstMissionSelection') for a in station_actors)
 audit['checks']['station_panels'] = panels
 audit['pass'] = True
 (HERE / 'SavedContentReview.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
