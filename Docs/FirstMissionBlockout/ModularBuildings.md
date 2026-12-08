@@ -41,4 +41,4 @@
 
 `ConfigureModularBuildings.py`와 추적하는 `ModularBuildingKit.json`은 기존 3m 모듈 규격의 작성 도구다. 만들어진 건물 BP가 있으면 제작자가 편집한 부재를 덮어쓰지 않는다. 구역의 `ZoneRootLocation` 메타데이터는 재생성 때 외형의 경계 중심으로 피벗/지면 높이를 다시 맞추지 않게 한다. 저장본 검사는 `InspectModularBuildings.py`, 외관 렌더는 `CaptureModularBuildings.py`다. 에디터 렌더의 비동기 캡처는 `-ExecCmds="py ..."`로 실행하며, 스크립트가 끝나자마자 종료하는 `-ExecutePythonScript`와 구분한다.
 
-한 판의 건물 가림, 실제 진압 조작, 교전과 탈출 체감은 사용자 플레이 확인 대상이다.
+시드 `0`의 `Courtyard` 구성으로 플레이 창 **하나**를 열었다. 시작 로그에서 구역 3개/대상 7개 배치 → 현재 지형의 경로 검증 → 필수 목표 4개 등록 → 미션 시작을 순서대로 확인했다. 실제 플레이 화면에 새 가옥과 부위별 화염이 표시된다. 입력은 자동 주입하지 않았으며 창을 사용자 확인용으로 유지했다. 한 판의 건물 가림, 실제 진압 조작, 교전과 탈출 체감은 사용자 플레이 확인 대상이다. 시작 로그는 `Saved/Logs/ModularBuildingsPlay.log`다.

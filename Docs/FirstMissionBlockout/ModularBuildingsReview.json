@@ -1,6 +1,21 @@
 {
-  "gameplay_executed": false,
-  "manual_play": "pending",
+  "gameplay_executed": true,
+  "manual_play": "full mission pending; startup observed only",
+  "runtime_startup": {
+    "engine": "5.8.3",
+    "map": "/Game/Level/L_FirstMission_Blockout",
+    "mission": "Mission_FirstCourtyard",
+    "seed": 0,
+    "variant": "Courtyard",
+    "single_game_window_observed": true,
+    "navigation_verified_before_objective_registration": true,
+    "required_objectives": 4,
+    "mission_started": true,
+    "modular_house_and_surface_flames_visible": true,
+    "automated_gameplay_input": false,
+    "full_mission_completed": false,
+    "log": "Saved/Logs/ModularBuildingsPlay.log"
+  },
   "buildings": {
     "CourtyardHouse": {
       "blueprint": "/Game/Mission/FirstMission/Buildings/BP_FM_CourtyardHouse",
