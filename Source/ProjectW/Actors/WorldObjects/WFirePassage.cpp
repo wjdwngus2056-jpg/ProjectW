@@ -74,7 +74,8 @@ void AWFirePassage::ApplyPassageState(bool bBurning, bool bBurnedOut)
 	Body->SetRelativeLocation(FVector(0, 0, bBurning ? 60 : 6));
 	Body->SetRelativeScale3D(FVector(1.2, 6.6, bBurning ? 1.2 : 0.12));
 	Body->SetVisibility(!bBurnedOut);
-	Body->SetCollisionEnabled(bBurning ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	// 젖은 더미도 확산 후보·속성 명중 질의에는 남겨 재점화 규칙을 계속 공유한다.
+	Body->SetCollisionEnabled(bBurnedOut ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
 }
 
 void AWFirePassage::EndPlay(const EEndPlayReason::Type EndPlayReason)
