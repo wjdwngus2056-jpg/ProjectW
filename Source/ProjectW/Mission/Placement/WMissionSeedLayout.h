@@ -8,6 +8,7 @@
 
 class ATargetPoint;
 class APlayerStart;
+class AWFirstMissionLayoutRules;
 
 USTRUCT(BlueprintType)
 struct FWMissionPlacementMove
@@ -53,6 +54,8 @@ public:
 
 	/** GameMode가 기하 등록·빌드 완료를 확인한 뒤 실제 배치 위치의 완전 경로를 검사한다. */
 	bool ValidateAppliedNavigation() const;
+	/** 규칙 조립과 PCG 장식이 끝나기 전에는 NavMesh 시작 빌드를 요청하지 않는다. */
+	bool IsGeometryReady();
 
 	/** 배열 순서와 무관한 시드 재현/에디터 검토용 조회다. 잘못된 정의는 None을 반환한다. */
 	UFUNCTION(BlueprintPure, Category = "Placement")
@@ -68,6 +71,10 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Placement", meta = (TitleProperty = "VariantId"))
 	TArray<FWMissionPlacementVariant> Variants;
+
+	/** 지정한 첫 구역은 완성된 조합 선택 대신 건물 우선 규칙을 실행한다. */
+	UPROPERTY(EditAnywhere, Category = "Placement")
+	TObjectPtr<AWFirstMissionLayoutRules> Rules;
 
 	FName AppliedVariantId;
 	TWeakObjectPtr<const AActor> AppliedExtraction;

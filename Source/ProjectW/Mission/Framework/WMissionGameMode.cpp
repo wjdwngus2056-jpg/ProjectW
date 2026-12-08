@@ -339,6 +339,9 @@ void AWMissionGameMode::PollPlacementNavigation()
 
 	if (!bPlacementBuildRequested)
 	{
+		// 장식도 실제 충돌을 만들므로 PCG 완료 후 전체 시작 빌드를 요청한다.
+		if (!PendingLayout->IsGeometryReady())
+			return;
 		// 전체 현장 한 번의 시작 빌드다. AsyncLoad 잠금은 임의로 풀지 않고 엔진 등록 완료를 기다린다.
 		if (Navigation->IsNavigationBuildingLocked())
 			return;
