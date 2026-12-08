@@ -28,4 +28,28 @@
 
 ## 검증 기록
 
-구현/빌드/에셋 검토 결과와 사용자 플레이 대기는 완료 시 이 절에 기록한다. 자동 전투·자동 목표 완료·반복 플레이·쿠킹·패키징은 이번 절차에 포함하지 않는다.
+UE 5.8.3 `ProjectWEditor Win64 Development` 최종 빌드 통과 (`Saved/Logs/ZoneCompositionFinalBuild.log`). 핵심 C++ 선언·판정·대기/정리 주석을 한국어로 확인했다. 새 Runtime 모듈·최상위 소스 폴더·GAS·온라인 기능은 추가하지 않았다.
+
+새 프로세스에서 `InspectZoneComposition.py`를 실행해 저장된 Blueprint 세 개(메시 9/2/16개), 세 조합의 구역 3개·목표/가연물 7개 참조와 실제 배치 경로를 확인했다. 모든 조합에서 현재 기하를 다시 빌드한 뒤 7개 대상과 시민→기존 탈출점의 완전 경로를 확인했다. 기록은 [ZoneCompositionReview.json](./ZoneCompositionReview.json)이다.
+
+| 조합 | 같은 진입→골목 도착점, 불타는 통로 | 열린 통로 | 같은 마당 두 점 사이 |
+| --- | ---: | ---: | ---: |
+| Courtyard | 36.254m | 20.206m | 13.377m |
+| NorthLane | 36.296m | 20.206m | 12.380m |
+| SouthLane | 36.898m | 20.206m | 12.238m |
+
+길이뿐 아니라 동일 마당 좌표의 중간 경로점도 달라진다. 기본 조합은 `(950,-114)`, 북쪽 조합은 `(513,57)`, 남쪽 조합은 `(1102,323)`의 모퉁이를 지난다. 목표 위치 변화만으로 동선 차이를 주장하지 않는다. 열린 통로는 저장하지 않는 검토 월드에서 `bStartsBurning`을 바꾸고 기존 `OnConstruction`/컴포넌트 재등록으로 연 **에디터 미리보기**다. 실제 물 스킬의 진압·재발화·AI 이동 성공을 증명하지 않는다.
+
+동일 선택 API를 11개 시드(음수/int32 경계 포함)와 역순 후보 배열에서 조회해 결과 일치를 확인했다. 재현 시드 `0→Courtyard`, `4→NorthLane`, `17→SouthLane`. 목표 ID 4개·선행 조건 없음·근접 2/FireBolt 원거리 1·탈출 ID/좌표·기존 테스트 맵 SHA-256·거점 게시판/선택 포탈과 미션 행 보존을 확인했다. 검토 commandlet은 오류 0, 맵 전환의 기존 `UCrowdManager/RecastNavMesh` 경고 1로 종료했다.
+
+첫 저장본 검토에서 Python 구조체 배열 순회의 수정값이 원래 배열에 반영되지 않아 `ZoneMoves`가 비어 있음을 발견했다. 명시적인 구조체 복사/갱신 배열 저장으로 수정하고 재로딩 검사를 통과했다. 통로 비교도 modifier 값만 바꿔 남는 octree 캐시 대신 기존 Actor 재구성/재등록을 사용했다. 검사를 완화해 통과시키지 않았다.
+
+자동 전투·자동 목표 완료·반복 플레이·새 자동화 테스트 묶음·쿠킹·패키징은 실행하지 않았다. 실제 한 판과 전투 체감은 사용자 직접 플레이 확인 대상이다.
+
+## 에디터 편집과 재현
+
+- `Content/Mission/FirstMission/Zones/BP_Zone_Alley`, `BP_Zone_Courtyard`, `BP_Zone_Detour`의 Blueprint 뷰포트에서 메시·재질·상대 위치/크기·충돌을 편집한다. 외부 임포트 에셋은 추가하지 않았다. 모두 **테스트용 임시 블록아웃**이다.
+- `L_FirstMission_Blockout`의 `FM_SeedLayout > Variants > ZoneMoves`는 구역 인스턴스와 조합별 Target Point를 연결한다. Outliner의 `FirstMission/45_SeedPlacement/<조합>/Zones`에서 조합의 배치를 편집한다. 기존 `Moves`는 구조·지정 적·가연물 배치이며 목표 Actor와 원거리 장착을 보존한다.
+- 첫 미션의 RecastNavMesh `Runtime Generation=Dynamic`을 유지한다. 진입점·탈출점은 고정한다. 조합 추가/외형 수정 후에는 실제 최신 기하로 경로를 다시 검사한다. 실패 구성은 임의의 다른 시드로 교체하지 않고 실패 결과로 돌아간다.
+- 최초 변환은 `ConfigureZoneComposition.py`, 저장본 검토는 `InspectZoneComposition.py`. 일반 외형 편집에는 생성 스크립트를 다시 실행할 필요가 없다. 기존 전체 블록아웃/시드 구성 도구도 구역 작성 호출을 이어가며, 전체 구성 도구는 원거리 적 장착을 보존한다.
+- 한 창에서 직접 재현할 URL: `/Game/Level/L_FirstMission_Blockout?MissionId=Mission_FirstCourtyard?MissionSeed=17`. 정상 게시판 출동은 기존 새 시드 발급을 유지한다.

@@ -1,5 +1,6 @@
 """첫 미션의 에디터 배치 후보를 작성한다. 기존 미션과 거점 맵은 건드리지 않는다."""
 import json
+import runpy
 from pathlib import Path
 import unreal
 
@@ -90,6 +91,10 @@ if __name__ == '__main__':
     assert unreal.WAIAssetBuilder.build_prototype_navigation(bounds, unreal.Vector(4200, 2800, 650),
         unreal.Vector(500, -250, 92), unreal.Vector(1200, 550, 92)), '저장 맵의 후보 검사에 사용할 경로 생성 실패'
     configure_seeded_placement(world)
+    configure_zones = runpy.run_path(str(Path(__file__).with_name('ConfigureZoneComposition.py')))['configure_zone_composition']
+    configure_zones(world)
+    assert unreal.WAIAssetBuilder.build_prototype_navigation(bounds, unreal.Vector(4200, 2800, 650),
+        unreal.Vector(-1770, -700, 92), unreal.Vector(250, -650, 92))
     assert unreal.EditorLoadingAndSavingUtils.save_current_level()
 
     table = unreal.load_asset('/Game/Mission/Data/DT_MissionDefinition')
