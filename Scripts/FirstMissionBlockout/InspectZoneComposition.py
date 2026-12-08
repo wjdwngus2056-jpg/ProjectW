@@ -79,7 +79,10 @@ for variant in variants:
     for move in zones:
         zone = move.get_editor_property('subject')
         assert zone.get_class().get_path_name().startswith('/Game/Mission/FirstMission/Zones/BP_Zone_')
-        meshes = zone.get_components_by_class(unreal.StaticMeshComponent)
+        # 구역이 재사용 건물 ChildActor를 포함해도 실제 하위 기하까지 검토한다.
+        meshes = list(zone.get_components_by_class(unreal.StaticMeshComponent))
+        for child in zone.get_all_child_actors(include_descendants=True):
+            meshes += list(child.get_components_by_class(unreal.StaticMeshComponent))
         assert len(meshes) >= 2
         assert all(c.get_editor_property('mobility') == unreal.ComponentMobility.MOVABLE for c in meshes)
         assert any(c.get_collision_enabled() != unreal.CollisionEnabled.NO_COLLISION for c in meshes)

@@ -200,8 +200,8 @@ configure_seeded_placement(world)
 # 재구성 시에도 저장된 재사용 구역 외형과 원거리 화염 적 설정을 이어간다.
 configure_zones = runpy.run_path(str(Path(__file__).with_name('ConfigureZoneComposition.py')))['configure_zone_composition']
 configure_zones(world)
-configure_fire_parts = runpy.run_path(str(Path(__file__).with_name('ConfigureSectionFire.py')))['configure_section_fire']
-configure_fire_parts(world)
+configure_buildings = runpy.run_path(str(Path(__file__).with_name('ConfigureModularBuildings.py')))['configure_modular_buildings']
+configure_buildings(world)
 assert unreal.WAIAssetBuilder.build_prototype_navigation(bounds, unreal.Vector(4200, 2800, 650),
     unreal.Vector(-1770, -700, 92), unreal.Vector(250, -650, 92))
 unreal.EditorAssetLibrary.set_metadata_tag(world, 'PrototypePurpose', PURPOSE)

@@ -15,6 +15,32 @@
 #include "ProjectW/Actors/Components/WFirePresentationComponent.h"
 #endif
 
+int32 UWFireSurfaceBuilder::ClearSurfaceBindings(UBlueprint* Blueprint)
+{
+#if WITH_EDITOR
+	if (!Blueprint || !Blueprint->SimpleConstructionScript)
+		return 0;
+	Blueprint->Modify();
+	auto* SCS = Blueprint->SimpleConstructionScript.Get();
+	const TArray<USCS_Node*> Nodes = SCS->GetAllNodes();
+	int32 Removed = 0;
+	for (USCS_Node* Node : Nodes)
+	{
+		if (Node->ComponentTemplate->IsA<UWFireStateComponent>() || Node->ComponentTemplate->IsA<UWFirePresentationComponent>())
+		{
+			// ActorComponent에는 공간상의 부모가 없다. RemoveNodeAndPromoteChildren의 부모 검사 대상이 아니다.
+			SCS->RemoveNode(Node);
+			++Removed;
+		}
+	}
+	FKismetEditorUtilities::CompileBlueprint(Blueprint);
+	Blueprint->MarkPackageDirty();
+	return Removed;
+#else
+	return 0;
+#endif
+}
+
 int32 UWFireSurfaceBuilder::ConfigureBuilding(UBlueprint* Blueprint, UMaterialInterface* Timber, UMaterialInterface* Roof, UNiagaraSystem* Flames,
 	bool bIgniteFirstPost)
 {

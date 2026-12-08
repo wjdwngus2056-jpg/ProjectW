@@ -1,6 +1,7 @@
 """첫 미션의 기존 건물 BP에 부위별 화재와 원래 색을 보존하는 그을림 재질을 작성한다."""
 import hashlib
 import json
+import runpy
 from pathlib import Path
 import unreal
 
@@ -60,6 +61,9 @@ def material(kind):
 
 
 def configure_section_fire(world):
+    if LIB.does_asset_exist('/Game/Mission/FirstMission/Buildings/BP_FM_CourtyardHouse'):
+        configure = runpy.run_path(str(Path(__file__).with_name('ConfigureModularBuildings.py')))['configure_modular_buildings']
+        return configure(world)
     assert SCORCH and FLAMES
     timber, roof = material('Timber'), material('Roof')
     editor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)

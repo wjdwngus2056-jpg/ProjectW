@@ -50,8 +50,13 @@ def configure_zone_composition(world):
             assert unreal.EditorAssetLibrary.save_loaded_asset(bp, only_if_is_dirty=False)
             zone = editor.spawn_actor_from_class(bp.generated_class(), unreal.Vector())
             assert zone
-            current, _ = zone.get_actor_bounds(False)
-            zone.set_actor_location(center - current, False, False)
+            saved_root = unreal.EditorAssetLibrary.get_metadata_tag(bp, 'ZoneRootLocation')
+            if saved_root:
+                # 조립 모델은 원래 구역 피벗을 유지한다. 외형 경계 중심으로 다시 맞추면 지면 높이가 바뀐다.
+                zone.set_actor_location(unreal.Vector(*json.loads(saved_root)), False, False)
+            else:
+                current, _ = zone.get_actor_bounds(False)
+                zone.set_actor_location(center - current, False, False)
             zone.set_actor_label(label)
             zone.set_folder_path('FirstMission/25_ReusableZones')
             zone.tags = [unreal.Name('FirstMissionBlockout'), unreal.Name('MissionZone')]
