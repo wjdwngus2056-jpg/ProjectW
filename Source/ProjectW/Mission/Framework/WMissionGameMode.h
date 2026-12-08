@@ -13,6 +13,7 @@ class UWMissionObjectiveComponent;
 class AWMissionExtractionPoint;
 class UWMissionSequenceComponent;
 class ULevelSequence;
+class AWMissionSeedLayout;
 
 /**
  * 미션 초기화·목표 보고 검증·결과 확정·복귀를 담당한다. 상태 원본은 미션 GameState다.
@@ -73,7 +74,16 @@ private:
 	void InitializeMission();
 
 	/** 정의에서 선택한 시드 배치를 목표 등록 전에 적용한다. */
-	bool ApplySeededPlacement(const FWMissionDefinition& Definition) const;
+	bool ApplySeededPlacement(const FWMissionDefinition& Definition);
+
+	/** 구역 배치 뒤 기하/통로 등록과 최신 NavMesh 준비를 기다린다. 대기 중에는 목표를 등록하지 않는다. */
+	void PollPlacementNavigation();
+	void RegisterMissionObjectives(const FWMissionDefinition& Definition);
+
+	TWeakObjectPtr<AWMissionSeedLayout> PendingLayout;
+	FTimerHandle PlacementNavigationTimer;
+	double PlacementDeadline = 0;
+	bool bPlacementBuildRequested = false;
 
 	/** 연출 콜백은 현재 시도·단계와 일치할 때만 한 번 진행한다. */
 	void BeginEntrySequence();
