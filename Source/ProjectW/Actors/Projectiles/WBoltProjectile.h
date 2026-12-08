@@ -22,6 +22,9 @@ class PROJECTW_API AWBoltProjectile : public AActor
 public:
 	AWBoltProjectile();
 
+	/** 발사 방향을 계산할 때 사용할 충돌 구의 반경이다. */
+	float GetCollisionRadius() const;
+
 	void SetDamage(float InDamage);
 
 	/** 발사 뒤 Ability가 종료돼도 명중 연출 행을 독립적으로 조회한다. */

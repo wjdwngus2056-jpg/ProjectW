@@ -29,20 +29,48 @@ bool UWAbility_Bolt::CanActivateCustom(const FWAbilityContext& Context) const
 		FMath::IsFinite(AdditionalIgnitionProbability) && AdditionalIgnitionProbability >= 0 && AdditionalIgnitionProbability <= 1;
 }
 
+FVector UWAbility_Bolt::ResolveLaunchDirection(const FWAbilityContext& Context, AActor* Caster, const FVector& Origin) const
+{
+	FVector Offset = FVector::ZeroVector;
+	if (Context.bHasAimLocation)
+	{
+		Offset = Context.AimLocation - Origin;
+		const double Radius = ProjectileClass->GetDefaultObject<AWBoltProjectile>()->GetCollisionRadius();
+
+		// 구의 표면이 조준점에 닿도록 중심 경로를 띄운다. 표면 뒤나 반경 안에서는 원래 지점을 향한다.
+		if (FVector::DotProduct(-Offset, Context.AimSurfaceNormal) > Radius)
+		{
+			Offset += Context.AimSurfaceNormal * Radius;
+		}
+	}
+	else if (const AActor* Target = Context.TargetActor.Get())
+	{
+		// AI가 선택한 대상의 현재 높이도 포함한다. 발사 뒤에는 경로가 고정된다.
+		Offset = Target->GetTargetLocation(Caster) - Origin;
+	}
+
+	if (!Offset.ContainsNaN() && !Offset.IsNearlyZero())
+	{
+		return Offset.GetSafeNormal();
+	}
+
+	return Context.AimDirection;
+}
+
 void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 {
 	AActor* Caster = GetAbilityOwner();
 	UWorld* World = IsValid(Caster) ? Caster->GetWorld() : nullptr;
-	const FVector Direction = Context.AimDirection.GetSafeNormal();
-	if (!World || !ProjectileClass || ProjectileClass->HasAnyClassFlags(CLASS_Abstract) ||
-		Direction.ContainsNaN() || Direction.IsNearlyZero())
+	if (!World || !ProjectileClass || ProjectileClass->HasAnyClassFlags(CLASS_Abstract))
 	{
 		CancelAbility(Context.ExecutionId);
 		return;
 	}
 
 	// 시전자 중심에서 시작해 근거리 벽을 건너뛰지 않도록 합니다.
-	const FTransform SpawnTransform(Direction.Rotation(), Caster->GetActorLocation());
+	const FVector Origin = Caster->GetActorLocation();
+	const FVector Direction = ResolveLaunchDirection(Context, Caster, Origin);
+	const FTransform SpawnTransform(Direction.Rotation(), Origin);
 	AWBoltProjectile* Projectile = World->SpawnActorDeferred<AWBoltProjectile>(
 		ProjectileClass, SpawnTransform, Caster, Cast<APawn>(Caster),
 		ESpawnActorCollisionHandlingMethod::AlwaysSpawn);

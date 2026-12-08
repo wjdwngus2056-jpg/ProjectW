@@ -52,6 +52,8 @@ struct FWAbilityContext
 
 	// 위치/대상은 요청 문맥이며 실제 사거리·피아·시야는 각 Ability가 검증한다.
 	FVector AimLocation = FVector::ZeroVector;
+	// 표면에 맞은 위치라면 바깥쪽 법선을 담는다. 일반 월드 좌표의 법선은 0이다.
+	FVector AimSurfaceNormal = FVector::ZeroVector;
 	bool bHasAimLocation = false;
 	TWeakObjectPtr<AActor> TargetActor;
 };

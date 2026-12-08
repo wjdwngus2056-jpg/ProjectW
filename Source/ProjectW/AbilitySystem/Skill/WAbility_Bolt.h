@@ -9,7 +9,7 @@
 
 class AWBoltProjectile;
 
-/** 조준 방향으로 투사체 한 발을 발사하는 Ability */
+/** 스킬 요청의 표면 위치·대상·방향을 사용해 볼트 한 발을 발사한다. */
 UCLASS()
 class PROJECTW_API UWAbility_Bolt : public UWAbility
 {
@@ -23,6 +23,8 @@ protected:
 	virtual void OnActivate(const FWAbilityContext& Context) override;
 
 private:
+	FVector ResolveLaunchDirection(const FWAbilityContext& Context, AActor* Caster, const FVector& Origin) const;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt")
 	TSubclassOf<AWBoltProjectile> ProjectileClass;
 

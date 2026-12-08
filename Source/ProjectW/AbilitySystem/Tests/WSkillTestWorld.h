@@ -6,6 +6,7 @@
 
 #include "Components/SphereComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
@@ -15,12 +16,27 @@
 struct FWSkillTestWorld
 {
 	uint64 SavedFrameCounter = GFrameCounter;
-	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	UWorld* World = nullptr;
 
-	FWSkillTestWorld()
+	explicit FWSkillTestWorld(bool bUseGameMode = false)
 	{
-		GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
-		World->InitializeActorsForPlay(FURL());
+		FURL URL;
+		if (bUseGameMode)
+		{
+			// APawn은 권한 GameMode가 있어야 엔진의 피해 요청을 받는다.
+			Instance = NewObject<UGameInstance>(GEngine);
+			Instance->InitializeStandalone();
+			World = Instance->GetWorld();
+			URL.AddOption(TEXT("game=/Script/Engine.GameModeBase"));
+			World->SetGameMode(URL);
+		}
+		else
+		{
+			World = UWorld::CreateWorld(EWorldType::Game, false);
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+		}
+
+		World->InitializeActorsForPlay(URL);
 		World->GetWorldSettings()->NotifyBeginPlay();
 		World->BeginPlay();
 	}
@@ -28,6 +44,11 @@ struct FWSkillTestWorld
 	~FWSkillTestWorld()
 	{
 		World->EndPlay(EEndPlayReason::Quit);
+		if (Instance)
+		{
+			Instance->Shutdown();
+		}
+
 		GEngine->DestroyWorldContext(World);
 		World->DestroyWorld(false);
 		GFrameCounter = SavedFrameCounter;
@@ -68,5 +89,8 @@ struct FWSkillTestWorld
 		Skills->RegisterComponent();
 		return Skills;
 	}
+
+private:
+	UGameInstance* Instance = nullptr;
 };
 #endif

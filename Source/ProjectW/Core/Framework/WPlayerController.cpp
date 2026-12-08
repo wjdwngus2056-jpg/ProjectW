@@ -110,7 +110,7 @@ bool AWPlayerController::TryGetCursorSurfaceHit(FHitResult& OutHit) const
 	if (!IsLocalPlayerController() || !GetPawn() || !DeprojectMousePositionToWorld(Origin, Direction))
 		return false;
 
-	// 수평 조준은 기존 함수로 유지하고, 범위 스킬의 요청 위치만 실제 가시 표면에서 만든다.
+	// 스킬의 위치 조준에는 커서 아래 실제 가시 표면을 사용한다.
 	return GetWorld()->LineTraceSingleByChannel(OutHit, Origin, Origin + Direction * 10000, ECC_Visibility,
 		FCollisionQueryParams(SCENE_QUERY_STAT(CursorSurfaceAim), false, GetPawn()));
 }

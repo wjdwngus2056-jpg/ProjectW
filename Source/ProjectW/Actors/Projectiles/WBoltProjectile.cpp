@@ -52,6 +52,11 @@ AWBoltProjectile::AWBoltProjectile()
 	Movement->OnProjectileStop.AddDynamic(this, &AWBoltProjectile::OnProjectileStopped);
 }
 
+float AWBoltProjectile::GetCollisionRadius() const
+{
+	return Collision->GetScaledSphereRadius();
+}
+
 void AWBoltProjectile::SetDamage(float InDamage)
 {
 	Damage = InDamage;
@@ -99,7 +104,7 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	AActor* HitActor = Hit.GetActor();
 	if (IsValid(HitActor) && HitActor != GetOwner())
 	{
-		// 실제 충돌한 몸체만 받는다. 수평 Bolt가 닿지 않는 바닥의 불에 별도 광선을 추가하지 않는다.
+		// 오브젝트와 바닥 타일 모두 투사체가 실제로 부딪힌 몸체에서 환경 효과를 처리한다.
 		if (auto* Fire = HitActor->FindComponentByClass<UWFireStateComponent>())
 		{
 			Fire->TryApplySkillSuppression(SkillTags, SuppressionPower);
