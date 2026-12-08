@@ -12,6 +12,16 @@
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Area, "Skill.Type.Area");
 
+namespace
+{
+	FVector GetAreaCenter(const FWAbilityContext& Context)
+	{
+		// 범위 스킬의 시야 검사 시작점이 표면 내부로 들어가지 않게 띄운다.
+		constexpr double SurfaceClearance = 3.0;
+		return Context.AimLocation + Context.AimSurfaceNormal * SurfaceClearance;
+	}
+}
+
 UWAbility_AreaPulse::UWAbility_AreaPulse()
 {
 	AbilityId = TEXT("PrototypeAreaPulse");
@@ -23,15 +33,16 @@ UWAbility_AreaPulse::UWAbility_AreaPulse()
 bool UWAbility_AreaPulse::CanActivateCustom(const FWAbilityContext& Context) const
 {
 	const AActor* Owner = GetAbilityOwner();
+	const FVector Center = GetAreaCenter(Context);
 	return IsValid(Owner) && Context.bHasAimLocation && !Context.AimLocation.ContainsNaN() &&
 		// 적 피해가 없는 환경 전용 변형도 같은 명중 경로를 사용할 수 있다.
 		FMath::IsFinite(Damage) && Damage >= 0 && FMath::IsFinite(Radius) && Radius > 0 &&
 		FMath::IsFinite(SuppressionPower) && SuppressionPower >= 0 &&
 		FMath::IsFinite(AdditionalIgnitionProbability) && AdditionalIgnitionProbability >= 0 && AdditionalIgnitionProbability <= 1 &&
 		FMath::IsFinite(MaxRange) && MaxRange > 0 &&
-		FMath::Abs(Context.AimLocation.Z - Owner->GetActorLocation().Z) <= 100 &&
-		FVector::DistSquared(Owner->GetActorLocation(), Context.AimLocation) <= FMath::Square(MaxRange) &&
-		WCombatQueries::HasClearPath(Owner, Context.AimLocation, Context.TargetActor.Get());
+		FMath::Abs(Center.Z - Owner->GetActorLocation().Z) <= 100 &&
+		FVector::DistSquared(Owner->GetActorLocation(), Center) <= FMath::Square(MaxRange) &&
+		WCombatQueries::HasClearPath(Owner, Center, Context.TargetActor.Get());
 }
 
 void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
@@ -41,11 +52,12 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 
 	AActor* Owner = GetAbilityOwner();
 	const auto* Pawn = Cast<APawn>(Owner);
+	const FVector Center = GetAreaCenter(Context);
 	const FWFireIgnitionChance IgnitionChance = WFirePropagation::MakeSkillIgnitionChance(Owner, AdditionalIgnitionProbability);
 	TArray<FOverlapResult> Hits;
 	// 바닥 타일의 WorldStatic도 포함한다. 대상의 종류보다 실제 범위와 명중 시야를 기준으로 적용한다.
 	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllObjects);
-	GetWorld()->OverlapMultiByObjectType(Hits, Context.AimLocation, FQuat::Identity, Objects,
+	GetWorld()->OverlapMultiByObjectType(Hits, Center, FQuat::Identity, Objects,
 		FCollisionShape::MakeSphere(Radius), FCollisionQueryParams(SCENE_QUERY_STAT(WAreaPulse), false, Owner));
 	TSet<AActor*> Applied;
 	for (const FOverlapResult& Hit : Hits)
@@ -61,7 +73,7 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 		FHitResult Block;
 
 		const FVector End = Fire ? WFirePropagation::GetSurfacePoint(Target) : Target->GetActorLocation();
-		if (GetWorld()->LineTraceSingleByChannel(Block, Context.AimLocation, End, ECC_Visibility, Params) && Block.GetActor() != Target)
+		if (GetWorld()->LineTraceSingleByChannel(Block, Center, End, ECC_Visibility, Params) && Block.GetActor() != Target)
 			continue;
 
 		Applied.Add(Target);
@@ -75,6 +87,6 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 			UGameplayStatics::ApplyDamage(Target, Damage, Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
 	}
 	// 테스트용 범위 표시이며 정식 효과는 동일 판정 중심·반경을 사용한다.
-	DrawDebugSphere(GetWorld(), Context.AimLocation, Radius, 24, FColor::Cyan, false, 0.4f, 0, 2);
+	DrawDebugSphere(GetWorld(), Center, Radius, 24, FColor::Cyan, false, 0.4f, 0, 2);
 	EndAbility(Context.ExecutionId);
 }

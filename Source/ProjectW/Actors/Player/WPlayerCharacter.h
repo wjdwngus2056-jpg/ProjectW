@@ -8,6 +8,7 @@
 
 struct FInputActionValue;
 class UCameraComponent;
+class UCapsuleComponent;
 class USpringArmComponent;
 class UWSkillComponent;
 class UWHealthComponent;
@@ -75,6 +76,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	TObjectPtr<UWCombatTeamComponent> CombatTeam;
+
+	/** 적 볼트가 맞힐 수 있는 피격 영역이다. 캐릭터 이동 스윕에는 루트 캡슐만 사용한다. */
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UCapsuleComponent> ProjectileHitCapsule;
 
 public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")

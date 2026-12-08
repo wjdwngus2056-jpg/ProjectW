@@ -132,12 +132,16 @@ void UWHotbarInputComponent::Press(FName Slot)
 	FWAbilityContext Request;
 	Request.AimDirection = Pawn->GetActorForwardVector();
 	PC->TryGetCursorAimDirection(Request.AimDirection);
+
+	// 실제 표면 좌표를 전달하면 각 스킬이 자기 충돌 형태에 맞게 조준을 계산할 수 있다.
 	FHitResult Hit;
 	if (PC->TryGetCursorSurfaceHit(Hit))
 	{
-		Request.AimLocation = Hit.ImpactPoint + Hit.ImpactNormal * 3;
+		Request.AimLocation = Hit.ImpactPoint;
+		Request.AimSurfaceNormal = Hit.ImpactNormal;
 		Request.bHasAimLocation = true;
 	}
+
 	// 방향 근접 공격이 바닥 Actor를 강제 대상으로 오해하지 않도록 명시 대상은 비워 둔다.
 	const FName AbilityId = Class->GetDefaultObject()->GetAbilityId();
 	const auto Result = Skills->TryActivateAbility(AbilityId, Request);

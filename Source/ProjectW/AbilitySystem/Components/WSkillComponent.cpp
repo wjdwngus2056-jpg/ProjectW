@@ -125,15 +125,18 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	{
 		return { EWAbilityRequestStatus::EmptySlot, 0 };
 	}
-	if (Request.AimDirection.ContainsNaN() || (Request.bHasAimLocation && Request.AimLocation.ContainsNaN()))
+	if (Request.AimDirection.ContainsNaN() || (Request.bHasAimLocation &&
+		(Request.AimLocation.ContainsNaN() || Request.AimSurfaceNormal.ContainsNaN())))
 	{
 		return { EWAbilityRequestStatus::InvalidAim, 0 };
 	}
+
 	const FVector Direction = Request.AimDirection.GetSafeNormal();
 	if (Direction.ContainsNaN() || Direction.IsNearlyZero())
 	{
 		return { EWAbilityRequestStatus::InvalidAim, 0 };
 	}
+
 	// 0은 무효 식별자입니다. 거절된 요청의 ID도 다시 사용하지 않습니다.
 	if (++LastExecutionId == 0)
 	{
@@ -142,6 +145,7 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	FWAbilityContext Context = Request;
 	Context.ExecutionId = LastExecutionId;
 	Context.AimDirection = Direction;
+	Context.AimSurfaceNormal = Request.bHasAimLocation ? Request.AimSurfaceNormal.GetSafeNormal() : FVector::ZeroVector;
 	const EWAbilityRequestStatus Status = Ability->TryActivate(Context);
 	UE_LOG(LogWSkills, Verbose, TEXT("Ability=%s execution=%llu result=%d"), *Ability->GetAbilityId().ToString(), Context.ExecutionId, static_cast<int32>(Status));
 	return { Status, Status == EWAbilityRequestStatus::Accepted ? Context.ExecutionId : 0 };

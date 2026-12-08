@@ -32,11 +32,20 @@ AWPlayerCharacter::AWPlayerCharacter()
 	HotbarInput = CreateDefaultSubobject<UWHotbarInputComponent>(TEXT("HotbarInput"));
 	Inventory = CreateDefaultSubobject<UWInventoryComponent>(TEXT("Inventory"));
 
-	// 플레이어의 이동 스윕과 투사체의 이동 스윕 모두에서 서로를 차단하지 않습니다.
+	// 이동 캡슐은 볼트를 통과하고, 별도의 피격 캡슐은 볼트의 충돌 질의에만 응답한다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Ignore);
 	GetMesh()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);
 	GetMesh()->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Ignore);
+
+	ProjectileHitCapsule = CreateDefaultSubobject<UCapsuleComponent>(TEXT("ProjectileHitCapsule"));
+	ProjectileHitCapsule->SetupAttachment(GetCapsuleComponent());
+	ProjectileHitCapsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	ProjectileHitCapsule->SetCollisionObjectType(ECC_Pawn);
+	ProjectileHitCapsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+	ProjectileHitCapsule->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Block);
+	ProjectileHitCapsule->SetGenerateOverlapEvents(false);
+	ProjectileHitCapsule->SetCanEverAffectNavigation(false);
 
 	SpringArmComp = CreateDefaultSubobject<USpringArmComponent>(FName("SpringArmComp"));
 	SpringArmComp->SetupAttachment(RootComponent);
@@ -60,6 +69,10 @@ AWPlayerCharacter::AWPlayerCharacter()
 
 void AWPlayerCharacter::BeginPlay()
 {
+	// 캐릭터 Blueprint에서 조정한 몸체 크기를 피격 영역에도 적용한다.
+	const UCapsuleComponent* Body = GetCapsuleComponent();
+	ProjectileHitCapsule->SetCapsuleSize(Body->GetUnscaledCapsuleRadius(), Body->GetUnscaledCapsuleHalfHeight());
+
 	Super::BeginPlay();
 	UpdateMovementSpeed();
 	// 모든 컴포넌트의 BeginPlay 이후 장착한다. 생성 컴포넌트의 초기화 순서에 의존하지 않는다.

@@ -7,7 +7,10 @@
 #include "EngineUtils.h"
 #include "Misc/AutomationTest.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "ProjectW/Actors/Components/WCombatTeamComponent.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
 #include "WAbilityTestTypes.h"
@@ -68,6 +71,42 @@ bool FWBoltProjectileTest::RunTest(const FString& Parameters)
 	TestWorld.Advance(2.2f);
 	TestEqual(TEXT("Miss expires by lifespan"), CountBolts(TestWorld.World), 0);
 	TestEqual(TEXT("Miss does not damage target"), Target->HitCount, 3);
+	Target->Destroy();
+
+	AWAbilityDamageTestTarget* NearFloor = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(
+		FVector(250, 0, 0), FRotator::ZeroRotator);
+	CastChecked<UBoxComponent>(NearFloor->GetRootComponent())->SetBoxExtent(FVector(238, 40, 4));
+	AWAbilityDamageTestTarget* AimedTile = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(
+		FVector(500, 0, 0), FRotator::ZeroRotator);
+	CastChecked<UBoxComponent>(AimedTile->GetRootComponent())->SetBoxExtent(FVector(12, 40, 4));
+
+	// 얕은 입사각에서도 앞 바닥 대신 커서가 가리킨 타일에 충돌해야 한다.
+	FWAbilityContext SurfaceAim;
+	SurfaceAim.AimDirection = FVector::ForwardVector;
+	SurfaceAim.bHasAimLocation = true;
+	SurfaceAim.AimLocation = FVector(500, 0, 4);
+	SurfaceAim.AimSurfaceNormal = FVector::UpVector;
+	TestTrue(TEXT("Floor shot accepted"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, SurfaceAim).IsAccepted());
+	TestWorld.Advance(0.6f);
+	TestEqual(TEXT("Floor shot hits aimed tile"), AimedTile->HitCount, 1);
+	TestEqual(TEXT("Floor shot clears the adjacent tile"), NearFloor->HitCount, 0);
+	TestEqual(TEXT("Floor hit stops projectile"), CountBolts(TestWorld.World), 0);
+
+	AWAbilityDamageTestTarget* LowObject = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(
+		FVector(300, 100, 23), FRotator::ZeroRotator);
+	CastChecked<UBoxComponent>(LowObject->GetRootComponent())->SetBoxExtent(FVector(6));
+	FWAbilityContext LowAim = SurfaceAim;
+	LowAim.AimLocation = FVector(300, 100, 29);
+	TestTrue(TEXT("Low object shot accepted"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, LowAim).IsAccepted());
+	TestWorld.Advance(0.4f);
+	TestEqual(TEXT("Bolt can hit a small low object"), LowObject->HitCount, 1);
+
+	AWAbilityDamageTestTarget* Wall = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(
+		FVector(160, 0, 70), FRotator::ZeroRotator);
+	TestTrue(TEXT("Blocked shot accepted"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, SurfaceAim).IsAccepted());
+	TestWorld.Advance(0.6f);
+	TestEqual(TEXT("First obstacle intercepts the aimed bolt"), Wall->HitCount, 1);
+	TestEqual(TEXT("Blocked shot cannot damage its aim point"), AimedTile->HitCount, 1);
 
 	FWSkillTestWorld::SetClass(Ability, TEXT("ProjectileClass"), nullptr);
 	TestEqual(TEXT("Invalid projectile class rejected before commit"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector).Status, EWAbilityRequestStatus::CustomConditionFailed);
@@ -82,7 +121,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWBoltPlayerCollisionTest, "ProjectW.Skills.Bol
 
 bool FWBoltPlayerCollisionTest::RunTest(const FString& Parameters)
 {
-	FWSkillTestWorld TestWorld;
+	FWSkillTestWorld TestWorld(/*bUseGameMode=*/true);
+	if (!TestNotNull(TEXT("Pawn damage test has an authority GameMode"), TestWorld.World->GetAuthGameMode()))
+	{
+		return false;
+	}
+
 	const FTransform Transform(FVector(0.0, 0.0, 100.0));
 	AWPlayerCharacter* Character = TestWorld.World->SpawnActorDeferred<AWPlayerCharacter>(
 		AWPlayerCharacter::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -111,6 +155,27 @@ bool FWBoltPlayerCollisionTest::RunTest(const FString& Parameters)
 		Movement->StopMovementImmediately();
 		TestWorld.Advance(0.3f);
 	}
+
+	// 커서 없이 대상만 고른 적도 같은 볼트로 플레이어를 맞힐 수 있다.
+	UWSkillComponent* EnemySkills = TestWorld.AddSkills(UWAbility_Bolt::StaticClass());
+	AActor* Enemy = EnemySkills->GetOwner();
+	Enemy->SetActorLocation(FVector(380, 0, 300));
+	auto* EnemyTeam = NewObject<UWCombatTeamComponent>(Enemy);
+	Enemy->AddInstanceComponent(EnemyTeam);
+	EnemyTeam->TeamId = 2;
+	EnemyTeam->HostileTeamIds = { 1 };
+	EnemyTeam->RegisterComponent();
+
+	const auto* Health = Character->FindComponentByClass<UWHealthComponent>();
+	const float HealthBefore = Health->GetHealth();
+	const FVector PositionBefore = Character->GetActorLocation();
+	FWAbilityContext EnemyAim;
+	EnemyAim.AimDirection = -FVector::ForwardVector;
+	EnemyAim.TargetActor = Character;
+	TestTrue(TEXT("AI shot accepted without a cursor"), EnemySkills->TryActivateSlot(EWAbilitySlot::BasicAttack, EnemyAim).IsAccepted());
+	TestWorld.Advance(0.6f);
+	TestEqual(TEXT("Hostile bolt reaches the player at a different height"), Health->GetHealth(), HealthBefore - 10.0f);
+	TestTrue(TEXT("Hostile bolt impact does not move the player"), Character->GetActorLocation().Equals(PositionBefore));
 	return true;
 }
 #endif
