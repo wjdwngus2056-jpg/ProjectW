@@ -1313,5 +1313,34 @@
     ],
     "pass": true
   },
-  "pass": true
+  "pass": true,
+  "runtime_startup": {
+    "time_kst": "2026-12-08 23:47",
+    "seed": 0,
+    "variant": "Courtyard",
+    "game_windows": 1,
+    "game_input_injected": false,
+    "navigation_ready_before_objective_registration": true,
+    "mission_started": true,
+    "invalid_surface_references": false,
+    "material_compile_errors": false,
+    "distinct_surface_ignitions_observed": true,
+    "observed_hud": {
+      "objectives": "1/4",
+      "health": "100/100"
+    },
+    "full_mission_completion": "unverified",
+    "log": "Saved/Logs/SectionFirePlay.log"
+  },
+  "validation": {
+    "editor_build": "passed",
+    "surface_parts_test": "passed",
+    "related_existing_tests": [
+      "BoltProjectile",
+      "SharedFireBolt",
+      "WaterBlast"
+    ],
+    "editor_asset_review": "passed",
+    "manual_play": "user_result_pending"
+  }
 }
