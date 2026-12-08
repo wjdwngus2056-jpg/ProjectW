@@ -46,6 +46,12 @@ UE 5.8.3 `ProjectWEditor Win64 Development` 최종 빌드 통과 (`Saved/Logs/Zo
 
 자동 전투·자동 목표 완료·반복 플레이·새 자동화 테스트 묶음·쿠킹·패키징은 실행하지 않았다. 실제 한 판과 전투 체감은 사용자 직접 플레이 확인 대상이다.
 
+### 단일 플레이 시작 확인
+
+2026-12-08 **21:42(KST)**, 시드 `17`의 첫 미션을 `UnrealEditor -game` 플레이 창 **하나**로 열었다. 새로 실행한 창 목록도 ProjectW 게임 창 1개였다. `Saved/Logs/ZoneCompositionPlay.log`에서 `Placed / SouthLane / Zones=3 / Subjects=7` → 현재 NavMesh 빌드 → 대상 7곳 `Complete=1` → `Ready ... navigation verified before objective registration` → `Prepared ... Progress=0/4` → `MissionLoop Started` 순서를 확인했다. 진입/탈출의 같은 투영점은 이미 도달한 위치로 처리하며, 에디터 검토는 시민에서 탈출까지 돌아오는 실제 경로도 검사했다.
+
+게임 입력은 주입하지 않았다. 21:42:30에 게임 창이 닫혀 `UGameEngine::Tick.ViewportClosed`의 상태 0 정상 종료를 기록했다. 이후 창을 다시 열거나 플레이를 반복하지 않았다. 종료 전에 화면 캡처를 마치지 못했으므로 실제 화면 가림·진압·전투·탈출/귀환 완주를 확인했다고 주장하지 않는다. 사용자 직접 플레이 결과는 대기 상태다.
+
 ## 에디터 편집과 재현
 
 - `Content/Mission/FirstMission/Zones/BP_Zone_Alley`, `BP_Zone_Courtyard`, `BP_Zone_Detour`의 Blueprint 뷰포트에서 메시·재질·상대 위치/크기·충돌을 편집한다. 외부 임포트 에셋은 추가하지 않았다. 모두 **테스트용 임시 블록아웃**이다.

@@ -1099,5 +1099,28 @@
     "Mission_FirstCourtyard",
     "Mission_Test"
   ],
-  "pass": true
+  "pass": true,
+  "runtime_startup": {
+    "time_kst": "2026-12-08 21:42",
+    "seed": 17,
+    "variant": "SouthLane",
+    "zones": 3,
+    "subjects": 7,
+    "complete_destination_paths": 7,
+    "required_objectives": 4,
+    "order": [
+      "placed",
+      "current_navigation_built",
+      "destination_paths_complete",
+      "navigation_ready",
+      "objectives_prepared_0_of_4",
+      "mission_started"
+    ],
+    "game_windows_observed": 1,
+    "game_input_injected": false,
+    "exit": "ViewportClosed, exit status 0 at 21:42:30 KST",
+    "screen_capture_completed": false,
+    "full_mission_completed": "unverified",
+    "log": "Saved/Logs/ZoneCompositionPlay.log"
+  }
 }
