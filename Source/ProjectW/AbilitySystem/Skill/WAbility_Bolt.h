@@ -5,6 +5,7 @@
 #include "Templates/SubclassOf.h"
 #include "Engine/DataTable.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
 #include "WAbility_Bolt.generated.h"
 
 class AWBoltProjectile;
@@ -18,12 +19,31 @@ class PROJECTW_API UWAbility_Bolt : public UWAbility
 public:
 	UWAbility_Bolt();
 
+	/** 0이면 기존 볼트처럼 AI 자동 선택에서 제외한다. */
+	virtual float GetAIUseRange() const override { return MaxRange; }
+
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const override;
 	virtual void OnActivate(const FWAbilityContext& Context) override;
+	virtual void OnEnd(bool bCancelled) override;
 
 private:
 	FVector ResolveLaunchDirection(const FWAbilityContext& Context, AActor* Caster, const FVector& Origin) const;
+	void Launch(FWAbilityContext Context, FVector Direction);
+
+	/** 0은 기존 수명 사용. 양수이면 대상 요청의 거리와 직선 투사체 수명을 함께 제한한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt", meta = (ClampMin = "0.0"))
+	float MaxRange = 0.0f;
+
+	/** 준비 중에는 조준 방향을 고정하고, 발사 직전에 대상·사거리·엄폐를 다시 검사한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt", meta = (ClampMin = "0.0"))
+	float WindupSeconds = 0.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Presentation", meta = (RowType = "/Script/ProjectW.WAbilityCueRow"))
+	FDataTableRowHandle WindupCue;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Presentation", meta = (RowType = "/Script/ProjectW.WAbilityCueRow"))
+	FDataTableRowHandle LaunchCue;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt")
 	TSubclassOf<AWBoltProjectile> ProjectileClass;
@@ -42,4 +62,7 @@ private:
 	/** 화염 속성으로 명중할 때 기본/발화원 확률에 더하는 값. 0.2는 +20%p다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Fire", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float AdditionalIgnitionProbability = 0;
+
+	// 실행 인스턴스가 소유하고 정상 발사·취소·해제 모두에서 닫는 예고 연출이다.
+	FWAbilityBeamCue WindupPresentation;
 };

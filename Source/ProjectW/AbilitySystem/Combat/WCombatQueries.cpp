@@ -2,8 +2,48 @@
 #include "WCombatQueries.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "EngineUtils.h"
+#include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+
+void WCombatQueries::GetSkillIgnoredActors(const AActor* Source, TArray<AActor*>& OutActors)
+{
+	OutActors.Reset();
+	if (!IsValid(Source) || !Source->GetWorld())
+	{
+		return;
+	}
+
+	OutActors.Add(const_cast<AActor*>(Source));
+	const auto* Team = Source->FindComponentByClass<UWCombatTeamComponent>();
+	for (TActorIterator<APawn> It(Source->GetWorld()); Team && It; ++It)
+	{
+		const auto* OtherTeam = It->FindComponentByClass<UWCombatTeamComponent>();
+		if (OtherTeam && OtherTeam->TeamId == Team->TeamId)
+		{
+			OutActors.AddUnique(*It);
+		}
+	}
+}
+
+bool WCombatQueries::HasClearSkillPath(const AActor* Source, const FVector& End, const AActor* Target)
+{
+	if (!IsValid(Source) || !Source->GetWorld() || End.ContainsNaN())
+	{
+		return false;
+	}
+
+	TArray<AActor*> Ignored;
+	GetSkillIgnoredActors(Source, Ignored);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WSkillLaunchPath), false, Source);
+	Params.AddIgnoredActors(Ignored);
+	FHitResult Hit;
+	return !Source->GetWorld()->LineTraceSingleByChannel(Hit, Source->GetActorLocation(), End,
+		WCollisionChannels::SkillProjectile, Params, FCollisionResponseParams(WCollisionChannels::SkillHitResponses())) ||
+		Hit.GetActor() == Target;
+}
 
 bool WCombatQueries::IsLivingHostile(const AActor* Source, const AActor* Target)
 {

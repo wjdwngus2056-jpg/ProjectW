@@ -60,10 +60,11 @@ private:
 	EWAbilityRequestStatus CanUseAbility(const UWAbility& Ability) const;
 	void StartAbilityCooldown(const UWAbility& Ability, float Duration);
 
-	UPROPERTY(EditDefaultsOnly, Category = "Ability")
+	/** 초기 장착 정의만 배치별로 재정의한다. 실행 인스턴스·교체·쿨다운은 기존 공통 경로가 소유한다. */
+	UPROPERTY(EditAnywhere, Category = "Ability")
 	TSubclassOf<UWAbility> BasicAbilityClass;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Ability")
+	UPROPERTY(EditAnywhere, Category = "Ability")
 	TSubclassOf<UWAbility> SpecialAbilityClass;
 
 	UPROPERTY(Transient)

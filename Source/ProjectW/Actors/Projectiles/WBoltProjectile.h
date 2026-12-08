@@ -27,6 +27,9 @@ public:
 
 	void SetDamage(float InDamage);
 
+	/** 직선 볼트의 발사 스냅샷. 0이면 기존 투사체 기본 수명을 유지한다. */
+	void SetMaxTravelDistance(float InDistance) { MaxTravelDistance = InDistance; }
+
 	/** 발사 뒤 Ability가 종료돼도 명중 연출 행을 독립적으로 조회한다. */
 	void SetImpactCue(const FDataTableRowHandle& InCue);
 
@@ -54,6 +57,7 @@ private:
 	FDataTableRowHandle ImpactCue;
 
 	float Damage = 0.0f;
+	float MaxTravelDistance = 0.0f;
 	float SuppressionPower = 0;
 	FGameplayTagContainer SkillTags;
 	FWFireIgnitionChance IgnitionChance;
