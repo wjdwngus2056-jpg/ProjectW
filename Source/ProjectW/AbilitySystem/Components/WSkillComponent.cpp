@@ -125,14 +125,8 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	{
 		return { EWAbilityRequestStatus::EmptySlot, 0 };
 	}
-	if (Request.AimDirection.ContainsNaN() || (Request.bHasAimLocation &&
-		(Request.AimLocation.ContainsNaN() || Request.AimSurfaceNormal.ContainsNaN())))
-	{
-		return { EWAbilityRequestStatus::InvalidAim, 0 };
-	}
-
-	const FVector Direction = Request.AimDirection.GetSafeNormal();
-	if (Direction.ContainsNaN() || Direction.IsNearlyZero())
+	FWAbilityContext Context = Request;
+	if (!Context.Normalize() || !FMath::IsFinite(Context.MaxHoldSeconds) || Context.MaxHoldSeconds < 0.0f)
 	{
 		return { EWAbilityRequestStatus::InvalidAim, 0 };
 	}
@@ -142,10 +136,7 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	{
 		++LastExecutionId;
 	}
-	FWAbilityContext Context = Request;
 	Context.ExecutionId = LastExecutionId;
-	Context.AimDirection = Direction;
-	Context.AimSurfaceNormal = Request.bHasAimLocation ? Request.AimSurfaceNormal.GetSafeNormal() : FVector::ZeroVector;
 	const EWAbilityRequestStatus Status = Ability->TryActivate(Context);
 	UE_LOG(LogWSkills, Verbose, TEXT("Ability=%s execution=%llu result=%d"), *Ability->GetAbilityId().ToString(), Context.ExecutionId, static_cast<int32>(Status));
 	return { Status, Status == EWAbilityRequestStatus::Accepted ? Context.ExecutionId : 0 };

@@ -52,6 +52,9 @@ protected:
 	void CancelAbility(uint64 ExecutionId);
 	bool IsCommittedExecution(uint64 ExecutionId) const;
 
+	/** 유지 실행의 최신 조준을 읽는다. 요청자가 연결을 잃었거나 실행 ID가 바뀌면 실패한다. */
+	bool ReadExecutionAim(uint64 ExecutionId, FWAbilityAim& OutAim) const;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Ability")
 	FName AbilityId;
 

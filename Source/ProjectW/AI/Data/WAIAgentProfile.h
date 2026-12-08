@@ -33,4 +33,8 @@ public:
 
 	UPROPERTY(EditAnywhere, Category="AI", meta=(ClampMin="100"))
 	float FollowDistance = 230;
+
+	/** 유지형 공격을 한 번 요청했을 때 사용할 최대 시전 시간이다. */
+	UPROPERTY(EditAnywhere, Category = "AI|Combat", meta = (ClampMin = "0.1"))
+	float SkillHoldSeconds = 1.5f;
 };

@@ -152,30 +152,52 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 			return false;
 
 		auto* Skills = Agent->FindComponentByClass<UWSkillComponent>();
-		UWAbility* Ability = Skills->GetEquippedAbility(EWAbilitySlot::BasicAttack);
-
-		if (!Ability || Ability->GetAIUseRange() <= 0)
-			return false;
-
-		// 예고 중에는 추적·회전을 멈춘다. 스킬이 타격 시점의 실제 조건을 검증한다.
-		if (Ability->GetState() != EWAbilityState::Idle)
+		const UWAbility* Basic = Skills->GetEquippedAbility(EWAbilitySlot::BasicAttack);
+		const UWAbility* Special = Skills->GetEquippedAbility(EWAbilitySlot::SpecialAttack);
+		// 하나의 공격이 예고·유지 중이면 다른 슬롯을 다시 요청하지 않는다.
+		if ((Basic && Basic->GetState() != EWAbilityState::Idle) || (Special && Special->GetState() != EWAbilityState::Idle))
 		{
 			StopMovement();
 			return true;
 		}
 
-		const float Range = Ability->GetAIUseRange();
+		const bool bCanUseBasic = Basic && Basic->GetAIUseRange() > 0.0f;
+		const bool bCanUseSpecial = Special && Special->GetAIUseRange() > 0.0f;
+		if (!bCanUseBasic && !bCanUseSpecial)
+		{
+			return false;
+		}
 
-		if (Agent->GetDistanceTo(Target) > Range * 0.85f)
+		// 사거리 안의 사용 가능한 특수 공격을 우선한다. 기본공격이 없으면 특수 공격 사거리로 접근한다.
+		const float Distance = Agent->GetDistanceTo(Target);
+		const bool bSpecialReady = bCanUseSpecial && Distance <= Special->GetAIUseRange() * 0.85f &&
+			Skills->GetCooldownRemaining(Special->GetAbilityId()) <= 0.0f;
+		const UWAbility* Ability = bSpecialReady || !bCanUseBasic ? Special : Basic;
+		const float Range = Ability->GetAIUseRange();
+		if (Distance > Range * 0.85f)
 			return RequestMoveToTarget(Target, Range * 0.75f);
 
 		StopMovement();
 		MoveTarget.Reset();
+		if (Skills->GetCooldownRemaining(Ability->GetAbilityId()) > 0.0f)
+		{
+			return true;
+		}
+
 		FWAbilityContext Request;
 		Request.TargetActor = Target;
+		const float Hold = Agent->GetProfile()->SkillHoldSeconds;
+		Request.MaxHoldSeconds = FMath::IsFinite(Hold) ? FMath::Max(0.1f, Hold) : 1.5f;
 		Request.AimDirection = (Target->GetActorLocation() - Agent->GetActorLocation()).GetSafeNormal2D();
-		Agent->SetActorRotation(Request.AimDirection.Rotation());
-		Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, Request);
+		if (Request.AimDirection.IsNearlyZero())
+		{
+			Request.AimDirection = Agent->GetActorForwardVector();
+		}
+		else
+		{
+			Agent->SetActorRotation(Request.AimDirection.Rotation());
+		}
+		Skills->TryActivateSlot(Ability->GetAllowedSlot(), Request);
 		return true;
 	}
 	if (Action == EWAIAction::FollowLeader)

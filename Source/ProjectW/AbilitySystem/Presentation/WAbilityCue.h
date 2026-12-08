@@ -6,9 +6,14 @@
 #include "WAbilityCue.generated.h"
 
 class UNiagaraSystem;
+class UNiagaraComponent;
+class UAudioComponent;
+class UMaterialInterface;
 class USoundBase;
+class UStaticMesh;
+class UStaticMeshComponent;
 
-/** 일회성 스킬 연출 정의. 같은 행에서 이펙트와 소리를 독립적으로 바꿀 수 있다. */
+/** 스킬 연출 정의. 같은 행에서 이펙트와 소리를 독립적으로 바꿀 수 있다. */
 USTRUCT(BlueprintType)
 struct PROJECTW_API FWAbilityCueRow : public FTableRowBase
 {
@@ -22,6 +27,27 @@ struct PROJECTW_API FWAbilityCueRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, Category = "Cue")
 	TObjectPtr<USoundBase> Sound;
+
+	/** 지속 빔에 사용할 선택 메시다. 메시의 길이 방향은 로컬 Z축이다. */
+	UPROPERTY(EditAnywhere, Category = "Beam")
+	TObjectPtr<UStaticMesh> BeamMesh;
+
+	UPROPERTY(EditAnywhere, Category = "Beam")
+	TObjectPtr<UMaterialInterface> BeamMaterial;
+};
+
+/** 실행 하나에 속한 지속 연출이다. 성공한 충돌 판정의 시작점과 끝점을 그대로 전달받는다. */
+struct PROJECTW_API FWAbilityBeamCue
+{
+	void Start(AActor* Owner, const FDataTableRowHandle& Cue, const FVector& StartPoint, const FVector& EndPoint);
+	void Update(const FVector& StartPoint, const FVector& EndPoint);
+	void Stop();
+
+private:
+	TWeakObjectPtr<UNiagaraComponent> Niagara;
+	TWeakObjectPtr<UStaticMeshComponent> Mesh;
+	TWeakObjectPtr<UAudioComponent> Audio;
+	float Scale = 1.0f;
 };
 
 namespace WAbilityCue

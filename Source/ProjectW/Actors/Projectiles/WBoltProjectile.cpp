@@ -24,12 +24,7 @@ AWBoltProjectile::AWBoltProjectile()
 	Collision->InitSphereRadius(12.0f);
 	Collision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Collision->SetCollisionObjectType(WCollisionChannels::SkillProjectile);
-	Collision->SetCollisionResponseToAllChannels(ECR_Ignore);
-	Collision->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	Collision->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
-	Collision->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	Collision->SetCollisionResponseToChannel(WCollisionChannels::PlayerCharacter, ECR_Ignore);
-	Collision->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Ignore);
+	Collision->SetCollisionResponseToChannels(WCollisionChannels::SkillHitResponses());
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Collision);

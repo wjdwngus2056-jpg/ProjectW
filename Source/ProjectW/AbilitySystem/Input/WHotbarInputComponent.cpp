@@ -129,24 +129,44 @@ void UWHotbarInputComponent::Press(FName Slot)
 	const auto* Class = Benefits.AbilitiesByNode.Find(Node);
 	if (!Class || !Progress->GetState().CircleNodes.FindKey(Node))
 		return;
+
 	FWAbilityContext Request;
-	Request.AimDirection = Pawn->GetActorForwardVector();
-	PC->TryGetCursorAimDirection(Request.AimDirection);
+	if (!ReadAim(Request))
+	{
+		return;
+	}
+	Request.AimSource = FWReadAbilityAim::CreateUObject(this, &ThisClass::ReadAim);
+	const FName AbilityId = Class->GetDefaultObject()->GetAbilityId();
+	const auto Result = Skills->TryActivateAbility(AbilityId, Request);
+	if (Result.IsAccepted())
+	{
+		Executions.Add(Slot, { AbilityId, Result.ExecutionId });
+	}
+}
+
+bool UWHotbarInputComponent::ReadAim(FWAbilityAim& OutAim) const
+{
+	const auto* Pawn = Cast<APawn>(GetOwner());
+	const auto* PC = Pawn ? Cast<AWPlayerController>(Pawn->GetController()) : nullptr;
+	if (!PC || PC->IsMoveInputIgnored() || PC->IsLookInputIgnored())
+	{
+		return false;
+	}
+
+	OutAim.AimDirection = Pawn->GetActorForwardVector();
+	PC->TryGetCursorAimDirection(OutAim.AimDirection);
 
 	// 실제 표면 좌표를 전달하면 각 스킬이 자기 충돌 형태에 맞게 조준을 계산할 수 있다.
 	FHitResult Hit;
 	if (PC->TryGetCursorSurfaceHit(Hit))
 	{
-		Request.AimLocation = Hit.ImpactPoint;
-		Request.AimSurfaceNormal = Hit.ImpactNormal;
-		Request.bHasAimLocation = true;
+		OutAim.AimLocation = Hit.ImpactPoint;
+		OutAim.AimSurfaceNormal = Hit.ImpactNormal;
+		OutAim.bHasAimLocation = true;
 	}
 
 	// 방향 근접 공격이 바닥 Actor를 강제 대상으로 오해하지 않도록 명시 대상은 비워 둔다.
-	const FName AbilityId = Class->GetDefaultObject()->GetAbilityId();
-	const auto Result = Skills->TryActivateAbility(AbilityId, Request);
-	if (Result.IsAccepted())
-		Executions.Add(Slot, { AbilityId, Result.ExecutionId });
+	return true;
 }
 
 void UWHotbarInputComponent::Release(FName Slot)
