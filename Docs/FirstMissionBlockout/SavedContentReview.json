@@ -1,0 +1,150 @@
+{
+  "gameplay_executed": false,
+  "manual_play": "pending",
+  "checks": {
+    "mission_rows": {
+      "Mission_Test": {
+        "Name": "Mission_Test",
+        "DisplayName": "테스트 미션",
+        "MissionLevel": "/Game/Level/L_Prototype_Mission.L_Prototype_Mission",
+        "RequiredObjectiveIds": [
+          "RescueCitizen",
+          "DefeatThreat01",
+          "DefeatThreat02",
+          "DefeatThreat03"
+        ],
+        "ExtractionPointId": "StationExit",
+        "EntrySequence": "None",
+        "ReturnSequence": "None",
+        "SuccessCurrencyReward": 100
+      },
+      "Mission_FirstCourtyard": {
+        "Name": "Mission_FirstCourtyard",
+        "DisplayName": "첫 출동 · 골목과 마당 [임시 블록아웃]",
+        "MissionLevel": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout",
+        "RequiredObjectiveIds": [
+          "First_RescueCitizen",
+          "First_Threat01",
+          "First_Threat02",
+          "First_Threat03"
+        ],
+        "ExtractionPointId": "First_EntryExit",
+        "EntrySequence": "None",
+        "ReturnSequence": "None",
+        "SuccessCurrencyReward": 100
+      }
+    },
+    "test_mission_preserved": {
+      "RescueCitizen": {
+        "class": "/Script/ProjectW.WRescueTarget",
+        "prerequisites": []
+      },
+      "DefeatThreat02": {
+        "class": "/Game/Actors/AI/Prototype/BP_PrototypeMeleeThreat.BP_PrototypeMeleeThreat_C",
+        "prerequisites": [
+          "RescueCitizen"
+        ]
+      },
+      "DefeatThreat03": {
+        "class": "/Game/Actors/AI/Prototype/BP_PrototypeMeleeThreat.BP_PrototypeMeleeThreat_C",
+        "prerequisites": [
+          "RescueCitizen"
+        ]
+      },
+      "DefeatThreat01": {
+        "class": "/Game/Actors/AI/Prototype/BP_PrototypeFlameThreat.BP_PrototypeFlameThreat_C",
+        "prerequisites": [
+          "RescueCitizen"
+        ]
+      }
+    },
+    "first_mission_objectives": {
+      "First_RescueCitizen": {
+        "class": "/Script/ProjectW.WRescueTarget",
+        "prerequisites": []
+      },
+      "First_Threat01": {
+        "class": "/Game/Actors/AI/Prototype/BP_PrototypeMeleeThreat.BP_PrototypeMeleeThreat_C",
+        "prerequisites": []
+      },
+      "First_Threat02": {
+        "class": "/Game/Actors/AI/Prototype/BP_PrototypeFlameThreat.BP_PrototypeFlameThreat_C",
+        "prerequisites": []
+      },
+      "First_Threat03": {
+        "class": "/Game/Actors/AI/Prototype/BP_PrototypeMeleeThreat.BP_PrototypeMeleeThreat_C",
+        "prerequisites": []
+      }
+    },
+    "registered_extraction": "First_EntryExit",
+    "navigation": {
+      "mode": "DynamicModifiersOnly",
+      "burning": {
+        "length_cm": 3625.4,
+        "points": [
+          [
+            -1770.0,
+            -700.0,
+            5.0
+          ],
+          [
+            -1197.0,
+            475.0,
+            5.0
+          ],
+          [
+            -988.0,
+            494.0,
+            5.0
+          ],
+          [
+            -76.0,
+            494.0,
+            5.0
+          ],
+          [
+            -0.0,
+            -0.0,
+            5.0
+          ],
+          [
+            250.0,
+            -650.0,
+            5.0
+          ]
+        ]
+      },
+      "open_geometry_only": {
+        "length_cm": 2020.6,
+        "points": [
+          [
+            -1770.0,
+            -700.0,
+            5.0
+          ],
+          [
+            250.0,
+            -650.0,
+            5.0
+          ]
+        ]
+      },
+      "runtime_suppression_navigation": "pending user play; editor geometry query is not runtime proof"
+    },
+    "camera": {
+      "arm_cm": 1400.0,
+      "rotation": {
+        "pitch": -45.0,
+        "yaw": -35.0,
+        "roll": 0.0
+      },
+      "fov": 80.0
+    },
+    "water_bolt_suppression": 25.0,
+    "station_panels": [
+      "Mission_Test",
+      "Mission_FirstCourtyard"
+    ]
+  },
+  "pass": true
+}
