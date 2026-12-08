@@ -10,12 +10,16 @@
 #include "Curves/CurveFloat.h"
 #include "Animation/AnimData/IAnimationDataController.h"
 #include "Animation/AnimData/IAnimationDataModel.h"
+#include "AnimGraphNode_ModifyBone.h"
 #include "AnimGraphNode_Root.h"
 #include "AnimGraphNode_Slot.h"
 #include "EdGraph/EdGraph.h"
+#include "EdGraph/EdGraphSchema.h"
+#include "K2Node_VariableGet.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/PackageName.h"
+#include "ProjectW/Actors/Player/Animation/WPlayerAnimInstance.h"
 #include "ReferenceSkeleton.h"
 #endif
 
@@ -275,4 +279,87 @@ bool UWCharacterAnimationAssetBuilder::ConfigureLocomotion(UAnimBlueprint* Bluep
 #else
 	return false;
 #endif
+}
+
+bool UWCharacterAnimationAssetBuilder::ConfigureStandingAim(UAnimBlueprint* Blueprint, FName SpineBone)
+{
+#if WITH_EDITOR
+	if (!Blueprint || !Blueprint->ParentClass || !Blueprint->ParentClass->IsChildOf(UWPlayerAnimInstance::StaticClass()) ||
+		!Blueprint->TargetSkeleton || Blueprint->TargetSkeleton->GetReferenceSkeleton().FindBoneIndex(SpineBone) == INDEX_NONE)
+	{
+		return false;
+	}
+
+	const FName RotationVariable = GET_MEMBER_NAME_CHECKED(UWPlayerAnimInstance, StandingAimRotation);
+	TArray<UEdGraph*> Graphs;
+	Blueprint->GetAllGraphs(Graphs);
+	for (UEdGraph* Graph : Graphs)
+	{
+		if (Graph->GetFName() != TEXT("AnimGraph"))
+		{
+			continue;
+		}
+
+		UEdGraphPin* Result = nullptr;
+		for (UEdGraphNode* Node : Graph->Nodes)
+		{
+			if (const auto* Variable = Cast<UK2Node_VariableGet>(Node); Variable && Variable->GetVarName() == RotationVariable)
+			{
+				return Blueprint->Status != BS_Error;
+			}
+			if (Cast<UAnimGraphNode_Root>(Node))
+			{
+				Result = Node->FindPin(TEXT("Result"));
+			}
+		}
+		if (!Result || Result->LinkedTo.Num() != 1)
+		{
+			return false;
+		}
+
+		Blueprint->Modify();
+		Graph->Modify();
+		UEdGraphNode* Output = Result->GetOwningNode();
+		UEdGraphPin* OriginalPose = Result->LinkedTo[0];
+		FGraphNodeCreator<UAnimGraphNode_ModifyBone> AimCreator(*Graph);
+		auto* AimNode = AimCreator.CreateNode();
+		AimNode->Node.BoneToModify.BoneName = SpineBone;
+		AimNode->Node.RotationMode = BMM_Additive;
+		AimNode->Node.RotationSpace = BCS_ComponentSpace;
+		AimNode->NodePosX = OriginalPose->GetOwningNode()->NodePosX + 420;
+		AimNode->NodePosY = Output->NodePosY;
+		AimCreator.Finalize();
+
+		FGraphNodeCreator<UK2Node_VariableGet> ValueCreator(*Graph);
+		auto* ValueNode = ValueCreator.CreateNode();
+		ValueNode->VariableReference.SetSelfMember(RotationVariable);
+		ValueNode->NodePosX = AimNode->NodePosX - 270;
+		ValueNode->NodePosY = AimNode->NodePosY + 210;
+		ValueCreator.Finalize();
+
+		UEdGraphPin* Rotation = AimNode->FindPin(TEXT("Rotation"), EGPD_Input);
+		UEdGraphPin* AimInput = AimNode->FindPin(TEXT("ComponentPose"), EGPD_Input);
+		UEdGraphPin* AimOutput = AimNode->FindPin(TEXT("Pose"), EGPD_Output);
+		UEdGraphPin* Value = ValueNode->GetValuePin();
+		if (!Rotation || !AimInput || !AimOutput || !Value)
+		{
+			return false;
+		}
+
+		// 에디터 스키마가 로컬 포즈와 컴포넌트 포즈 사이의 변환 노드를 연결한다.
+		Output->NodePosX = AimNode->NodePosX + 420;
+		Result->BreakAllPinLinks();
+		const UEdGraphSchema* Schema = Graph->GetSchema();
+		if (!Schema->TryCreateConnection(Value, Rotation) || !Schema->TryCreateConnection(OriginalPose, AimInput) ||
+			!Schema->TryCreateConnection(AimOutput, Result))
+		{
+			return false;
+		}
+
+		FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+		FKismetEditorUtilities::CompileBlueprint(Blueprint);
+		return Blueprint->Status != BS_Error;
+	}
+#endif
+	return false;
 }

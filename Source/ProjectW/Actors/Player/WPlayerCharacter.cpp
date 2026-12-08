@@ -191,15 +191,16 @@ void AWPlayerCharacter::FaceRotation(FRotator NewControlRotation, float DeltaTim
 	}
 
 	const float DeltaYaw = FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw, NewControlRotation.Yaw);
-	float TurnStep = MovingTurnRate * FMath::Max(0.0f, DeltaTime);
+	const float MovingStep = MovingTurnRate * FMath::Max(0.0f, DeltaTime);
+	float TurnStep = FMath::Clamp(DeltaYaw, -MovingStep, MovingStep);
 	if (GetVelocity().SizeSquared2D() < FMath::Square(5.0f))
 	{
-		// 커서 조준은 그대로 두고, 몸은 회전 클립이 발을 디디는 각도만큼 돌린다.
-		const UWPlayerAnimInstance* Anim = Cast<UWPlayerAnimInstance>(GetMesh()->GetAnimInstance());
-		TurnStep = Anim ? Anim->GetStandingTurnStep(DeltaTime) : 0.0f;
+		// 정지 중 몸의 방향은 발 디딤 클립을 따른다. 작은 각도 차이는 AnimGraph가 상체에 적용한다.
+		UWPlayerAnimInstance* Anim = Cast<UWPlayerAnimInstance>(GetMesh()->GetAnimInstance());
+		TurnStep = Anim ? Anim->ConsumeStandingTurnStep(DeltaTime) : 0.0f;
 	}
 
-	SetActorRotation(FRotator(0.0f, GetActorRotation().Yaw + FMath::Clamp(DeltaYaw, -TurnStep, TurnStep), 0.0f));
+	SetActorRotation(FRotator(0.0f, GetActorRotation().Yaw + TurnStep, 0.0f));
 }
 
 void AWPlayerCharacter::OnSprintStarted(const FInputActionValue& Value)

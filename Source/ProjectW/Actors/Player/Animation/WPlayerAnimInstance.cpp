@@ -15,6 +15,7 @@ void UWPlayerAnimInstance::NativeInitializeAnimation()
 	CharacterMovement = Owner ? Owner->GetCharacterMovement() : nullptr;
 	MovementSpeed = 0.0f;
 	Direction = 0.0f;
+	StandingAimRotation = FRotator::ZeroRotator;
 }
 
 void UWPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
@@ -35,7 +36,7 @@ void UWPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	bIsFalling = CharacterMovement->IsFalling();
 	bIsCrouching = Owner->bIsCrouched;
 	bIsJumping = Owner->bPressedJump;
-	UpdateStandingTurn();
+	UpdateStandingTurn(DeltaSeconds);
 }
 
 void UWPlayerAnimInstance::NativeUninitializeAnimation()
@@ -46,63 +47,69 @@ void UWPlayerAnimInstance::NativeUninitializeAnimation()
 	Super::NativeUninitializeAnimation();
 }
 
-float UWPlayerAnimInstance::GetStandingTurnStep(float DeltaSeconds) const
+float UWPlayerAnimInstance::ConsumeStandingTurnStep(float DeltaSeconds)
 {
-	if (!StandingTurnSequence || !StandingTurnMontage || !Montage_IsPlaying(StandingTurnMontage))
+	const FAnimMontageInstance* Instance = StandingTurnMontage ? GetInstanceForMontage(StandingTurnMontage) : nullptr;
+	if (!StandingTurnSequence || !Instance)
 	{
 		return 0.0f;
 	}
 
-	// 제자리로 구운 원본 루트 회전 커브를 몸 회전의 보폭으로 사용한다.
-	const float Time = Montage_GetPosition(StandingTurnMontage);
-	const float NextTime = FMath::Min(Time + FMath::Max(0.0f, DeltaSeconds) * Montage_GetPlayRate(StandingTurnMontage),
-		StandingTurnSequence->GetPlayLength());
-	const float PreviousYaw = StandingTurnSequence->EvaluateCurveData(TEXT("TurnYaw"), Time);
+	// 커브의 누적 각도를 써 같은 구간을 두 번 적용하거나 마지막 발 디딤을 건너뛰지 않는다.
+	const float Advance = Instance->IsPlaying() ? FMath::Max(0.0f, DeltaSeconds) * Instance->GetPlayRate() : 0.0f;
+	const float NextTime = FMath::Min(Instance->GetPosition() + Advance, StandingTurnSequence->GetPlayLength());
 	const float NextYaw = StandingTurnSequence->EvaluateCurveData(TEXT("TurnYaw"), NextTime);
-	return FMath::Abs(NextYaw - PreviousYaw);
+	const float Step = (NextYaw - AppliedTurnCurveYaw) * StandingTurnCurveDirection;
+	AppliedTurnCurveYaw = NextYaw;
+	return Step;
 }
 
-void UWPlayerAnimInstance::UpdateStandingTurn()
+void UWPlayerAnimInstance::UpdateStandingTurn(float DeltaSeconds)
 {
 	const AController* Controller = Owner->GetController();
-	if (!Controller || Controller->IsLookInputIgnored() || MovementSpeed > 5.0f || bIsFalling || bIsCrouching)
+	const bool bCanTurn = Controller && !Controller->IsLookInputIgnored() && MovementSpeed < 5.0f &&
+		CharacterMovement->IsMovingOnGround() && !bIsCrouching;
+	const float DeltaYaw = bCanTurn
+		? FMath::FindDeltaAngleDegrees(Owner->GetActorRotation().Yaw, Controller->GetControlRotation().Yaw) : 0.0f;
+	const float UpperBodyYaw = FMath::Clamp(DeltaYaw, -StandingAimLimit, StandingAimLimit);
+	StandingAimRotation.Yaw = FMath::FInterpTo(StandingAimRotation.Yaw, UpperBodyYaw, DeltaSeconds, 14.0f);
+
+	if (!bCanTurn)
 	{
 		StopStandingTurn();
 		return;
 	}
 
-	const float DeltaYaw = FMath::FindDeltaAngleDegrees(Owner->GetActorRotation().Yaw, Controller->GetControlRotation().Yaw);
-	if (FMath::Abs(DeltaYaw) < 2.0f)
+	// 발을 디디는 도중에는 조준 방향이 바뀌어도 시작한 클립의 회전을 마친다.
+	if (StandingTurnMontage && GetInstanceForMontage(StandingTurnMontage))
 	{
-		StopStandingTurn();
 		return;
 	}
-
-	const float Sign = FMath::Sign(DeltaYaw);
-	if (StandingTurnMontage && Montage_IsPlaying(StandingTurnMontage))
-	{
-		if (Sign == StandingTurnSign)
-		{
-			return;
-		}
-		StopStandingTurn();
-	}
-	// 작은 커서 흔들림에는 발 디딤을 다시 시작하지 않는다.
-	if (FMath::Abs(DeltaYaw) < 12.0f)
+	const float TurnAngle = FMath::Abs(DeltaYaw);
+	if (TurnAngle < StandingAimLimit)
 	{
 		return;
 	}
 
-	const auto& Choices = Sign < 0.0f ? StandingTurnLeft : StandingTurnRight;
-	const int32 Index = FMath::Abs(DeltaYaw) < 67.5f ? 0 : (FMath::Abs(DeltaYaw) < 135.0f ? 1 : 2);
+	const auto& Choices = DeltaYaw < 0.0f ? StandingTurnLeft : StandingTurnRight;
+	const int32 Index = TurnAngle < 67.5f ? 0 : (TurnAngle < 135.0f ? 1 : 2);
 	if (!Choices.IsValidIndex(Index) || !Choices[Index])
 	{
 		return;
 	}
 
-	StandingTurnSequence = Choices[Index];
-	StandingTurnSign = Sign;
-	StandingTurnMontage = PlaySlotAnimationAsDynamicMontage(StandingTurnSequence, TEXT("DefaultSlot"), 0.12f, 0.12f);
+	UAnimSequence* Sequence = Choices[Index];
+	const float StartYaw = Sequence->EvaluateCurveData(TEXT("TurnYaw"), 0.0f);
+	const float EndYaw = Sequence->EvaluateCurveData(TEXT("TurnYaw"), Sequence->GetPlayLength());
+	if (FMath::IsNearlyEqual(StartYaw, EndYaw))
+	{
+		return;
+	}
+
+	StandingTurnSequence = Sequence;
+	StandingTurnCurveDirection = FMath::Sign(DeltaYaw) * FMath::Sign(EndYaw - StartYaw);
+	AppliedTurnCurveYaw = StartYaw;
+	StandingTurnMontage = PlaySlotAnimationAsDynamicMontage(Sequence, TEXT("DefaultSlot"), 0.12f, 0.12f, 1.0f, 1, 0.0f);
 }
 
 void UWPlayerAnimInstance::StopStandingTurn()
@@ -113,5 +120,6 @@ void UWPlayerAnimInstance::StopStandingTurn()
 	}
 	StandingTurnMontage = nullptr;
 	StandingTurnSequence = nullptr;
-	StandingTurnSign = 0.0f;
+	StandingTurnCurveDirection = 0.0f;
+	AppliedTurnCurveYaw = 0.0f;
 }

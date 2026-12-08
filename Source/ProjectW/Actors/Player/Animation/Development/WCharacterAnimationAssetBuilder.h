@@ -25,4 +25,8 @@ public:
 	static bool ConfigureLocomotion(UAnimBlueprint* Blueprint, UBlendSpace* BlendSpace, UAnimSequence* Idle,
 		const TArray<UAnimSequence*>& Walk, const TArray<UAnimSequence*>& Run,
 		const TArray<float>& WalkRates, const TArray<float>& RunRates, float WalkSpeed, float RunSpeed);
+
+	/** AnimGraph의 최종 포즈에 에디터에서 편집 가능한 상체 조준 노드를 연결한다. */
+	UFUNCTION(BlueprintCallable, Category = "Animation|Development", meta = (DevelopmentOnly))
+	static bool ConfigureStandingAim(UAnimBlueprint* Blueprint, FName SpineBone);
 };
