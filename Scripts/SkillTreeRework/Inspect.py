@@ -47,7 +47,7 @@ for id, expected_id in zip(original_ids, expected_abilities):
 
 tree = required('/Game/UI/SkillTree/WBP_SkillTree')
 designer = list(unreal.WSkillTreeAssetBuilder.describe_designer(tree))
-assert {entry.split('|')[2] for entry in designer} >= {'멸화', '구명', '무예', '병법'}
+assert {entry.split('|')[2] for entry in designer if len(entry.split('|')) > 2} >= {'멸화', '구명', '무예', '병법'}
 assert {entry.split('|')[0] for entry in designer} >= {
     'Layout', 'CirclePanel', 'BarPanel', 'RightPanel', 'Highlight', 'Header',
     'CurrencyText', 'StatusText', 'DetailText', 'SkillGraph', 'PurchaseButton', 'CloseButton',
@@ -57,6 +57,17 @@ card = required('/Game/UI/SkillTree/WBP_SkillTreeNode')
 assert unreal.get_default_object(graph.generated_class()).get_editor_property('node_card_class') == card.generated_class()
 assert any(entry.startswith('NodesCanvas|') for entry in unreal.WSkillTreeAssetBuilder.describe_designer(graph))
 assert any(entry.startswith('NodeLabel|') for entry in unreal.WSkillTreeAssetBuilder.describe_designer(card))
+# 클래스 기본값만으로 중첩 인스턴스의 누락과 저장 불가능한 메모리 폰트를 놓치지 않는다.
+for asset in (tree, graph, card):
+    entries = list(unreal.WSkillTreeAssetBuilder.describe_designer(asset))
+    for entry in entries:
+        if '|TextBlock|' in entry:
+            assert '|Font=/Engine/EngineFonts/Roboto.Roboto' in entry, entry
+embedded_templates = [entry for entry in designer if entry.startswith('GraphTemplate|')]
+assert len(embedded_templates) == 1 and 'WBP_SkillTreeNode_C' in embedded_templates[0]
+runtime_errors = unreal.WSkillTreeAssetBuilder.validate_runtime_display(
+    tree, required('/Game/AbilitySystem/Progression/DT_SkillTree'))
+assert runtime_errors is not None and not runtime_errors, str(runtime_errors)
 screens = rows('/Game/UI/Data/DT_UIScreens')
 assert {'Mission.HUD', 'Mission.Result', 'Items.Inventory', 'Progression.SkillTree'} <= {r['Name'] for r in screens}
 circles = rows('/Game/Items/Data/DT_Circles')
@@ -68,6 +79,7 @@ assert len(rows('/Game/AbilitySystem/Progression/DT_Hotbar')) == 4
 report = {'engine': unreal.SystemLibrary.get_engine_version(), 'nodes': nodes, 'designer': designer,
           'implemented': 17, 'blocked': ['Strategy.LootSelection', 'Strategy.Insight', 'Strategy.Lessons'],
           'stable_ability_ids': dict(zip(original_ids, expected_abilities)), 'shared_menu_preserved': True,
+          'persistent_fonts': True, 'runtime_branches': 4, 'cards_per_branch': 5,
           'scope': 'saved assets and definition contracts; mouse/key gameplay awaits user review'}
 (ROOT / 'Docs/SkillTreeRework/SavedAssetAudit.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
 unreal.log('SkillTreeRework saved-asset audit passed: 4 branches / 20 nodes / 17 implemented / 3 dependency locks / stable IDs / Designer bindings.')

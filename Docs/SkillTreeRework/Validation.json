@@ -45,5 +45,19 @@
     "existingProgressionReady": true,
     "existingSaveBanksUnchangedAfterStartup": true,
     "inputInjected": false
+  },
+  "displayFix": {
+    "build": "Succeeded",
+    "savedFontRepairExitCode": 0,
+    "canonicalAssetAndRuntimeAuditExitCode": 0,
+    "errors": 0,
+    "warnings": 0,
+    "runtimeBranches": 4,
+    "cardsPerBranch": 5,
+    "persistentUFont": true,
+    "embeddedNodeTemplatePresent": true,
+    "liveTextAndNodeRenderingObserved": true,
+    "replacementWindowCount": 1,
+    "userSaveBanksUnchangedDuringFix": true
   }
 }

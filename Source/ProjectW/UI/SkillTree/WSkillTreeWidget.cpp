@@ -48,8 +48,13 @@ void UWSkillTreeGraphWidget::NativeOnInitialized()
 
 void UWSkillTreeGraphWidget::ApplyNodes(const TArray<FWSkillTreeNodeView>& Nodes, EWSkillTreeBranch Branch)
 {
+	// 중첩 Designer 위젯은 플레이어 문맥 연결 전 초기화될 수 있어 실제 값 적용 때 다시 찾는다.
+	Canvas = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("NodesCanvas")));
 	if (!Canvas || !NodeCardClass)
+	{
+		UE_LOG(LogTemp, Error, TEXT("SkillTree graph display missing Canvas=%d NodeCardClass=%s"), Canvas != nullptr, *GetNameSafe(NodeCardClass.Get()));
 		return;
+	}
 	VisibleNodes.Empty();
 	Canvas->ClearChildren();
 	for (const auto& Node : Nodes)

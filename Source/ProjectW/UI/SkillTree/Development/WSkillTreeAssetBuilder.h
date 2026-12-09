@@ -17,4 +17,12 @@ public:
 	/** 저장 에셋의 이름·타입·정적 문구를 재로드 뒤 읽기 전용으로 확인한다. */
 	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
 	static TArray<FString> DescribeDesigner(UObject* Blueprint);
+
+	/** 기존 Designer 배치를 보존하고 저장 불가능한 폰트·누락 카드 템플릿만 보강한다. */
+	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
+	static bool RepairDesignerReferences(UObject* Blueprint, TSubclassOf<class UUserWidget> NodeTemplate);
+
+	/** 사용자 진행을 건드리지 않는 임시 월드에서 저장 위젯의 네 계열 표시를 확인한다. */
+	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
+	static TArray<FString> ValidateRuntimeDisplay(UObject* Blueprint, class UDataTable* NodeTable);
 };

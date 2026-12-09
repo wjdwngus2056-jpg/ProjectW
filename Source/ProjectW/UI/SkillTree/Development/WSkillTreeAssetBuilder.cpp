@@ -10,9 +10,18 @@
 #include "Components/ScaleBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Engine/Font.h"
+#include "Engine/Engine.h"
+#include "Engine/DataTable.h"
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/WorldSettings.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "ProjectW/UI/SkillTree/WSkillTreeWidget.h"
 #include "Styling/CoreStyle.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -28,7 +37,8 @@ namespace
 	{
 		auto* Widget = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), Name);
 		Widget->SetText(FText::FromString(Text));
-		Widget->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
+		// C++ 메모리 전용 CompositeFont 대신 재로드 가능한 UFont를 Designer에 저장한다.
+		Widget->SetFont(FSlateFontInfo(LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto")), Size, TEXT("Regular")));
 		Widget->SetColorAndOpacity(FLinearColor(0.94f, 0.88f, 0.7f));
 		Widget->SetAutoWrapText(true);
 		Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -125,9 +135,130 @@ TArray<FString> UWSkillTreeAssetBuilder::DescribeDesigner(UObject* Blueprint)
 		{
 			const auto* Text = Cast<UTextBlock>(Widget);
 			Result.Add(Widget->GetName() + TEXT("|") + Widget->GetClass()->GetName() + TEXT("|") +
-				(Text ? Text->GetText().ToString() : FString()));
+				(Text ? Text->GetText().ToString() : FString()) +
+				(Text ? TEXT("|Font=") + GetPathNameSafe(Text->GetFont().FontObject) : FString()));
+			if (const auto* Graph = Cast<UWSkillTreeGraphWidget>(Widget))
+			{
+				const auto* Property = FindFProperty<FClassProperty>(Graph->GetClass(), TEXT("NodeCardClass"));
+				Result.Add(TEXT("GraphTemplate|") + GetPathNameSafe(Property->GetObjectPropertyValue_InContainer(Graph)));
+			}
 		}
 	}
 #endif
 	return Result;
+}
+
+bool UWSkillTreeAssetBuilder::RepairDesignerReferences(UObject* Blueprint, TSubclassOf<UUserWidget> NodeTemplate)
+{
+#if WITH_EDITOR
+	auto* BP = Cast<UWidgetBlueprint>(Blueprint);
+	UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"));
+	if (!BP || !BP->WidgetTree || !Font || !NodeTemplate || !NodeTemplate->IsChildOf(UWSkillTreeNodeCard::StaticClass()))
+		return false;
+	TArray<UWidget*> Widgets;
+	BP->WidgetTree->GetAllWidgets(Widgets);
+	for (UWidget* Widget : Widgets)
+	{
+		if (auto* Text = Cast<UTextBlock>(Widget))
+		{
+			auto Info = Text->GetFont();
+			if (!Info.FontObject)
+			{
+				Text->Modify();
+				Info.FontObject = Font;
+				Info.CompositeFont.Reset();
+				Text->SetFont(Info);
+			}
+		}
+		if (auto* Graph = Cast<UWSkillTreeGraphWidget>(Widget))
+		{
+			auto* Property = FindFProperty<FClassProperty>(Graph->GetClass(), TEXT("NodeCardClass"));
+			if (!Property->GetObjectPropertyValue_InContainer(Graph))
+			{
+				Graph->Modify();
+				Property->SetObjectPropertyValue_InContainer(Graph, NodeTemplate.Get());
+			}
+		}
+	}
+	FBlueprintEditorUtils::MarkBlueprintAsModified(BP);
+	return true;
+#else
+	return false;
+#endif
+}
+
+TArray<FString> UWSkillTreeAssetBuilder::ValidateRuntimeDisplay(UObject* Blueprint, UDataTable* NodeTable)
+{
+	TArray<FString> Errors;
+#if WITH_EDITOR
+	const auto* BP = Cast<UWidgetBlueprint>(Blueprint);
+	if (!BP || !BP->GeneratedClass || !NodeTable || NodeTable->GetRowStruct() != FWSkillTreeNode::StaticStruct())
+	{
+		Errors.Add(TEXT("Runtime display audit requires saved widget and node definitions"));
+		return Errors;
+	}
+	// 임시 LocalPlayer/월드만 만들며 영구 진행 Subsystem과 사용자 저장은 생성하지 않는다.
+	auto* Instance = NewObject<UGameInstance>(GEngine);
+	Instance->InitializeStandalone();
+	UWorld* World = Instance->GetWorld();
+	FURL URL;
+	URL.AddOption(TEXT("game=/Script/Engine.GameModeBase"));
+	World->SetGameMode(URL);
+	World->InitializeActorsForPlay(URL);
+	World->GetWorldSettings()->NotifyBeginPlay();
+	World->BeginPlay();
+	auto* Controller = World->SpawnActor<APlayerController>();
+	// GameInstance의 정식 추가 경로를 쓰지 않아 진행 Subsystem·사용자 저장을 초기화하지 않는다.
+	auto* Player = NewObject<ULocalPlayer>(GEngine);
+	Controller->SetPlayer(Player);
+	auto* Widget = CreateWidget<UWSkillTreeWidget>(Controller, BP->GeneratedClass.Get());
+	if (!Widget)
+		Errors.Add(TEXT("Cannot create saved SkillTree widget"));
+	else
+	{
+		// Commandlet에는 SlateApplication이 없으므로 화면 생성 없이 실제 UObject 연결·값 적용을 검사한다.
+		FWSkillTreeView View;
+		View.bReady = true;
+		for (const auto& Entry : NodeTable->GetRowMap())
+		{
+			const auto& Definition = *reinterpret_cast<const FWSkillTreeNode*>(Entry.Value);
+			FWSkillTreeNodeView Node;
+			Node.NodeId = Definition.NodeId;
+			Node.Branch = Definition.Branch;
+			Node.DisplayName = Definition.DisplayName;
+			Node.Description = Definition.Description;
+			Node.Cost = Definition.Cost;
+			Node.Position = Definition.Position;
+			Node.Prerequisites = Definition.Prerequisites;
+			View.Nodes.Add(Node);
+		}
+		Widget->ApplySnapshot(View);
+		auto* Graph = Cast<UWSkillTreeGraphWidget>(Widget->GetWidgetFromName(TEXT("SkillGraph")));
+		auto* Canvas = Graph ? Cast<UCanvasPanel>(Graph->GetWidgetFromName(TEXT("NodesCanvas"))) : nullptr;
+		const auto* Currency = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("CurrencyText")));
+		if (!Canvas || Canvas->GetChildrenCount() != 5 || !Currency || !Currency->GetText().ToString().Contains(TEXT("0")))
+			Errors.Add(TEXT("Runtime snapshot did not refresh the saved Designer bindings"));
+		for (int32 Branch = 0; Branch < 4; ++Branch)
+		{
+			if (Graph)
+				Graph->ApplyNodes(View.Nodes, static_cast<EWSkillTreeBranch>(Branch));
+			if (!Canvas || Canvas->GetChildrenCount() != 5)
+				Errors.Add(FString::Printf(TEXT("Branch %d did not build five cards"), Branch));
+			if (Canvas)
+				for (UWidget* Child : Canvas->GetAllChildren())
+				{
+					const auto* Card = Cast<UUserWidget>(Child);
+					const auto* Label = Card ? Cast<UTextBlock>(Card->GetWidgetFromName(TEXT("NodeLabel"))) : nullptr;
+					if (!Label || Label->GetText().IsEmpty() || !Label->GetFont().FontObject || !Label->GetFont().HasValidFont())
+						Errors.Add(TEXT("Runtime card label or persistent font is missing"));
+				}
+		}
+		Widget->RemoveFromParent();
+	}
+	World->EndPlay(EEndPlayReason::Quit);
+	Instance->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+#endif
+	return Errors;
 }

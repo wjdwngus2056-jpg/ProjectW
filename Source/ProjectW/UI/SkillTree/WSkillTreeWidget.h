@@ -49,7 +49,7 @@ protected:
 		FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;
 
 	/** 반복 카드는 Designer 템플릿을 사용하며 배치는 노드 정의에서 전달받는다. */
-	UPROPERTY(EditDefaultsOnly, Category="SkillTree")
+	UPROPERTY(EditAnywhere, Category="SkillTree")
 	TSubclassOf<UWSkillTreeNodeCard> NodeCardClass;
 
 	UPROPERTY(EditDefaultsOnly, Category="SkillTree")

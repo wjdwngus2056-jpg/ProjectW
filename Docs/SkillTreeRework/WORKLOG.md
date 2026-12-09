@@ -54,3 +54,18 @@
 2026-12-09 21:41 KST, 기존 Unreal 플레이 프로세스가 없음을 확인한 뒤 거점 시작 `-game` 창 **1개**를 열었다. `SkillTreeReworkUserReview.log`에서 기존 진행 준비(Revision 31, 재화 660, 습득 4, 보상 영수증 8), 게시판 3개 미션과 `Station Ready`를 확인했다. 응답 중인 창 하나를 준비했고 입력은 주입하지 않았다. 시작 후에도 기존 저장 두 사본의 SHA-256은 동일하다.
 
 검토 순서: `[K]` → 멸화/구명/무예/병법 전환 → 이름·직접 선행·비용과 병법 준비 중 사유 확인 → 보유 재화 범위에서 구매 → 액티브를 왼쪽 써클에 놓고 단축바에 배정 → 미션에서 사용. 동료 구호·호위 태세는 유효한 같은 편 체력 수신자가 있을 때 사용할 수 있다. 실제 마우스 드래그·키 복원·패시브 체감·한 판 성공과 귀환은 사용자 피드백 대기다. 사용자 결과 전 추가 플레이 창이나 자동 플레이를 실행하지 않는다.
+
+## 사용자 피드백 — Designer 문자가 대체 기호로 표시됨
+
+사용자 화면에서 Designer 정적/동적 텍스트가 LastResort 글리프로 표시되고 트리 카드가 비어 있음을 확인했다. 기존 검증은 표시 문자열과 클래스 기본값만 확인해 실제 저장 폰트·중첩 위젯 인스턴스의 설정을 놓쳤다.
+
+수정 전 대조: [Epic Font Asset and Editor, UE 5.8](https://dev.epicgames.com/documentation/en-us/unreal-engine/font-asset-and-editor-in-unreal-engine?application_version=5.8), [Epic UFont](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UFont?application_version=5.8), 설치 엔진 `SlateFontInfo.h`·`CoreStyle.cpp`·`UserWidget.cpp`·`WidgetBlueprintGeneratedClass.cpp`. `FCoreStyle::GetDefaultFontStyle`은 C++용 `TSharedPtr<FCompositeFont>`를 사용하며 이 필드는 UPROPERTY가 아니다. 저장 UMG는 영구 `UFont` 에셋 참조를 사용해야 한다. 디자이너 글꼴 크기·배치·문구는 유지하고 유효하지 않은 폰트만 `/Engine/EngineFonts/Roboto`로 보강한다. 중첩 그래프의 카드 템플릿과 실제 런타임 위젯 트리도 별도로 검증한다.
+
+
+수정 결과: 저장 에셋의 `Font=None`을 영구 Roboto UFont 참조로 바꾸고, 중첩 `SkillGraph` 인스턴스의 `GraphTemplate=None`을 WBP_SkillTreeNode로 보강했다. CDO 설정만 검사하던 기존 범위에 중첩 인스턴스·폰트 영구 참조·실제 위젯의 스냅샷 적용·각 계열 카드 5개 생성을 포함했다. 값 전달이 초기 Slate 생성보다 먼저 와도 Designer 연결점을 다시 찾도록 했다. 노드 템플릿은 Designer 인스턴스에서도 조정할 수 있다.
+
+- `SkillTreeDisplayFixBuild.log`: UE 5.8.3 Editor 빌드 성공.
+- `SkillTreeDisplayRepair.log`: 표시 에셋 보강 종료 코드 0. 기존 Designer 배치·문구·글꼴 크기는 보존했다.
+- `SkillTreeDisplayAudit.log` 및 통합 `SkillTreeDisplayFullAudit.log`: 저장 폰트·중첩 템플릿·실제 UObject 위젯 생성/스냅샷/4계열×5카드 검사 종료 코드 0, 오류/경고 0. Commandlet에는 SlateApplication이 없으므로 화면 생성은 하지 않고 값 적용과 위젯을 검사한다. 게임 화면의 실제 렌더링은 아래 창에서 별도 관찰했다.
+- 표시 수정과 headless 검증 중 사용자 진행 두 사본은 SHA-256이 동일했다. 저장·구매·장착 도메인 코드는 변경하지 않았다.
+- 2026-12-09 21:52 KST 기존 검토 창을 종료한 뒤 교체 창 **1개**를 열었다. 21:53~21:54 `computer-use`로 실제 ProjectW 화면에서 한글 제목·재화 660·네 계열 탭·무예 카드 5개·연결선·격퇴타 설명이 읽히는 것을 확인했다. 새 로그에 LastResort 폰트 요청이나 그래프 표시 오류가 없다. 사용자 입력과 구분해 구매·장착·전투 입력은 주입하지 않았으며, 열려 있는 검토 창은 그대로 유지한다.

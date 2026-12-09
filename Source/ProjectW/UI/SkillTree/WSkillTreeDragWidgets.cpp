@@ -35,6 +35,9 @@ void UWSkillTreeNodeCard::NativeOnInitialized()
 void UWSkillTreeNodeCard::ApplySnapshot(const FWSkillTreeNodeView& Value)
 {
 	Snapshot = Value;
+	// 값 전달은 Slate 생성보다 먼저 올 수 있으므로 저장된 Designer 연결점을 재확인한다.
+	Frame = Cast<UBorder>(GetWidgetFromName(TEXT("NodeFrame")));
+	Label = Cast<UTextBlock>(GetWidgetFromName(TEXT("NodeLabel")));
 	if (!Frame || !Label)
 		return;
 	const TCHAR* State = TEXT("잠김");
