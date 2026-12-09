@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -15,7 +15,7 @@ class UVerticalBox;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWSkillTreeNodeRequest, FName);
 
-/** 네이티브 임시 배치의 버튼도 ID만 전달한다. 장착·구매 판정은 소유하지 않는다. */
+/** Designer 버튼은 안정 ID 요청만 전달한다. 장착·구매 판정은 소유하지 않는다. */
 UCLASS()
 class PROJECTW_API UWSkillTreeChoiceButton : public UButton
 {
@@ -47,6 +47,13 @@ protected:
 	virtual void NativeOnInitialized() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling,
 		FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;
+
+	/** 반복 카드는 Designer 템플릿을 사용하며 배치는 노드 정의에서 전달받는다. */
+	UPROPERTY(EditAnywhere, Category="SkillTree")
+	TSubclassOf<UWSkillTreeNodeCard> NodeCardClass;
+
+	UPROPERTY(EditDefaultsOnly, Category="SkillTree")
+	FVector2D NodeSize = FVector2D(220, 96);
 
 private:
 	TArray<FWSkillTreeNodeView> VisibleNodes;
@@ -90,19 +97,19 @@ private:
 	FName SelectedNode;
 	EWSkillTreeBranch SelectedBranch = EWSkillTreeBranch::Firefighting;
 
-	UPROPERTY(Transient)
+	UPROPERTY(Transient, meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> CurrencyText;
 
-	UPROPERTY(Transient)
+	UPROPERTY(Transient, meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
 
-	UPROPERTY(Transient)
+	UPROPERTY(Transient, meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> DetailText;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWSkillTreeGraphWidget> Graph;
 
-	UPROPERTY(Transient)
+	UPROPERTY(Transient, meta=(BindWidgetOptional))
 	TObjectPtr<UWSkillTreeChoiceButton> PurchaseButton;
 
 	UPROPERTY(Transient)

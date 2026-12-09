@@ -41,7 +41,7 @@ public:
 	bool Initialize(const UDataTable* CircleTable, const UDataTable* HotbarTable,
 		const FWSkillTreeRules& Tree, FString& Error);
 	bool Validate(const FWProgressionState& State, const FWSkillTreeRules& Tree, FString& Error) const;
-	bool Migrate(FWProgressionState& State, const FWSkillTreeRules& Tree) const;
+	bool Migrate(FWProgressionState& State, const FWSkillTreeRules& Tree, bool bExistingSave = false) const;
 	EWProgressionResult Place(FWProgressionState& Candidate, const FWSkillTreeRules& Tree,
 		const FWLearnedSkillDrag& Request, const FGuid& Owner, int64 Revision, FName Target, bool bHotbar) const;
 	const TMap<FName, FWCircleDefinition>& GetCircles() const { return Circles; }

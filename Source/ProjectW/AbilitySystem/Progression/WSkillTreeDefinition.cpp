@@ -26,6 +26,16 @@ bool FWSkillTreeNode::ValidateDefinition(FString& Error) const
 		}
 		Unique.Add(Id);
 	}
+	// 준비 중인 효과는 빈 효과를 허용하지만 기본 지급이나 실제 습득에는 사용할 수 없다.
+	if (!bImplemented)
+	{
+		if (bInitiallyLearned || UnavailableReason.IsEmpty() || !Effect.IsNull())
+		{
+			Error = TEXT("준비 중 노드는 사유가 필요하며 기본 지급·효과 참조를 지정할 수 없습니다.");
+			return false;
+		}
+		return true;
+	}
 	const auto* Definition = Effect.LoadSynchronous();
 	if (!Definition)
 	{

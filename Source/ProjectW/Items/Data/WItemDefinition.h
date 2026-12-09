@@ -96,6 +96,10 @@ struct PROJECTW_API FWCircleDefinition : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	FName InitialNodeId;
 
+	/** 구형 슬롯 저장의 암묵적 기본 장착만 보존한다. 새 진행에 무료로 지급하지 않는다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName LegacyInitialNodeId;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	bool bInitiallyUnlocked = false;
 

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #include "WAbility_WaterBlast.h"
 
@@ -12,6 +12,7 @@
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "TimerManager.h"
+#include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Beam, "Skill.Type.Beam");
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Cast_Channeling, "Skill.Cast.Channeling");
@@ -45,6 +46,7 @@ void UWAbility_WaterBlast::OnActivate(const FWAbilityContext& Context)
 
 	UWorld* World = GetWorld();
 	LastSampleTime = World->GetTimeSeconds();
+	Training = UWLearnedSkillsComponent::ReadBenefits(GetAbilityOwner());
 	StopTime = Context.MaxHoldSeconds > 0.0f ? LastSampleTime + Context.MaxHoldSeconds : TNumericLimits<double>::Max();
 	UpdateChannel(Context.ExecutionId, false);
 	if (IsCommittedExecution(Context.ExecutionId))
@@ -120,6 +122,13 @@ void UWAbility_WaterBlast::UpdateChannel(uint64 ExecutionId, bool bReleased)
 	const double SampleTime = FMath::Min(Now, StopTime);
 	const bool bFinished = bReleased || Now >= StopTime;
 	AActor* Contact = Hit.bBlockingHit ? Hit.GetActor() : nullptr;
+	if (FocusedFire.IsValid() && FocusedFire.Get() != UWFireStateComponent::FindForSurface(Hit.GetComponent()))
+	{
+		// 같은 Actor 안의 다른 부위나 비가연성 표면에 닿아도 연속 집중을 끊는다.
+		FocusedFire.Reset();
+		FocusSeconds = 0;
+		ContactSeconds = 0;
+	}
 	if (Contact && LastContact.Get() == Contact)
 	{
 		ContactSeconds += FMath::Max(0.0, SampleTime - LastSampleTime);
@@ -135,6 +144,8 @@ void UWAbility_WaterBlast::UpdateChannel(uint64 ExecutionId, bool bReleased)
 		// 새 표면이나 벽에 이전 대상의 접촉 시간을 넘기지 않는다.
 		LastContact = Contact;
 		ContactSeconds = 0.0;
+		FocusedFire.Reset();
+		FocusSeconds = 0;
 	}
 
 	if (IsCommittedExecution(ExecutionId))
@@ -158,8 +169,19 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 
 	if (auto* Fire = UWFireStateComponent::FindForSurface(Hit.GetComponent()))
 	{
-		const float Rate = SuppressionPerSecond + GetExecutionSuppressionBonus();
+		// Actor가 같아도 다른 가연성 부위라면 물길 집중을 처음부터 계산한다.
+		if (FocusedFire.Get() != Fire)
+			FocusSeconds = 0;
+		FocusedFire = Fire;
+		FocusSeconds += Seconds;
+		const float Multiplier = 1 + FMath::Min(Training.FocusMaximumBonus, FocusSeconds * Training.FocusGainPerSecond);
+		const float Rate = (SuppressionPerSecond + GetExecutionSuppressionBonus()) * Multiplier;
 		Fire->TryApplySkillSuppression(AbilityTags, Rate * Seconds);
+	}
+	else
+	{
+		FocusedFire.Reset();
+		FocusSeconds = 0;
 	}
 
 	// 진압 알림에서 실행이 취소됐다면 남은 피해도 적용하지 않는다.
@@ -183,4 +205,7 @@ void UWAbility_WaterBlast::OnEnd(bool bCancelled)
 	bCueStarted = false;
 	LastContact.Reset();
 	ContactSeconds = 0.0;
+	FocusedFire.Reset();
+	FocusSeconds = 0;
+	Training = FWSkillTreeBenefits();
 }

@@ -126,7 +126,7 @@ bool UWFireStateComponent::TryIgnite()
 	return true;
 }
 
-float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount)
+float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount, float ExtraReignitionDelay)
 {
 	if (!bSimulationEnabled || !RequiredSuppressionTag.IsValid() || !SkillTags.HasTag(RequiredSuppressionTag) ||
 		!FMath::IsFinite(Amount) || Amount <= 0 || IsExtinguished() || IsBurnedOut())
@@ -140,7 +140,9 @@ float UWFireStateComponent::TryApplySkillSuppression(const FGameplayTagContainer
 	{
 		// 대상이 대기 시각을 소유하여 모든 이웃·몬스터·화염 스킬의 즉시 재점화를 동일하게 차단한다.
 		const float Delay = FMath::IsFinite(ReignitionDelay) ? FMath::Max(0.0f, ReignitionDelay) : 5;
-		ReignitionAllowedTime = GetWorld()->GetTimeSeconds() + Delay;
+		// 낙수격이 실제로 끈 최초 전이에만 가산한다. 꺼진 표면 반복 타격은 연장하지 않는다.
+		const float Extra = FMath::IsFinite(ExtraReignitionDelay) ? FMath::Clamp(ExtraReignitionDelay, 0.0f, 60.0f) : 0;
+		ReignitionAllowedTime = GetWorld()->GetTimeSeconds() + Delay + Extra;
 		SetComponentTickEnabled(false);
 		SpreadElapsed = 0;
 		UE_LOG(LogWFire, Log, TEXT("Fire Extinguished Actor=%s ReignitionDelay=%.1f"), *GetNameSafe(GetOwner()), Delay);

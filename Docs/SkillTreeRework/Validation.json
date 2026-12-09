@@ -1,0 +1,70 @@
+{
+  "engine": "5.8.3-58210709",
+  "build": "Succeeded",
+  "configure": {
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "savedAssetAudit": {
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "tests": {
+    "succeeded": 2,
+    "failed": 0,
+    "warnings": 0,
+    "paths": [
+      "ProjectW.SkillTree.CircleLoadout",
+      "ProjectW.SkillTree.Transactions"
+    ]
+  },
+  "existingSaveBanksUnchangedDuringVerification": true,
+  "legacyCoverage": [
+    "missing free bolt added before prerequisite validation",
+    "previous bank byte preservation",
+    "legacy implicit WaterPulse equipment",
+    "explicit melee/first aid choice preserved",
+    "current circle/hotbar references preserved"
+  ],
+  "runtimeCoverage": [
+    "real ally healing",
+    "temporary damage reduction and expiry",
+    "Repel damage and push",
+    "action recovery refusal",
+    "Sweep multiple hostile targets",
+    "Scout cancellation on mission stop"
+  ],
+  "userGameplay": "pending user feedback; one station review window prepared",
+  "packaging": "not run per project prototype instructions",
+  "userReview": {
+    "startedKST": "2026-12-09 21:41:13 +09:00",
+    "windowCount": 1,
+    "stationReady": true,
+    "existingProgressionReady": true,
+    "existingSaveBanksUnchangedAfterStartup": true,
+    "inputInjected": false
+  },
+  "displayFix": {
+    "build": "Succeeded",
+    "savedFontRepairExitCode": 0,
+    "canonicalAssetAndRuntimeAuditExitCode": 0,
+    "errors": 0,
+    "warnings": 0,
+    "runtimeBranches": 4,
+    "cardsPerBranch": 5,
+    "persistentUFont": true,
+    "embeddedNodeTemplatePresent": true,
+    "liveTextAndNodeRenderingObserved": true,
+    "replacementWindowCount": 1,
+    "userSaveBanksUnchangedDuringFix": true
+  },
+  "userApproval": {
+    "dateKST": "2026-12-09",
+    "status": "current version accepted for develop merge",
+    "approvedImplementation": "f955171",
+    "completeMissionRoundTripConfirmed": false,
+    "nextWork": "separate branch for enhancement-stone definitions, drops, acquisition and circle enhancement"
+  }
+}

@@ -32,10 +32,13 @@ public:
 
 	/** 실제 회복 요청도 생존·미션 실행·최대값을 검사한다. 부활이나 음수 피해로 처리하지 않는다. */
 	bool CanReceiveHealing() const { return bDamageEnabled && !bDead && Health < MaxHealth; }
+	bool CanReceiveSupport() const { return bDamageEnabled && !bDead; }
 	bool TryRestoreHealth(float Amount);
+	/** 동료 보호는 수신자 수명의 시간 제한 상태다. 재사용은 최댓값과 만료 시각만 갱신한다. */
+	bool TryApplyProtection(float Reduction, float Seconds);
 
 	/** 미션 종료 시나 활성화 전에는 피해 접수를 막는다. 이 설정은 사망 상태를 바꾸지 않는다. */
-	void SetDamageEnabled(bool bEnabled) { bDamageEnabled = bEnabled; }
+	void SetDamageEnabled(bool bEnabled) { bDamageEnabled = bEnabled; if (!bEnabled) ProtectionUntil = 0; }
 
 	FWHealthDamaged OnDamaged;
 	FWHealthDied OnDied;
@@ -54,4 +57,6 @@ private:
 	float Health = 0;
 	bool bDead = false;
 	bool bDamageEnabled = true;
+	float ProtectionReduction = 0;
+	double ProtectionUntil = 0;
 };

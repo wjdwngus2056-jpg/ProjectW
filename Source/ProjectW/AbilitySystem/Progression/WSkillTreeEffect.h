@@ -13,6 +13,14 @@ struct PROJECTW_API FWSkillTreeBenefits
 	TMap<FName, TSubclassOf<UWAbility>> AbilitiesByNode;
 	float FirstAidBonus = 0;
 	int32 CurrencyBonusBasisPoints = 0;
+	float FocusGainPerSecond = 0;
+	float FocusMaximumBonus = 0;
+	float WetGroundSeconds = 0;
+	float RescueSpeedBonus = 0;
+	float RescueSpeedSeconds = 0;
+	float RecoveryReduction = 0;
+	float ComboDamageBonus = 0;
+	float ComboWindowSeconds = 0;
 };
 
 /** 교체 가능한 효과 정의. 공유 에셋에 플레이어 상태를 기록하지 않는다. */
@@ -66,4 +74,36 @@ public:
 
 	UPROPERTY(EditAnywhere, Category="SkillTree", meta=(ClampMin="0", ClampMax="10000"))
 	int32 BonusBasisPoints = 0;
+};
+
+/** 실제 수신 경로가 있는 영구 패시브만 열거한다. 강화석 인벤토리와 수명을 공유하지 않는다. */
+UENUM()
+enum class EWTrainingBenefit : uint8
+{
+	WaterFocus,
+	WetGround,
+	RescueSpeed,
+	MeleeRecovery,
+	MeleeCombo
+};
+
+UCLASS()
+class PROJECTW_API UWTrainingBonusEffect : public UWSkillTreeEffect
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool Validate(FString& Error) const override;
+	virtual void Accumulate(FName NodeId, FWSkillTreeBenefits& Benefits) const override;
+
+	UPROPERTY(EditAnywhere, Category="SkillTree")
+	EWTrainingBenefit Benefit = EWTrainingBenefit::WaterFocus;
+
+	/** 물길/이속/회복 단축/연격은 비율, 젖은 터는 추가 초다. */
+	UPROPERTY(EditAnywhere, Category="SkillTree", meta=(ClampMin="0", ClampMax="10"))
+	float Magnitude = 0;
+
+	/** 물길은 최대 추가 비율, 구조·연격은 유지 시간이다. */
+	UPROPERTY(EditAnywhere, Category="SkillTree", meta=(ClampMin="0", ClampMax="60"))
+	float LimitOrSeconds = 0;
 };

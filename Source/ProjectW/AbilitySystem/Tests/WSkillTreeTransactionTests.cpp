@@ -1,5 +1,6 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "ProjectW/AbilitySystem/Progression/WSkillTreeRules.h"
+#include "ProjectW/AbilitySystem/Progression/WCircleLoadoutRules.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Engine/DataTable.h"
@@ -10,6 +11,8 @@
 #include "ProjectW/AbilitySystem/Skill/WAbility_FirstAid.h"
 #include "ProjectW/Systems/Progression/WProgressionSaveStore.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_Melee.h"
+#include "ProjectW/AbilitySystem/Skill/WAbility_AllySupport.h"
+#include "ProjectW/AbilitySystem/Skill/WAbility_Scout.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "Components/BoxComponent.h"
@@ -193,6 +196,142 @@ bool FWSkillTreeTransactionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("AI explicit target still attacks"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, AIRequest).IsAccepted());
 	Combat.Advance(0.9f);
 	TestEqual(TEXT("AI path deals real damage"), Health->GetHealth(), 60.0f);
+	// 저장된 실제 정의로 새 선행·준비 중 구매·구형 낙수격 저장의 보강을 함께 검증한다.
+	auto* ShippedTable = LoadObject<UDataTable>(nullptr, TEXT("/Game/AbilitySystem/Progression/DT_SkillTree.DT_SkillTree"));
+	FWSkillTreeRules Shipped;
+	if (!TestTrue(TEXT("Saved rework graph valid"), Shipped.Initialize(ShippedTable, Errors)))
+		return false;
+	TestEqual(TEXT("Four branches contain twenty nodes"), Shipped.GetNodes().Num(), 20);
+	FWProgressionState All;
+	All.Currency = 10000;
+	Shipped.AddInitialNodes(All);
+	TestEqual(TEXT("Fresh progression only grants Water Bolt"), All.LearnedNodes.Num(), 1);
+	for (int32 Pass = 0; Pass < 4; ++Pass)
+		for (const auto& Entry : Shipped.GetNodes())
+			if (Shipped.CanPurchase(All, Entry.Key) == EWProgressionResult::Accepted)
+				Shipped.Purchase(All, Entry.Key);
+	TestEqual(TEXT("Seventeen implemented nodes learn through purchase rules"), All.LearnedNodes.Num(), 17);
+	const int64 BeforeBlocked = All.Currency;
+	for (FName Id : { FName(TEXT("Strategy.LootSelection")), FName(TEXT("Strategy.Insight")), FName(TEXT("Strategy.Lessons")) })
+		TestEqual(TEXT("Pending dependency cannot consume currency"), Shipped.Purchase(All, Id), EWProgressionResult::Unavailable);
+	TestEqual(TEXT("Blocked requests preserve balance"), All.Currency, BeforeBlocked);
+	TestEqual(TEXT("Ten real active definitions"), Shipped.GetBenefits(All).AbilitiesByNode.Num(), 10);
+	TestTrue(TEXT("Permanent passives have actual parameters"), Shipped.GetBenefits(All).WetGroundSeconds > 0 &&
+		Shipped.GetBenefits(All).FocusGainPerSecond > 0 && Shipped.GetBenefits(All).ComboDamageBonus > 0 &&
+		Shipped.GetBenefits(All).RecoveryReduction > 0 && Shipped.GetBenefits(All).RescueSpeedBonus > 0);
+
+	FWCircleLoadoutRules ShippedLoadout;
+	TestTrue(TEXT("Saved circle/hotbar definitions valid"), ShippedLoadout.Initialize(
+		LoadObject<UDataTable>(nullptr, TEXT("/Game/Items/Data/DT_Circles.DT_Circles")),
+		LoadObject<UDataTable>(nullptr, TEXT("/Game/AbilitySystem/Progression/DT_Hotbar.DT_Hotbar")), Shipped, Error));
+	FWProgressionState NewProfile;
+	Shipped.AddInitialNodes(NewProfile);
+	ShippedLoadout.Migrate(NewProfile, Shipped, false);
+	TestTrue(TEXT("New profile keeps only free bolt with empty second circle"), NewProfile.LearnedNodes.Num() == 1 &&
+		NewProfile.CircleNodes.FindRef(TEXT("Circle.1")) == TEXT("Fire.BasicBolt") && !NewProfile.CircleNodes.Contains(TEXT("Circle.2")));
+	FWProgressionState OldSlots;
+	Shipped.AddInitialNodes(OldSlots);
+	ShippedLoadout.Migrate(OldSlots, Shipped, true);
+	TestTrue(TEXT("Existing legacy implicit WaterPulse stays equipped"), OldSlots.CircleNodes.FindRef(TEXT("Circle.2")) == TEXT("Fire.WaterPulse") &&
+		Shipped.ValidateState(OldSlots, Error) && ShippedLoadout.Validate(OldSlots, Shipped, Error));
+	FWProgressionState ExplicitChoice;
+	ExplicitChoice.LearnedNodes = { TEXT("Melee.Strike"), TEXT("Rescue.FirstAid") };
+	ExplicitChoice.EquippedNodes.Add(EWAbilitySlot::BasicAttack, TEXT("Melee.Strike"));
+	ExplicitChoice.EquippedNodes.Add(EWAbilitySlot::SpecialAttack, TEXT("Rescue.FirstAid"));
+	Shipped.AddInitialNodes(ExplicitChoice);
+	ShippedLoadout.Migrate(ExplicitChoice, Shipped, true);
+	TestTrue(TEXT("Explicit legacy choices override defaults"), ExplicitChoice.CircleNodes.FindRef(TEXT("Circle.1")) == TEXT("Melee.Strike") &&
+		ExplicitChoice.CircleNodes.FindRef(TEXT("Circle.2")) == TEXT("Rescue.FirstAid"));
+	const FString LegacySlot = TEXT("SkillTreeReworkLegacy_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FWProgressionState Legacy;
+	Legacy.Currency = 275;
+	Legacy.LearnedNodes = { TEXT("Fire.WaterPulse"), TEXT("Rescue.FirstAid") };
+	Legacy.LoadoutVersion = 1;
+	Legacy.CircleNodes.Add(TEXT("Circle.2"), TEXT("Fire.WaterPulse"));
+	Legacy.HotbarNodes.Add(TEXT("Hotbar.2"), TEXT("Fire.WaterPulse"));
+	Legacy.RewardReceipts = State.RewardReceipts;
+	TestTrue(TEXT("Write isolated legacy fixture"), FWProgressionSaveStore::Save(LegacySlot, Legacy, 1, Error));
+	TArray<uint8> OldBank;
+	UGameplayStatics::LoadDataFromSlot(OldBank, LegacySlot + TEXT("_1"), 0);
+	TestTrue(TEXT("Load old record before definition validation"), FWProgressionSaveStore::Load(LegacySlot, Loaded, Revision, Error));
+	TestFalse(TEXT("New prerequisite detects missing starter"), Shipped.ValidateState(Loaded, Error));
+	auto Prepared = Loaded;
+	TestTrue(TEXT("Only initial node is supplemented"), Shipped.AddInitialNodes(Prepared));
+	TestTrue(TEXT("Legacy WaterPulse valid after free starter supplementation"), Shipped.ValidateState(Prepared, Error));
+	TestTrue(TEXT("Supplement preserves currency, previous learning, circles, hotbar, receipts"), Prepared.Currency == Legacy.Currency &&
+		Prepared.LearnedNodes.Num() == 3 && Prepared.CircleNodes.OrderIndependentCompareEqual(Legacy.CircleNodes) &&
+		Prepared.HotbarNodes.OrderIndependentCompareEqual(Legacy.HotbarNodes) && Prepared.RewardReceipts.Num() == Legacy.RewardReceipts.Num());
+	TestTrue(TEXT("Commit supplemented copy in alternate bank"), FWProgressionSaveStore::Save(LegacySlot, Prepared, Revision + 1, Error));
+	TArray<uint8> PreservedBank;
+	UGameplayStatics::LoadDataFromSlot(PreservedBank, LegacySlot + TEXT("_1"), 0);
+	TestTrue(TEXT("Original save bank bytes remain identical"), OldBank == PreservedBank);
+	TestTrue(TEXT("Supplement survives reload"), FWProgressionSaveStore::Load(LegacySlot, Loaded, Revision, Error) &&
+		Revision == 2 && Loaded.LearnedNodes.Contains(TEXT("Fire.WaterPulse")) && Loaded.LearnedNodes.Contains(TEXT("Fire.BasicBolt")));
+	UGameplayStatics::DeleteGameInSlot(LegacySlot + TEXT("_0"), 0);
+	UGameplayStatics::DeleteGameInSlot(LegacySlot + TEXT("_1"), 0);
+
+	// 현 아군 AI와 같은 팀·체력 조합으로 지원 술법의 실제 효과와 종료를 검증한다.
+	FWSkillTestWorld SupportWorld;
+	auto* SupportSkills = SupportWorld.AddSkills(nullptr, UWAbility_AllySupport::StaticClass());
+	AActor* SupportOwner = SupportSkills->GetOwner();
+	auto* SupportTeam = NewObject<UWCombatTeamComponent>(SupportOwner);
+	SupportOwner->AddInstanceComponent(SupportTeam);
+	SupportTeam->RegisterComponent();
+	auto SpawnReceiver = [&SupportWorld](uint8 TeamId, FVector Position)
+	{
+		AActor* Actor = SupportWorld.World->SpawnActor<AActor>();
+		auto* Sphere = NewObject<USphereComponent>(Actor);
+		Actor->AddInstanceComponent(Sphere);
+		Actor->SetRootComponent(Sphere);
+		Sphere->InitSphereRadius(20);
+		Sphere->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+		Sphere->RegisterComponent();
+		Actor->SetActorLocation(Position);
+		auto* Team = NewObject<UWCombatTeamComponent>(Actor);
+		Actor->AddInstanceComponent(Team);
+		Team->TeamId = TeamId;
+		Team->HostileTeamIds = TeamId == 1 ? TArray<uint8>{ 2 } : TArray<uint8>{ 1 };
+		Team->RegisterComponent();
+		auto* Health = NewObject<UWHealthComponent>(Actor);
+		Actor->AddInstanceComponent(Health);
+		Health->RegisterComponent();
+		return Actor;
+	};
+	AActor* Ally = SpawnReceiver(1, FVector(0, 160, 100));
+	AActor* Enemy = SpawnReceiver(2, FVector(120, 0, 100));
+	auto* AllyHealth = Ally->FindComponentByClass<UWHealthComponent>();
+	UGameplayStatics::ApplyDamage(Ally, 40, nullptr, Enemy, nullptr);
+	TestTrue(TEXT("Ally aid uses common activation"), SupportSkills->TryActivateSlot(EWAbilitySlot::SpecialAttack, FVector::ForwardVector).IsAccepted());
+	TestEqual(TEXT("Ally aid restores real health"), AllyHealth->GetHealth(), 85.0f);
+	TestTrue(TEXT("Equip guard through common slot validator"), SupportSkills->TryEquipAbility(EWAbilitySlot::SpecialAttack, UWAbility_AllyGuard::StaticClass()));
+	TestTrue(TEXT("Guard activation accepted"), SupportSkills->TryActivateSlot(EWAbilitySlot::SpecialAttack, FVector::ForwardVector).IsAccepted());
+	UGameplayStatics::ApplyDamage(Ally, 20, nullptr, Enemy, nullptr);
+	TestEqual(TEXT("Guard reduces actual incoming damage by thirty percent"), AllyHealth->GetHealth(), 71.0f);
+	SupportWorld.Advance(5.1f);
+	UGameplayStatics::ApplyDamage(Ally, 20, nullptr, Enemy, nullptr);
+	TestEqual(TEXT("Protection expires without changing permanent health definition"), AllyHealth->GetHealth(), 51.0f);
+	TestTrue(TEXT("Scout equips through common validator"), SupportSkills->TryEquipAbility(EWAbilitySlot::SpecialAttack, UWAbility_Scout::StaticClass()));
+	TestTrue(TEXT("Equip saved Repel definition"), SupportSkills->TryEquipAbility(EWAbilitySlot::BasicAttack,
+		Shipped.GetBenefits(All).AbilitiesByNode.FindRef(TEXT("Melee.Repel"))));
+	TestTrue(TEXT("Repel attack accepted"), SupportSkills->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector).IsAccepted());
+	SupportWorld.Advance(0.85f);
+	TestEqual(TEXT("Repel deals real melee damage"), Enemy->FindComponentByClass<UWHealthComponent>()->GetHealth(), 80.0f);
+	TestTrue(TEXT("Repel moves a collidable receiver back"), Enemy->GetActorLocation().X > 120);
+	TestEqual(TEXT("Recovery temporarily blocks an otherwise ready action"), SupportSkills->TryActivateSlot(EWAbilitySlot::SpecialAttack, FVector::ForwardVector).Status, EWAbilityRequestStatus::Unavailable);
+	SupportWorld.Advance(0.5f);
+	TestTrue(TEXT("Scout equips through common validator"), SupportSkills->TryEquipAbility(EWAbilitySlot::SpecialAttack, UWAbility_Scout::StaticClass()));
+	TestTrue(TEXT("Scout begins common execution"), SupportSkills->TryActivateSlot(EWAbilitySlot::SpecialAttack, FVector::ForwardVector).IsAccepted());
+	SupportSkills->SetSkillsEnabled(false);
+	SupportWorld.Advance(0.2f);
+	TestFalse(TEXT("Mission stop cancels Scout and timers"), SupportSkills->HasActiveAbility());
+	SupportSkills->SetSkillsEnabled(true);
+	AActor* SideEnemy = SpawnReceiver(2, FVector(120, 100, 100));
+	TestTrue(TEXT("Sweep equips from saved tree"), SupportSkills->TryEquipAbility(EWAbilitySlot::BasicAttack,
+		Shipped.GetBenefits(All).AbilitiesByNode.FindRef(TEXT("Melee.Sweep"))));
+	TestTrue(TEXT("Sweep direction request accepted"), SupportSkills->TryActivateSlot(EWAbilitySlot::BasicAttack, FVector::ForwardVector).IsAccepted());
+	SupportWorld.Advance(0.9f);
+	TestEqual(TEXT("Sweep hits front enemy"), Enemy->FindComponentByClass<UWHealthComponent>()->GetHealth(), 60.0f);
+	TestEqual(TEXT("Sweep also hits second enemy in the wider cone"), SideEnemy->FindComponentByClass<UWHealthComponent>()->GetHealth(), 80.0f);
 	return true;
 }
 #endif

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WSkillTreeUIBridge.h"
 #include "WSkillTreeWidget.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
@@ -167,7 +167,8 @@ void UWSkillTreeUIBridge::Refresh()
 			Node.NodeId = Entry.Key;
 			Node.Branch = Entry.Value.Branch;
 			Node.DisplayName = Entry.Value.DisplayName;
-			Node.Description = Entry.Value.Description;
+			Node.Description = Entry.Value.bImplemented ? Entry.Value.Description : FText::FromString(
+				Entry.Value.Description.ToString() + TEXT("\n\n") + Entry.Value.UnavailableReason.ToString());
 			Node.Cost = Entry.Value.Cost;
 			Node.Position = Entry.Value.Position;
 			Node.Prerequisites = Entry.Value.Prerequisites;

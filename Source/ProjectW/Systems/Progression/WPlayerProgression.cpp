@@ -27,16 +27,21 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		return;
 	}
 	Slot = FString::Printf(TEXT("PlayerProgression_%d"), GetLocalPlayer()->GetLocalPlayerIndex());
-	if (!FWProgressionSaveStore::Load(Slot, State, Revision, LastError) || !Rules.ValidateState(State, LastError) ||
-		!LoadoutRules.Validate(State, Rules, LastError))
+	if (!FWProgressionSaveStore::Load(Slot, State, Revision, LastError))
 	{
 		UE_LOG(LogWProgression, Error, TEXT("Progression load blocked: %s"), *LastError);
 		return;
 	}
-	// 기존 진행·장착 선택을 보존하며 새 기본 제공 노드만 같은 저장 거래로 보강한다.
+	// 낙수격의 새 선행은 무료 기본 노드다. 디스크 로드 성공 뒤 사본에만 보강하고 검증한다.
+	// 손상 저장·다른 누락 선행은 복구로 가장하지 않으며 이전 은행과 사용자 선택을 보존한다.
 	auto Candidate = State;
 	const bool bAdded = Rules.AddInitialNodes(Candidate);
-	const bool bMigrated = LoadoutRules.Migrate(Candidate, Rules);
+	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.Validate(Candidate, Rules, LastError))
+	{
+		UE_LOG(LogWProgression, Error, TEXT("Progression validation blocked: %s"), *LastError);
+		return;
+	}
+	const bool bMigrated = LoadoutRules.Migrate(Candidate, Rules, Revision > 0);
 	if ((bAdded || bMigrated) && Commit(Candidate) != EWProgressionResult::Accepted)
 		return;
 	bReady = true;

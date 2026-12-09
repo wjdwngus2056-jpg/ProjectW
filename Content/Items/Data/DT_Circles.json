@@ -8,7 +8,8 @@
     "DisplayOrder": 1,
     "Name": "Circle.1",
     "SkillSlotId": "Circle.1.Skill",
-    "InitialNodeId": "Fire.BasicBolt"
+    "InitialNodeId": "Fire.BasicBolt",
+    "LegacyInitialNodeId": "None"
   },
   {
     "DisplayName": "2서클",
@@ -19,6 +20,7 @@
     "DisplayOrder": 2,
     "Name": "Circle.2",
     "SkillSlotId": "Circle.2.Skill",
-    "InitialNodeId": "Fire.WaterPulse"
+    "InitialNodeId": "None",
+    "LegacyInitialNodeId": "Fire.WaterPulse"
   }
 ]

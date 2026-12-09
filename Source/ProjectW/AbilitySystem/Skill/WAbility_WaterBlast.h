@@ -1,9 +1,10 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #pragma once
 
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
+#include "ProjectW/AbilitySystem/Progression/WSkillTreeEffect.h"
 #include "WAbility_WaterBlast.generated.h"
 
 /** 조준을 따라가는 물줄기의 첫 충돌 지점에 접촉 시간만큼 피해와 진압을 적용한다. */
@@ -48,4 +49,7 @@ private:
 	double StopTime = 0.0;
 	double ContactSeconds = 0.0;
 	bool bCueStarted = false;
+	FWSkillTreeBenefits Training;
+	TWeakObjectPtr<class UWFireStateComponent> FocusedFire;
+	float FocusSeconds = 0;
 };

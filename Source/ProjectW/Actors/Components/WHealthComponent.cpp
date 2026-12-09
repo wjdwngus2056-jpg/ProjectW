@@ -3,6 +3,7 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Engine/World.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 
@@ -56,7 +57,8 @@ void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const U
 		!UWCombatTeamComponent::AreHostile(Source, GetOwner()))
 		return;
 
-	const float Applied = FMath::Min(Health, Damage);
+	const float Reduction = GetWorld()->GetTimeSeconds() < ProtectionUntil ? ProtectionReduction : 0;
+	const float Applied = FMath::Min(Health, Damage * (1 - Reduction));
 	Health -= Applied;
 	// 사망 플래그와 실행 차단을 먼저 확정하여 알림 중 재진입 피해를 막는다.
 	bDead = Health <= 0;
@@ -71,6 +73,17 @@ void UWHealthComponent::HandleDamage(AActor* DamagedActor, float Damage, const U
 
 	if (bDead)
 		OnDied.Broadcast();
+}
+
+bool UWHealthComponent::TryApplyProtection(float Reduction, float Seconds)
+{
+	if (!bDamageEnabled || bDead || !GetWorld() || !FMath::IsFinite(Reduction) || Reduction <= 0 || Reduction > 0.9f ||
+		!FMath::IsFinite(Seconds) || Seconds <= 0 || Seconds > 60)
+		return false;
+	const double Now = GetWorld()->GetTimeSeconds();
+	ProtectionReduction = Now < ProtectionUntil ? FMath::Max(ProtectionReduction, Reduction) : Reduction;
+	ProtectionUntil = FMath::Max(ProtectionUntil, Now + Seconds);
+	return true;
 }
 
 void UWHealthComponent::EndPlay(const EEndPlayReason::Type Reason)

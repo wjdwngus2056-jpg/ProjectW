@@ -20,6 +20,12 @@ public:
 	void BindToController(AController* Controller);
 	void Unbind();
 	float GetFirstAidBonus() const { return Benefits.FirstAidBonus; }
+	static FWSkillTreeBenefits ReadBenefits(const AActor* Owner);
+	/** 구조 성공과 근접 명중 확정 뒤에만 임시 상태를 갱신한다. 저장 대상이 아니다. */
+	void NotifyRescueSuccess();
+	float GetMovementMultiplier() const;
+	float GetComboMultiplier(FName AbilityId, const FWSkillTreeBenefits& Snapshot) const;
+	void RecordMeleeResult(FName AbilityId, bool bHit, bool bConsumedCombo);
 
 protected:
 	virtual void BeginPlay() override;
@@ -30,4 +36,7 @@ private:
 	TWeakObjectPtr<UWPlayerProgression> Progression;
 	FDelegateHandle ChangeHandle;
 	FWSkillTreeBenefits Benefits;
+	double RescueSpeedUntil = 0;
+	double LastMeleeHitTime = -1000;
+	FName LastMeleeAbility;
 };

@@ -60,4 +60,11 @@ struct PROJECTW_API FWSkillTreeNode : public FTableRowBase
 	/** 기본 제공 스킬도 같은 습득·장착 목록에 포함한다. 무료이며 선행 조건이 없는 노드만 허용한다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	bool bInitiallyLearned = false;
+
+	/** 의존 시스템이 준비되지 않은 노드도 그래프에 표시하되 거래는 도메인에서 거부한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	bool bImplemented = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(EditCondition="!bImplemented"))
+	FText UnavailableReason;
 };
