@@ -9,6 +9,7 @@
 #include "NavigationData.h"
 #include "NavigationSystem.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
+#include "WFirstMissionLayoutRules.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMissionPlacement, Log, All);
 
@@ -38,6 +39,21 @@ bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
 			*LayoutId.ToString(), Seed, *VariantId.ToString(), *GetNameSafe(Actor), Reason);
 		return false;
 	};
+	// 기존 조합 경로는 다른 맵의 호환용으로 남기고, 첫 구역만 명시적인 규칙 계획기를 사용한다.
+	if (IsValid(Rules))
+	{
+		const auto* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+		const auto* Data = Navigation ? Navigation->GetDefaultNavDataInstance() : nullptr;
+		if (!AppliedVariantId.IsNone() || !IsValid(Entry) || Entry->GetWorld() != GetWorld() ||
+			Extraction.GetWorld() != GetWorld() || Rules->GetWorld() != GetWorld() ||
+			!Data || Data->GetRuntimeGenerationMode() != ERuntimeGenerationType::Dynamic || !Rules->GenerateLayout(Seed))
+			return Fail(TEXT("Invalid rules/fixed entry/navigation or rule plan rejected"));
+		AppliedVariantId = TEXT("BuildingRulesV1");
+		AppliedExtraction = &Extraction;
+		UE_LOG(LogMissionPlacement, Log, TEXT("Placed Layout=%s Seed=%d Rules=BuildingRulesV1; awaiting decoration and current navigation"),
+			*LayoutId.ToString(), Seed);
+		return true;
+	}
 	const FName ChosenId = SelectVariantId(Seed);
 	if (!AppliedVariantId.IsNone() || ChosenId.IsNone() || !IsValid(Entry) || Entry->GetWorld() != GetWorld() ||
 		Extraction.GetWorld() != GetWorld())
@@ -113,16 +129,21 @@ bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
 	return true;
 }
 
+bool AWMissionSeedLayout::IsGeometryReady()
+{
+	return !IsValid(Rules) || Rules->PollGeometryReady();
+}
+
 bool AWMissionSeedLayout::ValidateAppliedNavigation() const
 {
 	const auto* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const auto* NavData = Navigation ? Navigation->GetDefaultNavDataInstance() : nullptr;
 	const auto* Chosen = Variants.FindByPredicate([this](const auto& V) { return V.VariantId == AppliedVariantId; });
-	if (!NavData || !Chosen || !IsValid(Entry) || !AppliedExtraction.IsValid() ||
+	if (!NavData || (!Chosen && !IsValid(Rules)) || AppliedVariantId.IsNone() || !IsValid(Entry) || !AppliedExtraction.IsValid() ||
 		UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(GetWorld()))
 		return false;
 
-	// 최신 기하의 닫힌 지름길 상태에서 실제 도착 위치까지 검사한다. 멀리 투영하여 벽 속 배치를 숨기지 않는다.
+	// 최신 기하에서 실제 도착 위치까지 검사한다. 멀리 투영하여 벽 속 배치를 숨기지 않는다.
 	const FVector Extent(45, 45, 150);
 	FNavLocation Start;
 	if (!Navigation->ProjectPointToNavigation(Entry->GetActorLocation(), Start, Extent, NavData))
@@ -151,6 +172,19 @@ bool AWMissionSeedLayout::ValidateAppliedNavigation() const
 	};
 	if (!HasPath(*AppliedExtraction.Get()))
 		return false;
+	if (IsValid(Rules))
+	{
+		if (!Rules->ValidateNavigation())
+			return false;
+		for (const auto& Subject : Rules->GetSubjects())
+		{
+			if (!IsValid(Subject.Subject) || !HasPath(*Subject.Subject))
+				return false;
+		}
+		UE_LOG(LogMissionPlacement, Log, TEXT("Ready Layout=%s Rules=BuildingRulesV1; current navigation verified before objective registration"),
+			*LayoutId.ToString());
+		return true;
+	}
 	for (const auto& Move : Chosen->Moves)
 	{
 		if (!IsValid(Move.Subject) || !HasPath(*Move.Subject))

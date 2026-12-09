@@ -9,6 +9,8 @@ public class ProjectW : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PrivateDependencyModuleNames.AddRange(new string[] { "AnimGraphRuntime", "Niagara" });
+		// 필수 동선은 미션 계획기가 소유하고 PCG는 안전한 장식 점만 인스턴싱한다.
+		PrivateDependencyModuleNames.Add("PCG");
 		// 미션 진입·귀환의 선택 LevelSequence 재생만 담당한다.
 		PrivateDependencyModuleNames.AddRange(new string[] { "LevelSequence", "MovieScene" });
 		// 공용 AI의 인지·행동 트리와 엔진 NavMesh 경로 추종을 사용한다.
