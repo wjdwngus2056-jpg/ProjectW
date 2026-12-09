@@ -25,6 +25,12 @@
 
 진입·탈출의 기존 좌표, 목표 ID/적 구성과 129개 건물 화재 부위는 보존한다. 기존 건물의 72cm/56.16cm 계단과 툇마루를 그대로 연결하며, 120cm ENV 계단을 높이에 맞지 않게 끼워 넣지 않는다. 연결에 실패한 정의는 진단과 함께 거부하며 임의의 다른 시드로 바꾸지 않는다.
 
+2026-12-09 사용자 피드백: 관문 개구 자체가 통행로를 보여주므로 접근 길에 반복 배치했던 폭 5.8m의 `GT_PavingBay` 석재 포장을 제거한다. 주변의 기존 흙바닥이 관문 아래까지 이어진다. `LanePaving` 설정·필수 조건·메시 생성은 제거하고, 예약 경로는 장식 제외/출입 연결 검사와 에디터의 **Show Connections**에서만 사용한다. 실제 보행을 지지하는 기존 바닥과 관문·담장·건물은 유지한다.
+
+포장 제거 검증: UE 5.8.3 Editor 빌드 통과 (`Saved/Logs/GatePavingRemovalBuild.log`). `ConfigureLayoutRules.py`로 저장한 뒤 새 프로세스의 기존 `InspectLayoutRules.py`를 통과했다 (`Saved/Logs/ConfigureGatePavingRemoval.log`, `InspectGatePavingRemoval.log`). 9개 시드 재현성, 3개 접근 방향의 목표·귀환·15개 연결점과 양쪽 관문 직접 통과 경로를 유지한다. 관문 화재 부위는 8개, 장식은 28개이며 시드 0의 생성 메시 수는 포장 3개가 빠져 86→83개다. 검토 오류 0, 기존 맵 전환 Recast/CrowdManager 경고 1이다. 최신 [LayoutRulesReview.json](./LayoutRulesReview.json)에 결과를 반영했다.
+
+2026-12-09 15:02 KST에 포장 제거 버전의 시드 1 플레이 창 하나를 열었다 (`Saved/Logs/GatePavingRemovalPlay.log`). 최신 NavMesh와 필수 목표 등록 뒤 정상 시작했고 실제 관문 화면에서 회색 사각 포장 없이 흙바닥이 이어지는 것을 확인했다. 에이전트는 플레이 입력을 주입하지 않았으며 사용자 직접 확인용 창을 유지했다.
+
 ## 검증
 
 - UE 5.8.3 `ProjectWEditor Win64 Development` 최종 빌드 통과: `Saved/Logs/LayoutRulesFinalBuild.log`.

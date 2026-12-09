@@ -4,7 +4,7 @@
   "manual_play": "pending",
   "seeds": {
     "0": {
-      "signature": "c6a376d5339bdab35e1eecd1c9ce9fe5a512aa2c6f0cd625a10a3825097f9463",
+      "signature": "ef69835c37450aaa3f94ca5ffb772309454cb036f554365c735b0b37987eb682",
       "gate": [
         1800.0,
         900.0,
@@ -165,7 +165,7 @@
       "instances": 28
     },
     "1": {
-      "signature": "3aa0f90ff8649d942451063c09bd673937b65c295d7cfd6c2606e89f4e3ddd2c",
+      "signature": "2740ae01f46ba57fc18e8b2df0ad468804510134a506b45c363b71c94b9b2f6a",
       "gate": [
         900.0,
         2100.0,
@@ -316,7 +316,7 @@
       "instances": 28
     },
     "2": {
-      "signature": "adebbdfac5867961e5b2268030414a733342c69bd9a2879767c6bd969821f321",
+      "signature": "db2e7c17878d873984414fa911f64c4f2382bf7cb9683352cb61c09605202a8f",
       "gate": [
         900.0,
         300.0,
@@ -467,7 +467,7 @@
       "instances": 28
     },
     "3": {
-      "signature": "14a52e9ee6c00957ee719f5fcb039b617d7b03e126701a65b6fb3c06b9870331",
+      "signature": "76b53430ec6aaa70c176ac0ad5f8b610689779240468b925f50118245410935b",
       "gate": [
         2700.0,
         1200.0,
@@ -628,7 +628,7 @@
       "instances": 27
     },
     "4": {
-      "signature": "9564d1ef3c800a01bcbdbb7b61a8878063371495d44f73de189a638fc8ec0610",
+      "signature": "e97ec97d03b71225230efe1de1811d9e4a17b94c530bd4f9bd03a96cf629a627",
       "gate": [
         3000.0,
         600.0,
@@ -779,7 +779,7 @@
       "instances": 28
     },
     "17": {
-      "signature": "16644edd858779150ab343a3a2d71cba5f32356ed3e0aa733a2acd207e3fdcd8",
+      "signature": "58db9f17e06a485d05be04db468c5783401018659eea02f2e484ba31400a34b6",
       "gate": [
         1800.0,
         300.0,
@@ -930,7 +930,7 @@
       "instances": 28
     },
     "-1": {
-      "signature": "3e243bffe00cd94b1a1a964777c84077a782e5743b888134533d54128fcee2b8",
+      "signature": "c04a2816c021d419bf73d3e9da7fd9a4ad732aa24365d399c87944b1761aa101",
       "gate": [
         -300.0,
         600.0,
@@ -1091,7 +1091,7 @@
       "instances": 28
     },
     "-2147483648": {
-      "signature": "664bd64d25628867e0187c880c47dfa8f1afa595a6ff151e5d58887605700181",
+      "signature": "06c83460f34e14f401081dd217af078ad85e18a3710e68aa02df56308dccaf63",
       "gate": [
         2100.0,
         1200.0,
@@ -1242,7 +1242,7 @@
       "instances": 28
     },
     "2147483647": {
-      "signature": "7afebaf5f8072744eb135156574d99d0c8b753ee7d0cd638739d5217dfaecfab",
+      "signature": "d7ab25572e6c48eaa357d0b634f5437f8a258b66e30c1759f65e5b9213f93988",
       "gate": [
         3000.0,
         1200.0,

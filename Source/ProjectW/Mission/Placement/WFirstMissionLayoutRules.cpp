@@ -110,7 +110,7 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 	bPlanReady = false;
 	const float Unit = FVector::Distance(Straight.Start, Straight.End);
 	const float Arm = Corner.End.X;
-	if (!Straight.Mesh || !Corner.Mesh || !GateColumn || !GateBeam || !GateRoof || !LanePaving ||
+	if (!Straight.Mesh || !Corner.Mesh || !GateColumn || !GateBeam || !GateRoof ||
 		Buildings.Num() != 3 || Subjects.IsEmpty() || !FMath::IsNearlyEqual(Unit, 300.f, 0.1f) ||
 		!Straight.End.Equals(Straight.Start + FVector(Unit, 0, 0), 0.1) ||
 		!Corner.Start.Equals(FVector(0, -Arm, 0), 0.1) || !Corner.End.Equals(FVector(Arm, 0, 0), 0.1) ||
@@ -277,21 +277,7 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 	}
 	for (const FVector& Point : Plan.Subjects)
 		AddRoute({YardCenter, Point});
-	// 포장은 열린 전면 마당/관문에만 둔다. 길의 끝을 채우려고 메시를 임의로 늘리지 않는다.
-	const FBox PavingBounds = LanePaving->GetBoundingBox();
-	const auto& Approach = ReservedRoutes[2].Points;
-	for (int32 I = 1; I < Approach.Num(); ++I)
-	{
-		const FVector Delta = Approach[I] - Approach[I - 1];
-		const float Length = Delta.Size2D();
-		const FQuat Rotation = Delta.Rotation().Quaternion();
-		for (float D = Unit * 0.5f; D <= Length - Unit * 0.5f; D += Unit)
-		{
-			const FVector Center = Approach[I - 1] + Delta.GetSafeNormal2D() * D + FVector(0, 0, 0.5f);
-			const FVector Pivot(PavingBounds.GetCenter().X, PavingBounds.GetCenter().Y, PavingBounds.Max.Z);
-			AddMesh(LanePaving, FTransform(Rotation, Center - Rotation.RotateVector(Pivot)));
-		}
-	}
+	// 예약 경로는 장식 제외와 연결 검사에만 사용한다. 관문 앞 흙바닥에 별도 포장 표식을 만들지 않는다.
 	PrepareDecoration(Seed, Plan.Bounds, Plan.Occupied);
 	bPlanReady = ValidateGateApron() && ValidateGeneratedFireBindings();
 	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d RandomBuildings=%d PerimeterCorners=%d InnerGate=%s OuterGate=%s Meshes=%d Decoration=%d FireParts=%d"),

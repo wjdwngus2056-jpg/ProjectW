@@ -86,7 +86,6 @@ def configure():
         'gate_column': '/Game/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_RedColumn',
         'gate_beam': '/Game/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GV_BeamBay',
         'gate_roof': '/Game/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_RoofBay',
-        'lane_paving': '/Game/Assets/SobanggunBuildings/MainHallGateKit/Mesh/SM_Sobanggun_GT_PavingBay',
     }.items():
         mesh = unreal.load_asset(path)
         assert mesh, path

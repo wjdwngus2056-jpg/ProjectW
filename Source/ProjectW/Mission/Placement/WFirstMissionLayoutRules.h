@@ -154,9 +154,6 @@ private:
 	TObjectPtr<UStaticMesh> GateRoof;
 
 	UPROPERTY(EditAnywhere, Category = "Modules")
-	TObjectPtr<UStaticMesh> LanePaving;
-
-	UPROPERTY(EditAnywhere, Category = "Modules")
 	FVector GateBeamConnection = FVector(0, 0, 300);
 
 	UPROPERTY(EditAnywhere, Category = "Modules")
