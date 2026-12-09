@@ -97,8 +97,10 @@ __pycache__/
 # Local project notes and editor tools
 /Docs/*
 !/Docs/FirstMissionBlockout/
+!/Docs/SkillTreeRework/
 /Scripts/*
 !/Scripts/FirstMissionBlockout/
+!/Scripts/SkillTreeRework/
 
 #Content Asset
 Content/Assets/*

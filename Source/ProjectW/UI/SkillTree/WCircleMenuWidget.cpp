@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WCircleMenuWidget.h"
 #include "WSkillTreeDragWidgets.h"
 #include "ProjectW/UI/Inventory/WInventoryWidget.h"
@@ -105,7 +105,16 @@ void UWCircleMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	if (WidgetTree->RootWidget)
+	{
+		// 기존 I/K 공용 도메인을 유지하며 Designer가 배치한 컨테이너에만 값을 채운다.
+		Layout = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("Layout")));
+		CirclePanel = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("CirclePanel")));
+		BarPanel = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("BarPanel")));
+		RightPanel = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("RightPanel")));
+		Highlight = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("Highlight")));
+		Header = Cast<UTextBlock>(GetWidgetFromName(TEXT("Header")));
 		return;
+	}
 	// 동일한 공통 틀을 두 등록 화면이 상속한다. 정식 조선풍 아트로 교체할 테스트용 임시 UI다.
 	auto* Shade = WidgetTree->ConstructWidget<UBorder>();
 	Shade->SetBrushColor(FLinearColor(0.008f, 0.02f, 0.025f, 0.98f));

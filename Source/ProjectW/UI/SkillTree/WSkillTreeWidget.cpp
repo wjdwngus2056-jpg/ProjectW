@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WSkillTreeWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -27,25 +27,6 @@ namespace
 		}
 	}
 
-	UTextBlock* Text(UWidgetTree* Tree, const FString& Value, int32 Size)
-	{
-		auto* Label = Tree->ConstructWidget<UTextBlock>();
-		Label->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
-		Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.94f, 0.88f, 0.7f)));
-		Label->SetText(FText::FromString(Value));
-		Label->SetAutoWrapText(true);
-		Label->SetVisibility(ESlateVisibility::HitTestInvisible);
-		return Label;
-	}
-
-	UWSkillTreeChoiceButton* Button(UWidgetTree* Tree, const FString& Label, FName Id)
-	{
-		auto* Result = Tree->ConstructWidget<UWSkillTreeChoiceButton>();
-		Result->InitializeChoice(Id);
-		Result->SetContent(Text(Tree, Label, 18));
-		Result->SetBackgroundColor(FLinearColor(0.06f, 0.22f, 0.21f));
-		return Result;
-	}
 }
 
 void UWSkillTreeChoiceButton::InitializeChoice(FName Id)
@@ -62,12 +43,13 @@ void UWSkillTreeChoiceButton::HandleClick()
 void UWSkillTreeGraphWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	Canvas = WidgetTree->ConstructWidget<UCanvasPanel>();
-	WidgetTree->RootWidget = Canvas;
+	Canvas = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("NodesCanvas")));
 }
 
 void UWSkillTreeGraphWidget::ApplyNodes(const TArray<FWSkillTreeNodeView>& Nodes, EWSkillTreeBranch Branch)
 {
+	if (!Canvas || !NodeCardClass)
+		return;
 	VisibleNodes.Empty();
 	Canvas->ClearChildren();
 	for (const auto& Node : Nodes)
@@ -75,20 +57,13 @@ void UWSkillTreeGraphWidget::ApplyNodes(const TArray<FWSkillTreeNodeView>& Nodes
 		if (Node.Branch != Branch)
 			continue;
 		VisibleNodes.Add(Node);
-		auto* Card = CreateWidget<UWSkillTreeNodeCard>(GetOwningPlayer());
+		auto* Card = CreateWidget<UWSkillTreeNodeCard>(GetOwningPlayer(), NodeCardClass);
 		Card->ApplySnapshot(Node);
 		Card->OnDragStarted.AddWeakLambda(this, [this](UDragDropOperation* Op) { OnDragStarted.Broadcast(Op); });
 		Card->OnSelected.AddWeakLambda(this, [this](FName Id) { OnNodeSelected.Broadcast(Id); });
 		auto* CardSlot = Canvas->AddChildToCanvas(Card);
 		CardSlot->SetPosition(Node.Position);
-		CardSlot->SetSize(FVector2D(220, 96));
-	}
-	if (VisibleNodes.IsEmpty())
-	{
-		auto* Empty = Text(WidgetTree, TEXT("이 계열의 술법과 수련은 준비 중입니다."), 20);
-		auto* EmptySlot = Canvas->AddChildToCanvas(Empty);
-		EmptySlot->SetPosition(FVector2D(30, 30));
-		EmptySlot->SetSize(FVector2D(600, 80));
+		CardSlot->SetSize(NodeSize);
 	}
 }
 
@@ -103,7 +78,7 @@ int32 UWSkillTreeGraphWidget::NativePaint(const FPaintArgs& Args, const FGeometr
 			const auto* Parent = VisibleNodes.FindByPredicate([Required](const auto& Item) { return Item.NodeId == Required; });
 			if (!Parent)
 				continue;
-			TArray<FVector2D> Points = { Parent->Position + FVector2D(110, 96), Node.Position + FVector2D(110, 0) };
+			TArray<FVector2D> Points = { Parent->Position + FVector2D(NodeSize.X / 2, NodeSize.Y), Node.Position + FVector2D(NodeSize.X / 2, 0) };
 			const FLinearColor Color = Parent->State == EWSkillNodeDisplayState::Learned ?
 				FLinearColor(0.85f, 0.65f, 0.25f) : FLinearColor(0.25f, 0.32f, 0.3f);
 			FSlateDrawElement::MakeLines(Elements, Layer, Geometry.ToPaintGeometry(), Points,
@@ -117,46 +92,34 @@ void UWSkillTreeWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	SetIsFocusable(true);
-	if (!RightPanel)
-		return;
-	SetHeader(TEXT("소방군 · 술법과 수련 [K]"));
-	auto* Lines = WidgetTree->ConstructWidget<UVerticalBox>();
-	auto* LayoutSlot = RightPanel->AddChildToCanvas(Lines);
-	LayoutSlot->SetSize({800, 570});
-	CurrencyText = Text(WidgetTree, TEXT(""), 20);
-	Lines->AddChildToVerticalBox(CurrencyText)->SetPadding(FMargin(0, 8));
-	auto* Tabs = WidgetTree->ConstructWidget<UHorizontalBox>();
-	Lines->AddChildToVerticalBox(Tabs)->SetPadding(FMargin(0, 6));
-	const TCHAR* Names[] = { TEXT("화재진압"), TEXT("인명구조"), TEXT("근접전투"), TEXT("병법") };
-	for (int32 Index = 0; Index < 4; ++Index)
+	// Designer의 명명 연결점만 찾는다. 정적 문구·크기·배치는 저장된 WBP가 소유한다.
+	CurrencyText = Cast<UTextBlock>(GetWidgetFromName(TEXT("CurrencyText")));
+	StatusText = Cast<UTextBlock>(GetWidgetFromName(TEXT("StatusText")));
+	DetailText = Cast<UTextBlock>(GetWidgetFromName(TEXT("DetailText")));
+	Graph = Cast<UWSkillTreeGraphWidget>(GetWidgetFromName(TEXT("SkillGraph")));
+	PurchaseButton = Cast<UWSkillTreeChoiceButton>(GetWidgetFromName(TEXT("PurchaseButton")));
+	if (!CurrencyText || !StatusText || !DetailText || !Graph || !PurchaseButton)
 	{
-		auto* Tab = Button(WidgetTree, Names[Index], FName(*FString::FromInt(Index)));
-		Tab->OnChoice.AddUObject(this, &ThisClass::SelectBranch);
-		BranchButtons.Add(Tab);
-		Tabs->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(0, 0, 12, 0));
+		UE_LOG(LogTemp, Error, TEXT("SkillTree Designer bindings missing"));
+		return;
 	}
-	auto* Body = WidgetTree->ConstructWidget<UHorizontalBox>();
-	Lines->AddChildToVerticalBox(Body)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-	auto* GraphSize = WidgetTree->ConstructWidget<USizeBox>();
-	GraphSize->SetWidthOverride(470);
-	GraphSize->SetHeightOverride(360);
-	Graph = CreateWidget<UWSkillTreeGraphWidget>(GetOwningPlayer());
 	Graph->OnNodeSelected.AddUObject(this, &ThisClass::SelectNode);
 	Graph->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
-	GraphSize->SetContent(Graph);
-	Body->AddChildToHorizontalBox(GraphSize);
-	DetailText = Text(WidgetTree, TEXT("노드를 선택하면 효과와 선행 조건을 확인합니다."), 18);
-	Body->AddChildToHorizontalBox(DetailText)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-	StatusText = Text(WidgetTree, TEXT(""), 16);
-	Lines->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(0, 8));
-	auto* Actions = WidgetTree->ConstructWidget<UHorizontalBox>();
-	Lines->AddChildToVerticalBox(Actions);
-	PurchaseButton = Button(WidgetTree, TEXT("배우기 / 강화"), TEXT("Buy"));
-	auto* Close = Button(WidgetTree, TEXT("닫기"), TEXT("Close"));
-	for (auto* Action : { PurchaseButton.Get(), Close })
+	for (int32 Index = 0; Index < 4; ++Index)
 	{
-		Action->OnChoice.AddUObject(this, &ThisClass::HandleAction);
-		Actions->AddChildToHorizontalBox(Action)->SetPadding(FMargin(0, 0, 16, 0));
+		auto* Tab = Cast<UWSkillTreeChoiceButton>(GetWidgetFromName(FName(*FString::Printf(TEXT("Branch%d"), Index))));
+		if (!Tab)
+			continue;
+		Tab->InitializeChoice(FName(*FString::FromInt(Index)));
+		Tab->OnChoice.AddUObject(this, &ThisClass::SelectBranch);
+		BranchButtons.Add(Tab);
+	}
+	PurchaseButton->InitializeChoice(TEXT("Buy"));
+	PurchaseButton->OnChoice.AddUObject(this, &ThisClass::HandleAction);
+	if (auto* Close = Cast<UWSkillTreeChoiceButton>(GetWidgetFromName(TEXT("CloseButton"))))
+	{
+		Close->InitializeChoice(TEXT("Close"));
+		Close->OnChoice.AddUObject(this, &ThisClass::HandleAction);
 	}
 }
 
@@ -186,7 +149,7 @@ void UWSkillTreeWidget::SelectNode(FName NodeId)
 
 void UWSkillTreeWidget::RefreshDisplay()
 {
-	if (!CurrencyText)
+	if (!CurrencyText || !StatusText || !DetailText || !PurchaseButton)
 		return;
 	for (int32 Index = 0; Index < BranchButtons.Num(); ++Index)
 		BranchButtons[Index]->SetBackgroundColor(Index == static_cast<int32>(SelectedBranch) ?

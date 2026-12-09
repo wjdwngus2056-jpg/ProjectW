@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WSkillTreeDragWidgets.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Blueprint/WidgetTree.h"
@@ -27,14 +27,16 @@ namespace
 void UWSkillTreeNodeCard::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UBorder* Border = nullptr;
-	Label = BuildLabel(WidgetTree, Border);
-	Frame = Border;
+	// 노드 카드도 에디터에서 글꼴·색·패딩을 조정하는 같은 WBP 템플릿을 사용한다.
+	Label = Cast<UTextBlock>(GetWidgetFromName(TEXT("NodeLabel")));
+	Frame = Cast<UBorder>(GetWidgetFromName(TEXT("NodeFrame")));
 }
 
 void UWSkillTreeNodeCard::ApplySnapshot(const FWSkillTreeNodeView& Value)
 {
 	Snapshot = Value;
+	if (!Frame || !Label)
+		return;
 	const TCHAR* State = TEXT("잠김");
 	FLinearColor Color(0.08f, 0.11f, 0.12f);
 	switch (Value.State)
@@ -77,7 +79,7 @@ void UWSkillTreeNodeCard::NativeOnDragDetected(const FGeometry& Geometry, const 
 	Drag->Request = Snapshot.Drag;
 	Drag->EligibleTargets = Snapshot.EligibleTargets;
 	// 원본 카드는 그대로 두고 시각 사본만 끈다. 범위 밖·취소·실패에는 원상 복구 작업도 필요 없다.
-	auto* Visual = CreateWidget<UWSkillTreeNodeCard>(GetOwningPlayer());
+	auto* Visual = CreateWidget<UWSkillTreeNodeCard>(GetOwningPlayer(), GetClass());
 	Visual->ApplySnapshot(Snapshot);
 	Visual->SetDesiredSizeInViewport(FVector2D(220, 96));
 	Visual->SetVisibility(ESlateVisibility::HitTestInvisible);
