@@ -1,10 +1,15 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WFirstMissionLayoutRules.h"
+#include "WFirstMissionLayoutPlan.h"
+#include "ProjectW/Actors/WorldObjects/WFirePassage.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Engine/OverlapResult.h"
 #include "DrawDebugHelpers.h"
 #include "GameFramework/PlayerStart.h"
 #include "NavigationData.h"
@@ -26,7 +31,7 @@ AWFirstMissionLayoutRules::AWFirstMissionLayoutRules()
 {
 	// PCG의 공간 등록용 편집 경계다. 렌더 메시나 보행 충돌로 쓰지 않는다.
 	auto* Bounds = CreateDefaultSubobject<UBoxComponent>(TEXT("LayoutBounds"));
-	Bounds->SetBoxExtent(FVector(4200, 3000, 800));
+	Bounds->SetBoxExtent(FVector(5400, 4500, 800));
 	Bounds->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Bounds->SetCanEverAffectNavigation(false);
 	Bounds->SetMobility(EComponentMobility::Movable);
@@ -80,8 +85,8 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		Buildings.Num() != 3 || Subjects.IsEmpty() || !FMath::IsNearlyEqual(Unit, 300.f, 0.1f) ||
 		!Straight.End.Equals(Straight.Start + FVector(Unit, 0, 0), 0.1) ||
 		!Corner.Start.Equals(FVector(0, -Arm, 0), 0.1) || !Corner.End.Equals(FVector(Arm, 0, 0), 0.1) ||
-		!FMath::IsNearlyEqual(Arm * 2, Unit, 0.1f) || WalkingWidth <= 0 || CombatClearance < 0 ||
-		MinimumWidthCells < 11 || MaximumWidthCells > 12 || MinimumWidthCells > MaximumWidthCells || DepthCells != 10 ||
+		!FMath::IsNearlyEqual(Arm * 2, Unit, 0.1f) || WalkingWidth <= 0 || CombatClearance < 0 || GateApronDepth < WalkingWidth ||
+		!BuildingPlacementBounds.IsValid || !IsValid(FireShortcut) || !GetActorLocation().IsNearlyZero() || MainCourtDepth < 600 || SideWallLength < 450 ||
 		!GetActorScale3D().Equals(FVector::OneVector) || !GetActorRotation().IsNearlyZero())
 		return Fail(TEXT("Missing modules or unsupported connection/cell/transform rules"));
 	// 설정한 연결점과 실제 메시 경계를 대조한다. 부재의 임의 스케일 보정은 하지 않는다.
@@ -96,6 +101,7 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 	{
 		if (!IsValid(B.Building) || B.Building->GetWorld() != GetWorld() || !B.Footprint.IsValid ||
 			B.Doors.IsEmpty() || Unique.Contains(B.Building) || B.Building == this ||
+			(B.bUseFixedPlacement && (B.FixedPlacement.ContainsNaN() || !B.FixedPlacement.GetScale3D().Equals(FVector::OneVector))) ||
 			!B.Building->GetRootComponent() || B.Building->GetRootComponent()->Mobility != EComponentMobility::Movable)
 			return Fail(TEXT("Invalid building/footprint/entrance"));
 		Unique.Add(B.Building);
@@ -116,44 +122,12 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		Unique.Add(S.Subject);
 	}
 
-	FRandomStream Random(Seed);
-	const float Width = Random.RandRange(MinimumWidthCells, MaximumWidthCells) * Unit;
-	const float South = -3 * Unit, North = South + DepthCells * Unit;
-	const bool bMainNorth = Random.RandRange(0, 1) == 0;
-	const FVector Origin = GetActorLocation();
-	YardCenter = Origin + FVector(Width * 0.5f, 200, 0);
-	TArray<FTransform> BuildingTransforms;
-	BuildingTransforms.Emplace(FRotator(0, bMainNorth ? 0 : -90, 0),
-		Origin + (bMainNorth ? FVector(Width * 0.5f, North - 600, 0) : FVector(Width - 600, 600, 0)));
-	BuildingTransforms.Emplace(FRotator(0, 90, 0), Origin + FVector(450, 600 + Random.RandRange(0, 1) * Unit, 0));
-	BuildingTransforms.Emplace(FRotator(0, bMainNorth ? 90 : 180, 0),
-		Origin + (bMainNorth ? FVector(Width - 450, 0, 0) : FVector(1500, North - 450, 0)));
-	const FBox YardBounds(Origin + FVector(0, South, -10), Origin + FVector(Width, North, 800));
-	TArray<FBox> Occupied;
-	for (int32 I = 0; I < Buildings.Num(); ++I)
-	{
-		FBox Box = Buildings[I].Footprint.TransformBy(BuildingTransforms[I]);
-		if (Box.Min.X < YardBounds.Min.X + 80 || Box.Max.X > YardBounds.Max.X - 80 ||
-			Box.Min.Y < YardBounds.Min.Y + 80 || Box.Max.Y > YardBounds.Max.Y - 80)
-			return Fail(TEXT("Building exceeds reserved boundary"));
-		Box.Min.Z = -1;
-		Box.Max.Z = 1;
-		for (const FBox& Other : Occupied)
-		{
-			if (Other.ExpandBy(80).Intersect(Box))
-				return Fail(TEXT("Buildings overlap or leave insufficient separation"));
-		}
-		Occupied.Add(Box);
-	}
-	for (const auto& Subject : Subjects)
-	{
-		FVector Point = YardCenter + Subject.YardOffset;
-		Point.Z = 0;
-		if (Occupied.ContainsByPredicate([&](const FBox& Box) { return Box.ExpandBy(80).IsInsideOrOn(Point); }))
-			return Fail(TEXT("Mission subject overlaps a building"));
-	}
+	FWFirstMissionLayoutPlan Plan;
+	if (!MakeFirstMissionLayoutPlan(Buildings, Subjects, Seed, BuildingPlacementBounds, Unit, WalkingWidth,
+		GateApronDepth, CombatClearance, MainCourtDepth, SideWallLength, Plan))
+		return Fail(TEXT("Could not fit building candidates, entrances or derived boundary"));
 
-	// 계획 검증 뒤에만 기존 미리보기/장식을 정리하고 같은 Actor의 위치를 갱신한다.
+	// 전체 공간 계획을 검증한 뒤에만 월드와 기존 게임플레이 Actor를 변경한다.
 	Decoration->CleanupLocalImmediate(true);
 	for (UStaticMeshComponent* Mesh : GeneratedMeshes)
 	{
@@ -166,77 +140,108 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 	bDecorationRequested = false;
 	for (int32 I = 0; I < Buildings.Num(); ++I)
 	{
-		if (!Buildings[I].Building->SetActorTransform(BuildingTransforms[I], false, nullptr, ETeleportType::TeleportPhysics))
+		if (!Buildings[I].Building->GetActorTransform().Equals(Plan.Buildings[I], 0.01) &&
+			!Buildings[I].Building->SetActorTransform(Plan.Buildings[I], false, nullptr, ETeleportType::TeleportPhysics))
 			return Fail(TEXT("Building move failed"));
 	}
-	for (const auto& Subject : Subjects)
+	for (int32 I = 0; I < Subjects.Num(); ++I)
 	{
-		if (!Subject.Subject->SetActorLocation(YardCenter + Subject.YardOffset, false, nullptr, ETeleportType::TeleportPhysics))
+		// 같은 시드 미리보기에서 이미 일치한 위치는 다시 이동하지 않는다.
+		if (!Subjects[I].Subject->GetActorLocation().Equals(Plan.Subjects[I], 0.01) &&
+			!Subjects[I].Subject->SetActorLocation(Plan.Subjects[I], false, nullptr, ETeleportType::TeleportPhysics))
 			return Fail(TEXT("Subject move failed"));
 	}
+	YardCenter = Plan.Yard;
+	GateCenter = Plan.Gate;
+	GateInward = Plan.Inward;
+	GateApron = Plan.Apron;
+	OuterGateCenter = Plan.OuterGate;
+	OuterGateApron = Plan.OuterApron;
+	Perimeter = Plan.Perimeter;
 
-	// 마당 가장자리에 놓인 주동의 방향을 기준으로 접근 면을 고르고, 모듈 칸 중 관문 한 칸을 예약한다.
-	const int32 GateSide = bMainNorth ? 3 : 0;
-	const int32 LeftSegments = DepthCells - 1;
-	const int32 GateIndex = bMainNorth ? LeftSegments - 2 - Random.RandRange(0, 1) : Random.RandRange(3, 5);
-	const FVector Corners[] = {FVector(0, South, 0), FVector(Width, South, 0), FVector(Width, North, 0), FVector(0, North, 0)};
-	for (int32 Side = 0; Side < 4; ++Side)
+	// 길이 경계를 통과할 칸을 관문으로 예약하고 직선/코너의 실제 연결점으로 나머지를 채운다.
+	auto Assemble = [&](const TArray<FVector>& Points, bool Closed, int32 GateSide, int32 GateIndex)
 	{
-		const FVector From = Origin + Corners[Side], To = Origin + Corners[(Side + 1) % 4];
-		const FVector Direction = (To - From).GetSafeNormal();
-		const FQuat Rotation = Direction.Rotation().Quaternion();
-		const int32 Count = FMath::RoundToInt((FVector::Distance(From, To) - 2 * Arm) / Unit);
-		for (int32 I = 0; I < Count; ++I)
+		const int32 Edges = Closed ? Points.Num() : Points.Num() - 1;
+		for (int32 Side = 0; Side < Edges; ++Side)
 		{
-			const FVector Start = From + Direction * (Arm + I * Unit);
-			if (Side == GateSide && I == GateIndex)
+			const FVector From = Points[Side], To = Points[(Side + 1) % Points.Num()];
+			const FVector Direction = (To - From).GetSafeNormal();
+			const FQuat Rotation = Direction.Rotation().Quaternion();
+			const float StartTrim = Closed || Side > 0 ? Arm : 0;
+			const float EndTrim = Closed || Side < Edges - 1 ? Arm : 0;
+			const float CountFloat = (FVector::Distance(From, To) - StartTrim - EndTrim) / Unit;
+			if (!FMath::IsNearlyEqual(CountFloat, FMath::RoundToFloat(CountFloat), 0.001f))
+				return false;
+			const int32 Count = FMath::RoundToInt(CountFloat);
+			for (int32 I = 0; I < Count; ++I)
 			{
-				GateCenter = Start + Direction * (Unit * 0.5f);
-				GateInward = FVector(-Direction.Y, Direction.X, 0);
-				AddMesh(GateColumn, FTransform(Rotation, Start));
-				AddMesh(GateColumn, FTransform(Rotation, Start + Direction * Unit));
-				AddMesh(GateBeam, FTransform(Rotation, Start + Rotation.RotateVector(GateBeamConnection)));
-				AddMesh(GateRoof, FTransform(Rotation, Start + Rotation.RotateVector(GateRoofConnection)), true);
+				const FVector Start = From + Direction * (StartTrim + I * Unit);
+				if (Side == GateSide && I == GateIndex)
+				{
+					AddMesh(GateColumn, FTransform(Rotation, Start));
+					AddMesh(GateColumn, FTransform(Rotation, Start + Direction * Unit));
+					AddMesh(GateBeam, FTransform(Rotation, Start + Rotation.RotateVector(GateBeamConnection)));
+					AddMesh(GateRoof, FTransform(Rotation, Start + Rotation.RotateVector(GateRoofConnection)), true);
+				}
+				else
+					AddMesh(Straight.Mesh, FTransform(Rotation, Start - Rotation.RotateVector(Straight.Start)));
 			}
-			else
-				AddMesh(Straight.Mesh, FTransform(Rotation, Start - Rotation.RotateVector(Straight.Start)));
 		}
-		AddMesh(Corner.Mesh, FTransform(FRotator(0, 90 * (Side + 1), 0), From));
-	}
-	// 기존 불타는 지름길의 양쪽 경계를 실제 담장으로 유지한다. 북쪽 외부 우회는 항상 열려 있다.
-	for (float Y : {-1050.f, -350.f})
-	{
-		for (int32 I = 0; I < 4; ++I)
-			AddMesh(Straight.Mesh, FTransform(FRotator::ZeroRotator, Origin + FVector(-1350 + I * Unit, Y, 0) - Straight.Start));
-	}
+		for (int32 I = Closed ? 0 : 1; I < (Closed ? Points.Num() : Points.Num() - 1); ++I)
+		{
+			const FVector A = (Points[(I + Points.Num() - 1) % Points.Num()] - Points[I]).GetSafeNormal();
+			const FVector B = (Points[(I + 1) % Points.Num()] - Points[I]).GetSafeNormal();
+			bool Joined = false;
+			for (int32 Turn = 0; Turn < 4; ++Turn)
+			{
+				const FQuat R = FRotator(0, Turn * 90, 0).Quaternion();
+				const FVector X = R.RotateVector(Corner.Start.GetSafeNormal()), Y = R.RotateVector(Corner.End.GetSafeNormal());
+				if ((X.Equals(A, 0.01) && Y.Equals(B, 0.01)) || (X.Equals(B, 0.01) && Y.Equals(A, 0.01)))
+				{
+					AddMesh(Corner.Mesh, FTransform(R, Points[I]));
+					Joined = true;
+					break;
+				}
+			}
+			if (!Joined)
+				return false;
+		}
+		return true;
+	};
+	if (!Assemble(Plan.Perimeter, true, Plan.OuterGateSide, Plan.OuterGateIndex) ||
+		!Assemble(Plan.InnerWall, false, 1, Plan.InnerGateIndex))
+		return Fail(TEXT("Boundary cannot be filled using unscaled wall connections"));
+
+	// 기존 화재 Actor를 실제 안마당 중문의 개구에 연결한다. 별도 평행 담장/H자 통로는 만들지 않는다.
+	FireShortcut->SetPassageWidth(Unit);
+	FireShortcut->SetActorLocationAndRotation(GateCenter, GateInward.Rotation(), false, nullptr, ETeleportType::TeleportPhysics);
 	const FVector Outside = GateCenter - GateInward * 300;
-	NavigationProbes = {YardCenter, GateCenter, Outside};
-	AddRoute({Origin + FVector(-1770, -700, 0), Origin + FVector(-200, -700, 0)});
-	AddRoute({Origin + FVector(-1770, -700, 0), Origin + FVector(-1600, 150, 0), Origin + FVector(-200, 150, 0), Origin + FVector(-200, -700, 0)});
-	if (bMainNorth)
-		AddRoute({Origin + FVector(-200, -700, 0), Outside, GateCenter, Origin + FVector(900, GateCenter.Y - Origin.Y, 0), YardCenter});
-	else
-		AddRoute({Origin + FVector(-200, -700, 0), Origin + FVector(-200, South - 300, 0),
-			FVector(Outside.X, Origin.Y + South - 300, Origin.Z), Outside, GateCenter, YardCenter});
+	const FVector OuterOutside = Plan.OuterGate - Plan.OuterInward * 300;
+	const FVector Bypass = Plan.InnerWall[0] + GateInward * 250;
+	NavigationProbes = {YardCenter, OuterGateCenter, OuterOutside, Outside};
+	AddRoute({FVector(-1770, -700, 0), OuterOutside, OuterGateCenter, Outside});
+	AddRoute({OuterGateCenter, Bypass, YardCenter});
+	AddRoute({Outside, GateCenter, YardCenter});
 	for (int32 I = 0; I < Buildings.Num(); ++I)
 	{
 		for (const auto& Door : Buildings[I].Doors)
 		{
-			const FVector Foot = BuildingTransforms[I].TransformPosition(Door.Foot);
-			const FVector Threshold = BuildingTransforms[I].TransformPosition(Door.Threshold);
+			const FVector Foot = Plan.Buildings[I].TransformPosition(Door.Foot);
+			const FVector Threshold = Plan.Buildings[I].TransformPosition(Door.Threshold);
 			AddRoute({YardCenter, Foot, Threshold});
 			NavigationProbes.Append({Foot, Threshold});
 		}
 	}
-	// 기존 포장 모듈은 접근 길의 평지에만 놓는다. 돌 장식과 분리해 관문 앞 보행 여유를 유지한다.
+	for (const FVector& Point : Plan.Subjects)
+		AddRoute({YardCenter, Point});
+	// 포장은 열린 전면 마당/관문에만 둔다. 길의 끝을 채우려고 메시를 임의로 늘리지 않는다.
 	const FBox PavingBounds = LanePaving->GetBoundingBox();
 	const auto& Approach = ReservedRoutes[2].Points;
 	for (int32 I = 1; I < Approach.Num(); ++I)
 	{
-		FVector Delta = Approach[I] - Approach[I - 1];
+		const FVector Delta = Approach[I] - Approach[I - 1];
 		const float Length = Delta.Size2D();
-		if (Length < Unit)
-			continue;
 		const FQuat Rotation = Delta.Rotation().Quaternion();
 		for (float D = Unit * 0.5f; D <= Length - Unit * 0.5f; D += Unit)
 		{
@@ -245,12 +250,11 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 			AddMesh(LanePaving, FTransform(Rotation, Center - Rotation.RotateVector(Pivot)));
 		}
 	}
-	PrepareDecoration(Seed, YardBounds, Occupied);
-	bPlanReady = true;
-	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d Main=%s Width=%.0f Gate=(%.0f,%.0f) Inward=(%.0f,%.0f) Meshes=%d Decoration=%d"),
-		Seed, bMainNorth ? TEXT("North") : TEXT("East"), Width, GateCenter.X, GateCenter.Y,
-		GateInward.X, GateInward.Y, GeneratedMeshes.Num(), DecorationPoints.Num());
-	return true;
+	PrepareDecoration(Seed, Plan.Bounds, Plan.Occupied);
+	bPlanReady = ValidateGateApron();
+	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d RandomBuildings=%d PerimeterCorners=%d InnerGate=%s OuterGate=%s Meshes=%d Decoration=%d"),
+		Seed, Plan.Buildings.Num(), Perimeter.Num(), *GateCenter.ToString(), *OuterGateCenter.ToString(), GeneratedMeshes.Num(), DecorationPoints.Num());
+	return bPlanReady;
 }
 
 void AWFirstMissionLayoutRules::PrepareDecoration(int32 Seed, const FBox& YardBounds, const TArray<FBox>& Occupied)
@@ -286,6 +290,10 @@ void AWFirstMissionLayoutRules::PrepareDecoration(int32 Seed, const FBox& YardBo
 			Random.FRandRange(YardBounds.Min.Y + 120, YardBounds.Max.Y - 120), GetActorLocation().Z);
 		const float Margin = Radius + CombatClearance;
 		if (Occupied.ContainsByPredicate([&](const FBox& Box) { FVector P = Point; P.Z = 0; return Box.ExpandBy(Margin).IsInsideOrOn(P); }) ||
+			GateApron.ExpandBy(Margin).IsInsideOrOn(Point + FVector(0, 0, 10)) ||
+			OuterGateApron.ExpandBy(Margin).IsInsideOrOn(Point + FVector(0, 0, 10)) ||
+			!IsInsideMissionPerimeter(Point, Perimeter) ||
+			GeneratedMeshes.ContainsByPredicate([&](const UStaticMeshComponent* M) { return M->Bounds.GetBox().ExpandBy(Margin).IsInsideOrOn(Point + FVector(0, 0, 40)); }) ||
 			FVector::DistSquared2D(Point, GateCenter) < FMath::Square(400 + Radius) ||
 			Subjects.ContainsByPredicate([&](const auto& S) { return FVector::DistSquared2D(Point, S.Subject->GetActorLocation()) < FMath::Square(200 + Margin); }) ||
 			DecorationPoints.ContainsByPredicate([&](const FTransform& T) { return FVector::DistSquared2D(Point, T.GetLocation()) < FMath::Square(2 * Radius + 40); }))
@@ -307,7 +315,7 @@ void AWFirstMissionLayoutRules::PrepareDecoration(int32 Seed, const FBox& YardBo
 		DecorationPoints.Add(Transform);
 		FPCGPoint& PCGPoint = Points->PointsToCreate.AddDefaulted_GetRef();
 		PCGPoint.Transform = Transform;
-		PCGPoint.Seed = Random.RandRange(0, MAX_int32);
+		PCGPoint.Seed = int32(Random.GetUnsignedInt() & 0x7fffffffu);
 	}
 	Decoration->Seed = Seed;
 	Decoration->SetGraphLocal(RuntimeGraph);
@@ -330,7 +338,10 @@ void AWFirstMissionLayoutRules::RebuildPreview()
 	if (!GetWorld()->IsGameWorld())
 	{
 		if (GenerateLayout(PreviewSeed))
+		{
+			PollGeometryReady();
 			ShowConnections();
+		}
 	}
 }
 
@@ -352,6 +363,7 @@ void AWFirstMissionLayoutRules::ShowConnections()
 	}
 	DrawDebugDirectionalArrow(GetWorld(), GateCenter - GateInward * 200 + FVector(0, 0, 70),
 		GateCenter + GateInward * 200 + FVector(0, 0, 70), 40, FColor::Yellow, false, 30, 0, 3);
+	DrawDebugBox(GetWorld(), GateApron.GetCenter(), GateApron.GetExtent(), FColor::Yellow, false, 30, 0, 2);
 	for (const FVector& Probe : NavigationProbes)
 		DrawDebugSphere(GetWorld(), Probe, 20, 8, FColor::Green, false, 30);
 #endif
@@ -377,7 +389,7 @@ bool AWFirstMissionLayoutRules::ValidateNavigation() const
 {
 	auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const auto* Data = Nav ? Nav->GetDefaultNavDataInstance() : nullptr;
-	if (!bPlanReady || !Decoration->bGenerated || Decoration->IsGenerating() || !Data)
+	if (!bPlanReady || !Decoration->bGenerated || Decoration->IsGenerating() || !Data || !ValidateGateApron())
 		return false;
 	FNavLocation Start;
 	const FVector Extent(45, 45, 150);
@@ -403,5 +415,29 @@ bool AWFirstMissionLayoutRules::ValidateNavigation() const
 		}
 	}
 	UE_LOG(LogMissionRules, Log, TEXT("Verified current navigation: yard/gate/entrance probes=%d"), NavigationProbes.Num());
+	return true;
+}
+
+bool AWFirstMissionLayoutRules::ValidateGateApron() const
+{
+	if (!GateApron.IsValid || !OuterGateApron.IsValid)
+		return false;
+	// 전체 AABB는 L자 벽과 돌 인스턴스 사이의 빈 공간도 채우므로 실제 UCX 충돌체로 판정한다.
+	FCollisionObjectQueryParams Objects;
+	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(MissionGateApron), false);
+	// 의도한 화재 차단만 예외다. 켜진 동안의 우회는 최신 NavMesh에서 따로 검증한다.
+	Query.AddIgnoredActor(FireShortcut);
+	for (const FBox& Apron : {GateApron, OuterGateApron})
+	{
+		TArray<FOverlapResult> Results;
+		if (GetWorld()->OverlapMultiByObjectType(Results, Apron.GetCenter(), FQuat::Identity, Objects,
+			FCollisionShape::MakeBox(Apron.GetExtent() - FVector(0.1)), Query))
+		{
+			UE_LOG(LogMissionRules, Error, TEXT("Gate apron obstructed by %s"), *GetNameSafe(Results[0].GetComponent()));
+			return false;
+		}
+	}
 	return true;
 }

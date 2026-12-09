@@ -8,6 +8,7 @@
 class UPCGComponent;
 class UPCGGraph;
 class UStaticMeshComponent;
+class AWFirePassage;
 
 /** 메시 피벗과 독립적인 실제 연결점이다. 원본 메시를 늘려 이음매를 숨기지 않는다. */
 USTRUCT(BlueprintType)
@@ -30,11 +31,11 @@ struct FWMissionDoorConnection
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, Category = "Entrance", meta = (MakeEditWidget))
-	FVector Foot;
+	UPROPERTY(EditAnywhere, Category = "Entrance")
+	FVector Foot = FVector::ZeroVector;
 
-	UPROPERTY(EditAnywhere, Category = "Entrance", meta = (MakeEditWidget))
-	FVector Threshold;
+	UPROPERTY(EditAnywhere, Category = "Entrance")
+	FVector Threshold = FVector::ZeroVector;
 };
 
 /** 건물은 기존 Actor와 부위별 화재를 유지하며, 로컬 출입구/외곽만 배치 입력으로 제공한다. */
@@ -45,6 +46,13 @@ struct FWMissionRuleBuilding
 
 	UPROPERTY(EditAnywhere, Category = "Building")
 	TObjectPtr<AActor> Building;
+
+	/** 제작자가 건물 자리를 먼저 정할 때 사용한다. 끄면 허용 범위에서 시드 후보를 탐색한다. */
+	UPROPERTY(EditAnywhere, Category = "Building")
+	bool bUseFixedPlacement = false;
+
+	UPROPERTY(EditAnywhere, Category = "Building", meta = (EditCondition = "bUseFixedPlacement", MakeEditWidget))
+	FTransform FixedPlacement = FTransform::Identity;
 
 	UPROPERTY(EditAnywhere, Category = "Building")
 	FBox Footprint = FBox(FVector(-500, -400, 0), FVector(500, 400, 600));
@@ -62,7 +70,7 @@ struct FWMissionRuleSubject
 	TObjectPtr<AActor> Subject;
 
 	UPROPERTY(EditAnywhere, Category = "Subject")
-	FVector YardOffset;
+	FVector YardOffset = FVector::ZeroVector;
 };
 
 USTRUCT(BlueprintType)
@@ -99,6 +107,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Layout")
 	bool ValidateNavigation() const;
+
+	/** 경로 우회 여부와 별개로 관문 앞의 보행·회전 공간이 비어 있어야 한다. */
+	UFUNCTION(BlueprintCallable, Category = "Layout")
+	bool ValidateGateApron() const;
 	const TArray<FWMissionRuleSubject>& GetSubjects() const { return Subjects; }
 
 #if WITH_EDITOR
@@ -142,20 +154,27 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Modules")
 	FVector GateRoofConnection = FVector(0, 0, 330);
 
-	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "1"))
-	int32 MinimumWidthCells = 11;
+	UPROPERTY(EditAnywhere, Category = "Rules")
+	FBox BuildingPlacementBounds = FBox(FVector(-900, -1500, -10), FVector(4500, 3000, 800));
 
-	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "1"))
-	int32 MaximumWidthCells = 12;
-
-	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "1"))
-	int32 DepthCells = 10;
+	UPROPERTY(EditAnywhere, Category = "Layout")
+	TObjectPtr<AWFirePassage> FireShortcut;
 
 	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "100"))
 	float WalkingWidth = 250;
 
 	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "0"))
 	float CombatClearance = 100;
+
+	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "250"))
+	float GateApronDepth = 450;
+
+	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "600"))
+	float MainCourtDepth = 900;
+
+	/** 끝에 코너가 하나인 벽은 150 + 300*n 길이로 연결한다. */
+	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "450"))
+	float SideWallLength = 750;
 
 	UPROPERTY(EditAnywhere, Category = "Decoration")
 	TArray<TObjectPtr<UStaticMesh>> DecorationMeshes;
@@ -171,6 +190,18 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Preview")
 	FVector GateInward;
+
+	UPROPERTY(VisibleAnywhere, Category = "Preview")
+	FBox GateApron = FBox(ForceInit);
+
+	UPROPERTY(VisibleAnywhere, Category = "Preview")
+	FBox OuterGateApron = FBox(ForceInit);
+
+	UPROPERTY(VisibleAnywhere, Category = "Preview")
+	FVector OuterGateCenter = FVector::ZeroVector;
+
+	UPROPERTY(VisibleAnywhere, Category = "Preview")
+	TArray<FVector> Perimeter;
 
 	UPROPERTY(VisibleAnywhere, Category = "Preview")
 	TArray<FWMissionReservedRoute> ReservedRoutes;

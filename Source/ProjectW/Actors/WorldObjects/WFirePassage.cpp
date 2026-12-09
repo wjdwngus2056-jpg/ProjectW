@@ -41,9 +41,19 @@ AWFirePassage::AWFirePassage()
 void AWFirePassage::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	SetPassageWidth(PassageWidth);
 	if (!HasActorBegunPlay())
 	{
 		ApplyPassageState(FireState->bStartsBurning, false);
+	}
+}
+
+void AWFirePassage::SetPassageWidth(float Width)
+{
+	if (FMath::IsFinite(Width) && Width > 0)
+	{
+		PassageWidth = Width;
+		PassageBlocker->SetBoxExtent(FVector(90, Width * 0.5f, 110));
 	}
 }
 
@@ -71,8 +81,17 @@ void AWFirePassage::ApplyPassageState(bool bBurning, bool bBurnedOut)
 		FNavigationSystem::UpdateComponentData(*PassageBlocker);
 	}
 	// 테스트용 임시 표현: 진압한 적재물이 낮은 젖은 더미가 되어 실제 통과 공간을 드러낸다.
-	Body->SetRelativeLocation(FVector(0, 0, bBurning ? 60 : 6));
-	Body->SetRelativeScale3D(FVector(1.2, 6.6, bBurning ? 1.2 : 0.12));
+	if (bUseModeledDebris)
+	{
+		Body->SetRelativeRotation(FRotator(0, 90, 90));
+		Body->SetRelativeLocation(FVector(-90, 0, bBurning ? 38 : 9.5));
+		Body->SetRelativeScale3D(FVector(1, bBurning ? 1 : 0.25, 1));
+	}
+	else
+	{
+		Body->SetRelativeLocation(FVector(0, 0, bBurning ? 60 : 6));
+		Body->SetRelativeScale3D(FVector(1.2, 6.6, bBurning ? 1.2 : 0.12));
+	}
 	Body->SetVisibility(!bBurnedOut);
 	// 젖은 더미도 확산 후보·속성 명중 질의에는 남겨 재점화 규칙을 계속 공유한다.
 	Body->SetCollisionEnabled(bBurnedOut ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
