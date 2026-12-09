@@ -128,6 +128,31 @@ void UWAbility::EndAbility(uint64 ExecutionId)
 	FinishAbility(ExecutionId, false);
 }
 
+int32 UWAbility::BeginAttackTelegraph(FWAttackTelegraph Snapshot)
+{
+	if (State != EWAbilityState::Preparing && State != EWAbilityState::Committed)
+	{
+		return 0;
+	}
+	return CastChecked<UWSkillComponent>(GetOuter())->BeginTelegraph(*this, Snapshot);
+}
+
+void UWAbility::ActivateAttackTelegraph(int32 TelegraphId)
+{
+	if (IsCommittedExecution(GetActiveExecutionId()))
+	{
+		CastChecked<UWSkillComponent>(GetOuter())->ActivateTelegraph(GetActiveExecutionId(), TelegraphId);
+	}
+}
+
+void UWAbility::UpdateAttackTelegraphSubAreas(int32 TelegraphId, const TArray<FWAttackFootprint>& SubAreas)
+{
+	if (IsCommittedExecution(GetActiveExecutionId()))
+	{
+		CastChecked<UWSkillComponent>(GetOuter())->UpdateTelegraphSubAreas(GetActiveExecutionId(), TelegraphId, SubAreas);
+	}
+}
+
 void UWAbility::FinishAbility(uint64 ExecutionId, bool bCancelled)
 {
 	if (ExecutionId == 0 || ExecutionId != ActiveContext.ExecutionId ||
@@ -142,6 +167,10 @@ void UWAbility::FinishAbility(uint64 ExecutionId, bool bCancelled)
 		World->GetTimerManager().ClearAllTimersForObject(this);
 	}
 	OnEnd(bCancelled);
+	if (UWSkillComponent* Skills = Cast<UWSkillComponent>(GetOuter()))
+	{
+		Skills->EndTelegraphs(ExecutionId, bCancelled);
+	}
 	ActiveContext = FWAbilityContext();
 	ExecutionCooldownSeconds = 0.0f;
 	ExecutionSuppressionBonus = 0.0f;

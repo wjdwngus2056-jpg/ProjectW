@@ -25,6 +25,9 @@ public:
 	/** 발사 방향을 계산할 때 사용할 충돌 구의 반경이다. */
 	float GetCollisionRadius() const;
 
+	/** 사거리 제한이 없는 기존 볼트의 예고 길이도 실제 속도·수명 정의에서 구한다. */
+	float GetDefaultTravelDistance() const;
+
 	void SetDamage(float InDamage);
 
 	/** 직선 볼트의 발사 스냅샷. 0이면 기존 투사체 기본 수명을 유지한다. */

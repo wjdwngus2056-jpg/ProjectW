@@ -31,6 +31,11 @@ bool UWAbility_Bolt::CanActivateCustom(const FWAbilityContext& Context) const
 	{
 		return false;
 	}
+	if (MinBurstCount < 1 || MaxBurstCount < MinBurstCount || MaxBurstCount > 32 ||
+		!FMath::IsFinite(BurstInterval) || BurstInterval < 0.05f)
+	{
+		return false;
+	}
 
 	// 커서는 환경 표면도 겨냥한다. 명시적으로 대상을 선택한 요청만 적대·사거리·발사 경로를 검사한다.
 	if (!Context.bHasAimLocation && !Context.TargetActor.IsExplicitlyNull())
@@ -83,42 +88,56 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	AActor* Caster = GetAbilityOwner();
 	const FVector Origin = Caster->GetActorLocation();
 	const FVector Direction = ResolveLaunchDirection(Context, Caster, Origin);
+	RemainingShots = FMath::RandRange(MinBurstCount, MaxBurstCount);
+	FWAttackTelegraph Preview;
+	Preview.Footprint.Shape = EWAttackShape::SweptSphere;
+	Preview.Footprint.Origin = Origin;
+	Preview.Footprint.Rotation = Direction.Rotation();
+	const auto* Definition = ProjectileClass->GetDefaultObject<AWBoltProjectile>();
+	const float LifetimeRange = Definition->GetDefaultTravelDistance();
+	const float PreviewRangeLimit = MaxRange > 0 ? (LifetimeRange > 0 ? FMath::Min(MaxRange, LifetimeRange) : MaxRange) : LifetimeRange;
+	Preview.Footprint.Extent = FVector(PreviewRangeLimit, Definition->GetCollisionRadius(), 0);
+	Preview.ActivatesAt = GetWorld()->GetTimeSeconds() + WindupSeconds;
+	Preview.EndsAt = Preview.ActivatesAt + (RemainingShots - 1) * BurstInterval;
+	Preview.RepeatCount = RemainingShots;
+	Preview.RepeatInterval = BurstInterval;
+	TelegraphId = BeginAttackTelegraph(Preview);
+	if (GetActiveExecutionId() != Context.ExecutionId || GetState() != EWAbilityState::Preparing)
+	{
+		return;
+	}
 	if (WindupSeconds <= 0.0f)
 	{
-		Launch(Context, Direction);
+		Launch(Context, Origin, Direction);
 		return;
 	}
 
 	// 예고와 실제 탄이 같은 고정 방향을 사용한다. 대상 추적이나 명중 보정은 하지 않는다.
-	float PreviewRange = MaxRange;
-	if (PreviewRange <= 0.0f)
-	{
-		PreviewRange = 1000.0f;
-	}
-	WindupPresentation.Start(Caster, WindupCue, Origin, Origin + Direction * PreviewRange);
+	WindupPresentation.Start(Caster, WindupCue, Origin, Origin + Direction * Preview.Footprint.Extent.X);
 	FTimerHandle Timer;
 	GetWorld()->GetTimerManager().SetTimer(Timer,
-		FTimerDelegate::CreateUObject(this, &ThisClass::Launch, Context, Direction), WindupSeconds, false);
+		FTimerDelegate::CreateUObject(this, &ThisClass::Launch, Context, Origin, Direction), WindupSeconds, false);
 }
 
-void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Direction)
+void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Origin, FVector Direction)
 {
 	// 공통 종료가 타이머를 제거하지만 오래된 실행의 콜백도 새 실행을 발사하지 못하게 한다.
-	if (Context.ExecutionId != GetActiveExecutionId() || GetState() != EWAbilityState::Preparing)
+	if (Context.ExecutionId != GetActiveExecutionId() ||
+		(GetState() != EWAbilityState::Preparing && GetState() != EWAbilityState::Committed))
 	{
 		return;
 	}
 
 	AActor* Caster = GetAbilityOwner();
 	UWorld* World = IsValid(Caster) ? Caster->GetWorld() : nullptr;
-	if (!World || !ProjectileClass || ProjectileClass->HasAnyClassFlags(CLASS_Abstract))
+	if (!World || !CanActivateCustom(Context))
 	{
 		CancelAbility(Context.ExecutionId);
 		return;
 	}
 
 	// 시전자 중심에서 시작해 근거리 벽을 건너뛰지 않도록 합니다.
-	const FVector Origin = Caster->GetActorLocation();
+	// 예고 시작점도 고정해 준비 중 시전자가 밀려나도 표시와 실제 발사 원점이 달라지지 않는다.
 	const FTransform SpawnTransform(Direction.Rotation(), Origin);
 	AWBoltProjectile* Projectile = World->SpawnActorDeferred<AWBoltProjectile>(
 		ProjectileClass, SpawnTransform, Caster, Cast<APawn>(Caster),
@@ -131,6 +150,12 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Direction)
 
 	// 생성 준비가 끝난 후 커밋하고, 성공한 실행만 월드에서 발사합니다.
 	if (!CommitAbility(Context.ExecutionId))
+	{
+		Projectile->Destroy();
+		return;
+	}
+	ActivateAttackTelegraph(TelegraphId);
+	if (!IsCommittedExecution(Context.ExecutionId))
 	{
 		Projectile->Destroy();
 		return;
@@ -150,11 +175,23 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Direction)
 		SuppressionPower, GetExecutionSuppressionBonus(), FinalSuppression);
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt fired execution=%llu projectile=%s direction=%s"),
 		Context.ExecutionId, *GetNameSafe(Projectile), *Direction.ToString());
-	EndAbility(Context.ExecutionId);
+	if (--RemainingShots <= 0)
+	{
+		EndAbility(Context.ExecutionId);
+	}
+	else
+	{
+		// 다음 발사도 객체 delegate와 같은 실행 ID로 예약하므로 사망·교체·미션 종료가 모두 닫는다.
+		FTimerHandle Timer;
+		World->GetTimerManager().SetTimer(Timer,
+			FTimerDelegate::CreateUObject(this, &ThisClass::Launch, Context, Origin, Direction), BurstInterval, false);
+	}
 }
 
 void UWAbility_Bolt::OnEnd(bool bCancelled)
 {
 	// 타이머는 공통 부모가 정리한다. 예고는 발사·장착 교체·사망·미션 종료에서 동일하게 닫는다.
 	WindupPresentation.Stop();
+	RemainingShots = 0;
+	TelegraphId = 0;
 }

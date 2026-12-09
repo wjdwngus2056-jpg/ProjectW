@@ -130,3 +130,8 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 
 	Destroy();
 }
+
+float AWBoltProjectile::GetDefaultTravelDistance() const
+{
+	return Movement->InitialSpeed * InitialLifeSpan;
+}
