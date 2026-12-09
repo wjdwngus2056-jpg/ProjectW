@@ -42,3 +42,7 @@
 에디터 렌더로 시드 0/1의 전체 배치와 내부 중문을 직접 확인했다. `Saved/LayoutRulesReview/01-compound-seed-0.png`, `02-compound-seed-1.png`, `03-inner-gate.png`. 작은 문루는 기존 3m 보·기둥·지붕 조립이며 문루 전체의 조사 경계는 약 10.92×9.44×7.86m다. 최종 구성 commandlet 오류/경고 0, 저장본 검토 오류 0·기존 맵 전환의 Recast/CrowdManager 경고 1이다. 자동 전투·목표 완료·쿠킹·패키징은 실행하지 않았다.
 
 작성은 `ConfigureLayoutRules.py`, 저장본 검토는 `InspectLayoutRules.py`, 외관 렌더는 `CaptureLayoutRules.py`다. 이전 전체 블록아웃 작성 도구를 사용할 때는 마지막에 `ConfigureLayoutRules.py`를 실행한다. 실제 진압·교전·시야 가림과 탈출 완주는 사용자 단일 플레이 확인 대상이다.
+
+## 단일 플레이 시작
+
+2026-12-09 **09:16:50(KST)**, 시드 1의 첫 미션을 `UnrealEditor -game` 창 하나로 시작했다. `Saved/Logs/LayoutRulesPlay.log`에서 무작위 건물 3개/외곽 16개 모서리 생성 → PCG 장식 완료 → 현재 NavMesh 빌드 → 출입구·대문 등 12개 지점 및 목표 7곳의 완전 경로 → 필수 목표 0/4 등록 → MissionLoop Started를 확인했다. 창 목록과 실제 화면에서 게임 창 1개, 플레이어와 체력 100/100·목표 0/4 HUD를 확인했다. 입력은 주입하지 않고 사용자 확인용으로 유지했다. 실제 한 판 완료를 주장하지 않으며 추가 플레이 창·쿠킹·패키징은 실행하지 않았다.
