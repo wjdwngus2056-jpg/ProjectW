@@ -19,6 +19,7 @@ assert not layout.get_editor_property('variants') and layout.get_editor_property
 subjects = list(rules.get_editor_property('subjects'))
 buildings = list(rules.get_editor_property('buildings'))
 assert len(subjects) == 7 and len(buildings) == 3
+assert rules.validate_generated_fire_bindings(), 'saved gate references'
 assert [len(b.get_editor_property('building').get_components_by_class(unreal.WFireStateComponent)) for b in buildings] == [70, 35, 24]
 objectives = {}
 for a in E.get_all_level_actors():
@@ -72,16 +73,38 @@ def path(start, end, context=''):
 
 seeds = [0,1,2,3,4,17,-1,-2147483648,2147483647]
 signatures = {}
+
+def inspect_gate_fire():
+    assert rules.validate_generated_fire_bindings()
+    states = list(rules.get_editor_property('generated_fire_states'))
+    presentations = list(rules.get_editor_property('generated_fire_presentations'))
+    assert len(states) == len(presentations) == len(rules.get_components_by_class(unreal.WFireStateComponent)) == 8
+    meshes = {m.get_name():m for m in rules.get_editor_property('generated_meshes')}
+    for state in states:
+        reference = str(state.get_editor_property('surface_component').get_editor_property('path_to_component'))
+        surface = meshes[reference]
+        assert state.get_editor_property('maximum_burn_resistance') == 180
+        assert not state.get_editor_property('starts_burning')
+        assert surface.get_editor_property('static_mesh') in [rules.get_editor_property(p) for p in ('gate_column','gate_beam','gate_roof')]
+        assert surface.get_collision_response_to_channel(unreal.CollisionChannel.cast(15)) == unreal.CollisionResponseType.ECR_BLOCK
+        original = surface.get_editor_property('static_mesh').get_material(0)
+        scorch = surface.get_material(0)
+        for role in ('BaseColorTexture','RoughnessTexture','NormalTexture','MetallicTexture'):
+            assert unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(original,role) == unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(scorch,role)
+    return len(states)
+
 for seed in seeds:
     assert rules.generate_layout(seed), seed
     assert rules.finish_editor_decoration(), seed
     assert rules.validate_gate_apron(), seed
+    gate_parts = inspect_gate_fire()
     g = geometry()
     # 실제 PCG 인스턴스까지 비교한다. 생성 시 이름이 달라지는 컴포넌트 이름은 형상에 포함하지 않는다.
     signatures[seed] = hashlib.sha256(json.dumps(g,sort_keys=True).encode()).hexdigest()
     report['seeds'][str(seed)] = {'signature':signatures[seed], 'gate':vec(rules.get_editor_property('gate_center')),
         'inward':vec(rules.get_editor_property('gate_inward')), 'buildings':g['buildings'],
         'perimeter':[vec(p) for p in rules.get_editor_property('perimeter')],
+        'gate_fire_parts':gate_parts,
         'decoration_points':len(rules.get_editor_property('decoration_points')),
         'instances':sum(c.get_instance_count() for c in rules.get_components_by_class(unreal.InstancedStaticMeshComponent))}
     assert report['seeds'][str(seed)]['instances'] == report['seeds'][str(seed)]['decoration_points'] > 0

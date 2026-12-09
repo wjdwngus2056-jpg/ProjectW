@@ -20,6 +20,10 @@
 #include "Elements/PCGStaticMeshSpawner.h"
 #include "MeshSelectors/PCGMeshSelectorWeighted.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
+#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WFirePresentationComponent.h"
+#include "ProjectW/Actors/Collision/WCollisionChannels.h"
+#include "NiagaraSystem.h"
 #if WITH_EDITOR
 #include "Subsystems/PCGSubsystem.h"
 #include "HAL/PlatformProcess.h"
@@ -41,9 +45,12 @@ AWFirstMissionLayoutRules::AWFirstMissionLayoutRules()
 #if WITH_EDITOR
 	Decoration->bRegenerateInEditor = false;
 #endif
+	GateSpread.Radius = 160;
+	GateSpread.Interval = 2;
+	GateSpread.IgnitionProbability = 0.15f;
 }
 
-void AWFirstMissionLayoutRules::AddMesh(UStaticMesh* Mesh, const FTransform& Transform, bool bRoof)
+void AWFirstMissionLayoutRules::AddMesh(UStaticMesh* Mesh, const FTransform& Transform, bool bRoof, bool bCombustible)
 {
 	auto* Component = NewObject<UStaticMeshComponent>(this, NAME_None, RF_Transactional);
 	AddInstanceComponent(Component);
@@ -56,12 +63,35 @@ void AWFirstMissionLayoutRules::AddMesh(UStaticMesh* Mesh, const FTransform& Tra
 	{
 		// 관문 지붕은 스킬 쿼리를 받되 보행면/카메라를 막지 않는다.
 		Component->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		Component->SetCollisionResponseToChannel(WCollisionChannels::PlayerCharacter, ECR_Ignore);
 		Component->SetCanEverAffectNavigation(false);
 	}
 	Component->ComponentTags.Add(TEXT("Mission.Layout.Generated"));
 	Component->RegisterComponent();
 	Component->SetWorldTransform(Transform);
 	GeneratedMeshes.Add(Component);
+	if (bCombustible)
+	{
+		Component->ComponentTags.Add(UWFirePresentationComponent::SurfaceMeshTag);
+		Component->SetMaterial(0, GateFireMaterials.FindChecked(Mesh));
+		Component->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Block);
+		auto* State = NewObject<UWFireStateComponent>(this, NAME_None, RF_Transactional);
+		AddInstanceComponent(State);
+		// 직접 포인터 임시 참조 대신 저장 가능한 로컬 경로로 생성 부위를 연결한다.
+		State->SurfaceComponent.PathToComponent = Component->GetPathName(this);
+		State->MaximumBurnResistance = GateBurnResistance;
+		State->SpreadSettings = GateSpread;
+		State->RegisterComponent();
+		GeneratedFireStates.Add(State);
+
+		auto* Presentation = NewObject<UWFirePresentationComponent>(this, NAME_None, RF_Transactional);
+		AddInstanceComponent(Presentation);
+		Presentation->StateComponent.PathToComponent = State->GetPathName(this);
+		Presentation->FlameSystem = GateFlames;
+		Presentation->FlameSizeMultiplier = 0.5f;
+		Presentation->RegisterComponent();
+		GeneratedFirePresentations.Add(Presentation);
+	}
 }
 
 void AWFirstMissionLayoutRules::AddRoute(const TArray<FVector>& Points)
@@ -87,7 +117,8 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		!Corner.Start.Equals(FVector(0, -Arm, 0), 0.1) || !Corner.End.Equals(FVector(Arm, 0, 0), 0.1) ||
 		!FMath::IsNearlyEqual(Arm * 2, Unit, 0.1f) || WalkingWidth <= 0 || CombatClearance < 0 || GateApronDepth < WalkingWidth ||
 		!BuildingPlacementBounds.IsValid || !IsValid(FireShortcut) || !GetActorLocation().IsNearlyZero() || MainCourtDepth < 600 || SideWallLength < 450 ||
-		!GetActorScale3D().Equals(FVector::OneVector) || !GetActorRotation().IsNearlyZero())
+		!GetActorScale3D().Equals(FVector::OneVector) || !GetActorRotation().IsNearlyZero() || !GateFlames ||
+		!GateFireMaterials.FindRef(GateColumn) || !GateFireMaterials.FindRef(GateBeam) || !GateFireMaterials.FindRef(GateRoof))
 		return Fail(TEXT("Missing modules or unsupported connection/cell/transform rules"));
 	// 설정한 연결점과 실제 메시 경계를 대조한다. 부재의 임의 스케일 보정은 하지 않는다.
 	if (!FMath::IsNearlyEqual(Straight.Mesh->GetBoundingBox().GetSize().X, Unit, 1.0) ||
@@ -129,6 +160,19 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 
 	// 전체 공간 계획을 검증한 뒤에만 월드와 기존 게임플레이 Actor를 변경한다.
 	Decoration->CleanupLocalImmediate(true);
+	// 표현 구독과 자체 Niagara를 먼저 정리한 뒤 상태·메시를 제거해 이전 시드 참조를 남기지 않는다.
+	for (UWFirePresentationComponent* Presentation : GeneratedFirePresentations)
+	{
+		if (IsValid(Presentation))
+			Presentation->DestroyComponent();
+	}
+	GeneratedFirePresentations.Reset();
+	for (UWFireStateComponent* State : GeneratedFireStates)
+	{
+		if (IsValid(State))
+			State->DestroyComponent();
+	}
+	GeneratedFireStates.Reset();
 	for (UStaticMeshComponent* Mesh : GeneratedMeshes)
 	{
 		if (IsValid(Mesh))
@@ -179,10 +223,10 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 				const FVector Start = From + Direction * (StartTrim + I * Unit);
 				if (Side == GateSide && I == GateIndex)
 				{
-					AddMesh(GateColumn, FTransform(Rotation, Start));
-					AddMesh(GateColumn, FTransform(Rotation, Start + Direction * Unit));
-					AddMesh(GateBeam, FTransform(Rotation, Start + Rotation.RotateVector(GateBeamConnection)));
-					AddMesh(GateRoof, FTransform(Rotation, Start + Rotation.RotateVector(GateRoofConnection)), true);
+					AddMesh(GateColumn, FTransform(Rotation, Start), false, true);
+					AddMesh(GateColumn, FTransform(Rotation, Start + Direction * Unit), false, true);
+					AddMesh(GateBeam, FTransform(Rotation, Start + Rotation.RotateVector(GateBeamConnection)), false, true);
+					AddMesh(GateRoof, FTransform(Rotation, Start + Rotation.RotateVector(GateRoofConnection)), true, true);
 				}
 				else
 					AddMesh(Straight.Mesh, FTransform(Rotation, Start - Rotation.RotateVector(Straight.Start)));
@@ -251,9 +295,9 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		}
 	}
 	PrepareDecoration(Seed, Plan.Bounds, Plan.Occupied);
-	bPlanReady = ValidateGateApron();
-	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d RandomBuildings=%d PerimeterCorners=%d InnerGate=%s OuterGate=%s Meshes=%d Decoration=%d"),
-		Seed, Plan.Buildings.Num(), Perimeter.Num(), *GateCenter.ToString(), *OuterGateCenter.ToString(), GeneratedMeshes.Num(), DecorationPoints.Num());
+	bPlanReady = ValidateGateApron() && ValidateGeneratedFireBindings();
+	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d RandomBuildings=%d PerimeterCorners=%d InnerGate=%s OuterGate=%s Meshes=%d Decoration=%d FireParts=%d"),
+		Seed, Plan.Buildings.Num(), Perimeter.Num(), *GateCenter.ToString(), *OuterGateCenter.ToString(), GeneratedMeshes.Num(), DecorationPoints.Num(), GeneratedFireStates.Num());
 	return bPlanReady;
 }
 
@@ -438,6 +482,32 @@ bool AWFirstMissionLayoutRules::ValidateGateApron() const
 			UE_LOG(LogMissionRules, Error, TEXT("Gate apron obstructed by %s"), *GetNameSafe(Results[0].GetComponent()));
 			return false;
 		}
+	}
+	return true;
+}
+
+bool AWFirstMissionLayoutRules::ValidateGeneratedFireBindings() const
+{
+	if (GeneratedFireStates.IsEmpty() || GeneratedFireStates.Num() != GeneratedFirePresentations.Num())
+		return false;
+	TSet<const UPrimitiveComponent*> Seen;
+	for (int32 I = 0; I < GeneratedFireStates.Num(); ++I)
+	{
+		const UWFireStateComponent* State = GeneratedFireStates[I];
+		const UWFirePresentationComponent* Presentation = GeneratedFirePresentations[I];
+		const UPrimitiveComponent* Surface = IsValid(State) ? State->GetSurfacePrimitive() : nullptr;
+		if (!Surface || Surface->GetOwner() != this || Seen.Contains(Surface) ||
+			!Surface->ComponentHasTag(UWFirePresentationComponent::SurfaceMeshTag) ||
+			UWFireStateComponent::FindForSurface(Surface) != State || !IsValid(Presentation) ||
+			Presentation->GetOwner() != this || Presentation->StateComponent.GetComponent(State->GetOwner()) != State || !Presentation->FlameSystem)
+			return false;
+		Seen.Add(Surface);
+	}
+	for (const UStaticMeshComponent* Mesh : GeneratedMeshes)
+	{
+		if (!IsValid(Mesh) || (Mesh->ComponentHasTag(UWFirePresentationComponent::SurfaceMeshTag) != Seen.Contains(Mesh)) ||
+			(!Seen.Contains(Mesh) && UWFireStateComponent::FindForSurface(Mesh)))
+			return false;
 	}
 	return true;
 }

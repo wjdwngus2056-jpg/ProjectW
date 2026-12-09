@@ -160,6 +160,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -310,6 +311,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -460,6 +462,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -620,6 +623,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 27,
       "instances": 27
     },
@@ -770,6 +774,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -920,6 +925,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -1080,6 +1086,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -1230,6 +1237,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     },
@@ -1380,6 +1388,7 @@
           0.0
         ]
       ],
+      "gate_fire_parts": 8,
       "decoration_points": 28,
       "instances": 28
     }

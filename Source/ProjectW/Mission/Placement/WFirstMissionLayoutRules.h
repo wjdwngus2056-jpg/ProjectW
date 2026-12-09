@@ -3,12 +3,17 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "WFirstMissionLayoutRules.generated.h"
 
 class UPCGComponent;
 class UPCGGraph;
 class UStaticMeshComponent;
 class AWFirePassage;
+class UWFireStateComponent;
+class UWFirePresentationComponent;
+class UNiagaraSystem;
+class UMaterialInterface;
 
 /** 메시 피벗과 독립적인 실제 연결점이다. 원본 메시를 늘려 이음매를 숨기지 않는다. */
 USTRUCT(BlueprintType)
@@ -111,6 +116,10 @@ public:
 	/** 경로 우회 여부와 별개로 관문 앞의 보행·회전 공간이 비어 있어야 한다. */
 	UFUNCTION(BlueprintCallable, Category = "Layout")
 	bool ValidateGateApron() const;
+
+	/** 에디터 저장/재조립 뒤에도 가연성 부위와 불연 벽의 명중 연결이 유지되는지 확인한다. */
+	UFUNCTION(BlueprintCallable, Category = "Layout|Fire")
+	bool ValidateGeneratedFireBindings() const;
 	const TArray<FWMissionRuleSubject>& GetSubjects() const { return Subjects; }
 
 #if WITH_EDITOR
@@ -182,6 +191,19 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Decoration", meta = (ClampMin = "0", ClampMax = "100"))
 	int32 DecorationCount = 28;
 
+	/** 원본 PBR을 보존한 그을림 재질이다. 담장·석재에는 적용하지 않는다. */
+	UPROPERTY(EditAnywhere, Category = "Fire")
+	TMap<TObjectPtr<UStaticMesh>, TObjectPtr<UMaterialInterface>> GateFireMaterials;
+
+	UPROPERTY(EditAnywhere, Category = "Fire")
+	TObjectPtr<UNiagaraSystem> GateFlames;
+
+	UPROPERTY(EditAnywhere, Category = "Fire", meta = (ClampMin = "1"))
+	float GateBurnResistance = 180;
+
+	UPROPERTY(EditAnywhere, Category = "Fire")
+	FWFireSpreadSettings GateSpread;
+
 	UPROPERTY(VisibleAnywhere, Category = "Preview")
 	FVector YardCenter;
 
@@ -215,6 +237,12 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Preview")
 	TArray<TObjectPtr<UStaticMeshComponent>> GeneratedMeshes;
 
+	UPROPERTY(VisibleAnywhere, Category = "Preview|Fire")
+	TArray<TObjectPtr<UWFireStateComponent>> GeneratedFireStates;
+
+	UPROPERTY(VisibleAnywhere, Category = "Preview|Fire")
+	TArray<TObjectPtr<UWFirePresentationComponent>> GeneratedFirePresentations;
+
 	UPROPERTY(VisibleAnywhere, Category = "Decoration")
 	TObjectPtr<UPCGComponent> Decoration;
 
@@ -224,7 +252,7 @@ private:
 	bool bPlanReady = false;
 	bool bDecorationRequested = false;
 
-	void AddMesh(UStaticMesh* Mesh, const FTransform& Transform, bool bRoof = false);
+	void AddMesh(UStaticMesh* Mesh, const FTransform& Transform, bool bRoof = false, bool bCombustible = false);
 	void AddRoute(const TArray<FVector>& Points);
 	void PrepareDecoration(int32 Seed, const FBox& YardBounds, const TArray<FBox>& Occupied);
 };

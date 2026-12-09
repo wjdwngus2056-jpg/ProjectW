@@ -1,5 +1,6 @@
 """첫 미션 한 구역을 기존 건물·담장·석재로 구성한다. Content/Assets는 읽기만 한다."""
 import json
+import runpy
 from pathlib import Path
 import unreal
 
@@ -87,6 +88,12 @@ def configure():
         rules.set_editor_property(prop, mesh)
     rules.set_editor_property('decoration_meshes', [unreal.load_asset(
         '/Game/Assets/SobanggunEnvironment/StoneworkKit/Mesh/SM_Sobanggun_ENV_FieldRock' + letter) for letter in ('A', 'B')])
+    # 기존 PBR 재질에 공용 그을림 함수를 연결한 복제본을 사용하고 원본은 수정하지 않는다.
+    fire_tools = runpy.run_path(str(ROOT / 'Scripts/FirstMissionBlockout/ConfigureModularBuildings.py'), run_name='gate_materials')
+    fire_material = fire_tools['fire_material']
+    gate_meshes = [rules.get_editor_property(prop) for prop in ('gate_column','gate_beam','gate_roof')]
+    rules.set_editor_property('gate_fire_materials', {mesh:fire_material(mesh.get_material(0)) for mesh in gate_meshes})
+    rules.set_editor_property('gate_flames', unreal.load_asset('/Game/Actors/Fire/VFX/NS_FireLoop'))
     layout.set_editor_property('rules', rules)
     # 이전 완성 조합은 이 맵에서 사용하지 않는다. 목표 Actor 자체와 정의/스킬 구성은 그대로 둔다.
     layout.set_editor_property('variants', [])
@@ -106,7 +113,11 @@ def configure():
     rack = unreal.load_asset('/Game/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_EquipmentRack')
     fire_shortcut = actors['FM_FireShortcut_Temporary']
     fire_shortcut.get_editor_property('body').set_static_mesh(rack)
-    fire_shortcut.get_editor_property('body').set_material(0, rack.get_material(0))
+    rack_fire_material = fire_material(rack.get_material(0))
+    fire_shortcut.get_editor_property('body').set_material(0, rack_fire_material)
+    surface_ref = unreal.ComponentReference()
+    surface_ref.set_editor_property('component_property', 'Body')
+    fire_shortcut.get_component_by_class(unreal.WFireStateComponent).set_editor_property('surface_component', surface_ref)
     fire_shortcut.set_editor_property('use_modeled_debris', True)
     fire_shortcut.get_editor_property('flame_visual').set_visibility(False)
     fire_shortcut.get_editor_property('ash_visual').set_visibility(False)
@@ -116,7 +127,8 @@ def configure():
         body.set_static_mesh(rack)
         body.set_editor_property('relative_location', unreal.Vector())
         body.set_editor_property('relative_scale3d', unreal.Vector(1, 1, 1))
-        body.set_material(0, rack.get_material(0))
+        body.set_material(0, rack_fire_material)
+        actors[label].get_component_by_class(unreal.WFireStateComponent).set_editor_property('surface_component', surface_ref)
     # 이전 좌표의 라벨은 게임 화면에 남기지 않는다. 정식 안내는 기존 UMG가 소유한다.
     for label in ('FM_Courtyard', 'FM_Rescue', 'FM_Detour', 'FM_Shortcut', 'FM_TemporaryNotice'):
         actors[label].set_editor_property('is_editor_only_actor', True)
