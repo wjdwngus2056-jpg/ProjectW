@@ -19,6 +19,9 @@
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "ProjectW/Mission/Travel/WMissionResultTransfer.h"
 #include "UObject/UnrealType.h"
+#include "Kismet/GameplayStatics.h"
+#include "ProjectW/Actors/AI/WCombatTarget.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
 
 namespace
 {
@@ -31,7 +34,8 @@ namespace
 		AWPlayerCharacter* Player;
 		APlayerController* Controller;
 		AWMissionExtractionPoint* Extraction;
-		FMissionTestWorld(const FString& MissionId = TEXT("Mission_Test"), int32 Targets = 1, bool bMissingTable = false, bool bWrongMap = false)
+		AWCombatTarget* Boss = nullptr;
+		FMissionTestWorld(const FString& MissionId = TEXT("Mission_Test"), int32 Targets = 1, bool bMissingTable = false, bool bWrongMap = false, bool bWithBoss = false)
 		{
 			Instance = NewObject<UGameInstance>(GEngine);
 			Instance->InitializeStandalone(FName(TEXT("MissionLoopTest")));
@@ -42,6 +46,8 @@ namespace
 			UDataTable* Table = NewObject<UDataTable>(Mode);
 			Table->RowStruct = FWMissionDefinition::StaticStruct();
 			FWMissionDefinition Definition;
+			if (bWithBoss)
+				Definition.RequiredObjectiveIds.Add(TEXT("BossDeath"));
 			Definition.MissionLevel = bWrongMap ? TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/Wrong.Wrong"))) : TSoftObjectPtr<UWorld>(World);
 			Table->AddRow(TEXT("Mission_Test"), Definition);
 			FindFProperty<FObjectProperty>(Mode->GetClass(), TEXT("MissionDataTable"))->SetObjectPropertyValue_InContainer(Mode, bMissingTable ? nullptr : Table);
@@ -50,6 +56,17 @@ namespace
 				FSoftObjectPtr(FSoftObjectPath(TEXT("/Game/Level/MissingTestStation.MissingTestStation"))));
 			Extraction = World->SpawnActor<AWMissionExtractionPoint>(FVector(-100, 0, 100), FRotator::ZeroRotator);
 			for (int32 Index = 0; Index < Targets; ++Index) Target = World->SpawnActor<AWRescueTarget>(FVector(100, 0, 100), FRotator::ZeroRotator);
+			if (bWithBoss)
+			{
+				World->CreateAISystem();
+				UClass* BossClass = LoadClass<AWCombatTarget>(nullptr, TEXT("/Game/Actors/AI/FirstBoss/BP_FirstBoss.BP_FirstBoss_C"));
+				Boss = World->SpawnActor<AWCombatTarget>(BossClass, FVector(500, 0, 100), FRotator::ZeroRotator);
+				if (Boss)
+				{
+					Boss->FindComponentByClass<UWMissionObjectiveComponent>()->ObjectiveId = TEXT("BossDeath");
+					Boss->FindComponentByClass<UWMissionObjectiveComponent>()->PrerequisiteObjectiveIds = { TEXT("RescueCitizen") };
+				}
+			}
 			Controller = World->SpawnActor<APlayerController>();
 			Player = World->SpawnActor<AWPlayerCharacter>(FVector(0, 0, 100), FRotator::ZeroRotator);
 			World->InitializeActorsForPlay(URL);
@@ -66,6 +83,43 @@ namespace
 		}
 		AWMissionGameState* State() const { return World->GetGameState<AWMissionGameState>(); }
 	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWFirstBossMissionGateTest, "ProjectW.MissionLoop.FirstBossGate",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FWFirstBossMissionGateTest::RunTest(const FString& Parameters)
+{
+	// 맵 자동 완주 대신 기존 등록·최초 사망·목표·탈출 API의 연결만 한 시도로 확인한다.
+	FMissionTestWorld Scene(TEXT("Mission_Test"), 1, false, false, true);
+	// UE 5.8.3은 NetDriver/LocalPlayer 없는 합성 Controller를 로컬로 추정하지 않는다. GameMode의 로컬 지정과 맞춘다.
+	Scene.Controller->SetAsLocalPlayerController();
+	if (!TestNotNull(TEXT("Configured boss blueprint"), Scene.Boss))
+		return false;
+	TestEqual(TEXT("Rescue and boss are both required"), Scene.State()->GetRequiredObjectives(), 2);
+	TestFalse(TEXT("Exit is locked before required objectives"), Scene.Extraction->TryInteract(Scene.Player));
+	TestTrue(TEXT("Registered rescue accepted"), Scene.Target->TryInteract(Scene.Player));
+	TestEqual(TEXT("Rescue alone leaves boss outstanding"), Scene.State()->GetCompletedObjectives(), 1);
+	TestFalse(TEXT("Rescue does not open escape"), Scene.State()->IsExtractionAvailable());
+	// 바닥/매치 시작이 없는 단위 월드에서 다른 Pawn을 재시작하지 않고 목표 소유자의 실제 Tick만 진행한다.
+	static_cast<AActor*>(Scene.Boss)->Tick(0.05f);
+	TestTrue(TEXT("Boss opens through existing objective prerequisites"), Scene.Boss->IsAgentEnabled());
+	UGameplayStatics::ApplyDamage(Scene.Boss, 10000, Scene.Controller, Scene.Player, nullptr);
+	TestTrue(TEXT("Common health path kills boss"), Scene.Boss->FindComponentByClass<UWHealthComponent>()->IsDead());
+	TestTrue(TEXT("Boss death reports its registered objective"), Scene.State()->IsObjectiveCompleted(TEXT("BossDeath")));
+	TestTrue(TEXT("All required objectives open extraction"), Scene.State()->IsExtractionAvailable());
+	TestFalse(TEXT("Death alone does not confirm success"), Scene.State()->HasResult());
+	UGameplayStatics::ApplyDamage(Scene.Boss, 10000, Scene.Controller, Scene.Player, nullptr);
+	TestEqual(TEXT("Duplicate death cannot advance twice"), Scene.State()->GetCompletedObjectives(), 2);
+	Scene.Player->SetActorLocation(FVector(-1000, 0, 100));
+	TestFalse(TEXT("Open exit still checks distance"), Scene.Extraction->TryInteract(Scene.Player));
+	Scene.Player->SetActorLocation(FVector(0, 0, 100));
+	TestTrue(TEXT("Requester retains the possessed player"), Scene.Player->GetController() == Scene.Controller && Scene.Controller->GetPawn() == Scene.Player);
+	TestTrue(TEXT("Existing extraction conditions open at the registered exit"), Scene.Extraction->CanInteract(Scene.Player));
+	// 영구 보상 저장을 소유하는 LocalPlayer 없는 단위 월드다. 성공 수락/거점 귀환은 사용자 플레이에서 확인한다.
+	TestFalse(TEXT("Opening the exit does not auto-finalize success"), Scene.State()->HasResult());
+	TestFalse(TEXT("Boss death disables boss attacks"), Scene.Boss->FindComponentByClass<UWSkillComponent>()->HasActiveAbility());
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWMissionResultTest, "ProjectW.MissionLoop.CompletionAndFreshAttempt",
