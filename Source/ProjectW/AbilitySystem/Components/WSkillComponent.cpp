@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #include "WSkillComponent.h"
+#include "DrawDebugHelpers.h"
 
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -10,7 +11,18 @@
 
 UWSkillComponent::UWSkillComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	PrimaryComponentTick.bCanEverTick = ENABLE_DRAW_DEBUG;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void UWSkillComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+#if ENABLE_DRAW_DEBUG
+	// 표시 옵션이 꺼져 있거나 렌더링되지 않아도 스킬의 범위·시간·피해는 그대로 처리된다.
+	for (const FWAttackTelegraph& Snapshot : AttackTelegraphs)
+		WAttackTelegraphDebug::Draw(GetWorld(), Snapshot);
+#endif
 }
 
 void UWSkillComponent::BeginPlay()
@@ -272,6 +284,9 @@ int32 UWSkillComponent::BeginTelegraph(const UWAbility& Ability, FWAttackTelegra
 	Snapshot.TelegraphId = LastTelegraphId;
 	Snapshot.StartedAt = GetWorld()->GetTimeSeconds();
 	AttackTelegraphs.Add(Snapshot);
+#if ENABLE_DRAW_DEBUG
+	SetComponentTickEnabled(true);
+#endif
 	UE_LOG(LogWSkills, Log, TEXT("AttackTelegraph Begin ability=%s execution=%lld id=%d shape=%d origin=%s extent=%s activate=%.3f end=%.3f"),
 		*Snapshot.AbilityId.ToString(), Snapshot.ExecutionId, Snapshot.TelegraphId, static_cast<int32>(Snapshot.Footprint.Shape),
 		*Snapshot.Footprint.Origin.ToString(), *Snapshot.Footprint.Extent.ToString(), Snapshot.ActivatesAt, Snapshot.EndsAt);
@@ -326,6 +341,8 @@ void UWSkillComponent::EndTelegraphs(uint64 ExecutionId, bool bCancelled)
 	}
 	// 알림 전에 제거하여 Blueprint의 재조회·재진입에서도 종료된 표시가 다시 살아나지 않는다.
 	AttackTelegraphs.RemoveAll([ExecutionId](const FWAttackTelegraph& S) { return S.ExecutionId == static_cast<int64>(ExecutionId); });
+	if (AttackTelegraphs.IsEmpty())
+		SetComponentTickEnabled(false);
 	for (const FWAttackTelegraph& Snapshot : Finished)
 	{
 		UE_LOG(LogWSkills, Log, TEXT("AttackTelegraph End ability=%s execution=%lld id=%d cancelled=%d"),

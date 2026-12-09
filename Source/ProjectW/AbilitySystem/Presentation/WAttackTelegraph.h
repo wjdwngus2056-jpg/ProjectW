@@ -93,3 +93,9 @@ struct PROJECTW_API FWAttackTelegraph
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWAttackTelegraphChanged, const FWAttackTelegraph&, Telegraph);
+
+namespace WAttackTelegraphDebug
+{
+	/** 개발 실행에서 명시적으로 켰을 때만 월드 선을 그린다. 최종 표시 에셋과 전투 판정을 소유하지 않는다. */
+	void Draw(UWorld* World, const FWAttackTelegraph& Snapshot);
+}
