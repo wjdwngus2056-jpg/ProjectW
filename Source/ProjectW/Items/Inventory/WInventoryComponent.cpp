@@ -23,11 +23,15 @@ bool UWInventoryComponent::LoadDefinitions()
 {
 	const auto* Settings = GetDefault<UWItemSettings>();
 	// 작은 정의 테이블은 미션 시작 전에 확보하고 값으로 복사한다. 드롭 중 에셋을 로드하지 않는다.
-	const auto* ItemTable = Settings->ItemTable.LoadSynchronous();
 	const auto* SlotTable = Settings->SlotTable.LoadSynchronous();
 	const auto* CircleTable = Settings->CircleTable.LoadSynchronous();
-	if (!ItemTable || ItemTable->GetRowStruct() != FWItemDefinition::StaticStruct() ||
-		!SlotTable || SlotTable->GetRowStruct() != FWItemSlotDefinition::StaticStruct() ||
+	FString Error;
+	if (!Catalog.Load(*Settings, Error))
+	{
+		UE_LOG(LogWItems, Error, TEXT("Item catalog rejected: %s"), *Error);
+		return false;
+	}
+	if (!SlotTable || SlotTable->GetRowStruct() != FWItemSlotDefinition::StaticStruct() ||
 		!CircleTable || CircleTable->GetRowStruct() != FWCircleDefinition::StaticStruct())
 	{
 		UE_LOG(LogWItems, Warning, TEXT("Item definition tables missing or wrong row types"));
@@ -49,14 +53,7 @@ bool UWInventoryComponent::LoadDefinitions()
 		if (Row.bInitiallyLocked)
 			LockedSlots.Add(Id);
 	}
-	for (FName Id : ItemTable->GetRowNames())
-	{
-		const auto& Row = *ItemTable->FindRow<FWItemDefinition>(Id, TEXT("Items"));
-		if (Row.DisplayName.IsEmpty() || !FMath::IsFinite(Row.SuppressionBonus) || Row.SuppressionBonus < 0 ||
-			(Row.SuppressionBonus > 0 && (!Row.RequiredFeature.IsValid() || Row.RequiredAbilityTags.IsEmpty())))
-			return false;
-		Definitions.Add(Id, Row);
-	}
+	UE_LOG(LogWItems, Log, TEXT("Item catalog ready Definitions=%d (items + four rune tiers)"), Catalog.Num());
 	return !Slots.IsEmpty();
 }
 
@@ -121,8 +118,8 @@ bool UWInventoryComponent::IsCompatible(const FWItemDefinition& Item, const FWIt
 
 bool UWInventoryComponent::TryGrantItem(FName DefinitionId)
 {
-	const auto* Definition = Definitions.Find(DefinitionId);
-	if (!CanInteract() || !Definition || (Definition->Lifetime == EWItemLifetime::Mission && !ActiveAttempt.IsValid()))
+	const auto* Definition = Catalog.Find(DefinitionId);
+	if (!CanInteract() || !Definition || (Definition->Item.Lifetime == EWItemLifetime::Mission && !ActiveAttempt.IsValid()))
 		return false;
 	// 결정적인 보관칸 순서. UI의 배열 인덱스와 실제 위치 ID를 섞지 않는다.
 	TArray<FName> Candidates;
@@ -133,7 +130,8 @@ bool UWInventoryComponent::TryGrantItem(FName DefinitionId)
 		if (Slots[SlotId].bStorage && !IsLocked(SlotId) && !FindAt(SlotId))
 		{
 			Items.Add({ FGuid::NewGuid(), DefinitionId, SlotId,
-				Definition->Lifetime == EWItemLifetime::Mission ? ActiveAttempt : FGuid() });
+				Definition->Item.Lifetime == EWItemLifetime::Mission ? ActiveAttempt : FGuid() });
+			UE_LOG(LogWItems, Log, TEXT("Grant Definition=%s Slot=%s Attempt=%s"), *DefinitionId.ToString(), *SlotId.ToString(), *ActiveAttempt.ToString());
 			NotifyChanged();
 			return true;
 		}
@@ -151,11 +149,11 @@ bool UWInventoryComponent::CanMoveItem(const FWItemMoveRequest& Request, FText& 
 	if (!Item || !Request.ItemId.IsValid() || Item->SlotId != Request.SourceSlotId ||
 		(Item->MissionId.IsValid() && Item->MissionId != ActiveAttempt))
 		return Reject(TEXT("현재 보유 아이템과 출발 위치가 일치하지 않습니다."));
-	const auto* Definition = Definitions.Find(Item->DefinitionId);
+	const auto* Definition = Catalog.Find(Item->DefinitionId);
 	const auto* Target = Slots.Find(Request.TargetSlotId);
 	if (!Definition || !Target || Request.SourceSlotId == Request.TargetSlotId || IsLocked(Request.SourceSlotId) || IsLocked(Request.TargetSlotId))
 		return Reject(TEXT("잠겼거나 유효하지 않은 슬롯입니다."));
-	if (!IsCompatible(*Definition, *Target))
+	if (!IsCompatible(Definition->Item, *Target))
 		return Reject(TEXT("이 아이템과 호환되지 않는 슬롯입니다."));
 	if (FindAt(Request.TargetSlotId))
 		return Reject(TEXT("찬 슬롯은 교체하지 않습니다. 먼저 빈 보관칸으로 해제하세요. (임시 규칙)"));
@@ -206,15 +204,19 @@ FWInventoryView UWInventoryComponent::GetSnapshot() const
 		Value.Drag.SourceSlotId = Id;
 		if (const FWOwnedItem* Item = FindAt(Id))
 		{
-			if (const auto* Definition = Definitions.Find(Item->DefinitionId))
+			if (const auto* Definition = Catalog.Find(Item->DefinitionId))
 			{
 				Value.DefinitionId = Item->DefinitionId;
 				if (const auto* Equipped = Equipment.Find(Item->Id))
 					Value.EquipmentId = Equipped->EquipmentId;
 				Value.Drag.ItemId = Item->Id;
-				Value.ItemName = Definition->DisplayName;
-				Value.Description = Definition->Description;
-				Value.Color = Definition->Color;
+				Value.ItemName = Definition->Item.DisplayName;
+				Value.Description = Definition->Item.Description;
+				Value.Color = Definition->Item.Color;
+				Value.Icon = Definition->Item.Icon;
+				Value.Rarity = Definition->Rarity;
+				Value.RarityText = Definition->Rarity == EWRuneRarity::None ? FText::GetEmpty() :
+					StaticEnum<EWRuneRarity>()->GetDisplayNameTextByValue(static_cast<int64>(Definition->Rarity));
 			}
 		}
 		for (FName Target : Ids)
@@ -242,27 +244,42 @@ FWInventoryView UWInventoryComponent::GetSnapshot() const
 
 float UWInventoryComponent::GetSuppressionBonus(FName AbilityId, const FGameplayTagContainer& Tags, const FGameplayTagContainer& Features) const
 {
+	// 이전 검증 호출의 호환 API다. 실제 실행은 기본값까지 포함한 공용 스탯 계산을 사용한다.
+	return WAbilityStats::Resolve(EWAbilityStat::Suppression, 0,
+		GetStatModifiers(AbilityId, Tags, { EWAbilityStat::Suppression }, Features));
+}
+
+TArray<FWAbilityStatModifier> UWInventoryComponent::GetStatModifiers(FName AbilityId, const FGameplayTagContainer& Tags,
+	const TArray<EWAbilityStat>& SupportedStats, const FGameplayTagContainer& Features) const
+{
+	TArray<FWAbilityStatModifier> Modifiers;
 	if (!CanInteract() || !ActiveAttempt.IsValid())
-		return 0;
+		return Modifiers;
 	// 효과는 실제 장착 인스턴스의 서클을 조회한다. 입력 키와 이전 고정 ID 목록은 판정에 쓰지 않는다.
 	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
 	const FName CircleId = Skills ? Skills->FindCircleForAbility(AbilityId) : NAME_None;
 	if (CircleId.IsNone())
-		return 0;
-	float Bonus = 0;
+		return Modifiers;
 	for (const auto& Item : Items)
 	{
 		const auto* Slot = Slots.Find(Item.SlotId);
-		const auto* Definition = Definitions.Find(Item.DefinitionId);
+		const auto* Definition = Catalog.Find(Item.DefinitionId);
 		const auto* Equipped = Equipment.Find(Item.Id);
 		if (Equipped && Equipped->SlotId == Item.SlotId && Slot && !Slot->bStorage && Slot->CircleId == CircleId && !IsLocked(Item.SlotId) && Definition &&
-			IsCompatible(*Definition, *Slot) && Tags.HasAll(Definition->RequiredAbilityTags) &&
-			Definition->RequiredFeature.IsValid() && Features.HasTagExact(Definition->RequiredFeature) &&
+			IsCompatible(Definition->Item, *Slot) && !Definition->TargetQuery.IsEmpty() && Definition->TargetQuery.Matches(Tags) &&
+			(!Definition->LegacyFeature.IsValid() || Features.HasTagExact(Definition->LegacyFeature)) &&
 			(!Item.MissionId.IsValid() || Item.MissionId == ActiveAttempt))
-			Bonus += Definition->SuppressionBonus;
+		{
+			// 일부 스탯만 조용히 적용하지 않는다. 전부 지원하는 술법에만 강화석 전체를 적용한다.
+			if (Definition->Modifiers.ContainsByPredicate([&SupportedStats](const auto& M) { return !SupportedStats.Contains(M.Stat); }))
+			{
+				UE_LOG(LogWItems, Verbose, TEXT("Rune unsupported stat Ability=%s Rune=%s"), *AbilityId.ToString(), *Item.DefinitionId.ToString());
+				continue;
+			}
+			Modifiers.Append(Definition->Modifiers);
+		}
 	}
-	// 테스트 정의는 동일 효과 가산, 합계 +100 상한이다. 최종 밸런스 규칙이 아니다.
-	return FMath::Clamp(Bonus, 0.0f, 100.0f);
+	return Modifiers;
 }
 
 void UWInventoryComponent::NotifyChanged()

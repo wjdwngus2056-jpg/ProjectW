@@ -17,6 +17,7 @@ class PROJECTW_API UWAbility_Bolt : public UWAbility
 	GENERATED_BODY()
 
 public:
+	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression }; }
 	UWAbility_Bolt();
 
 	/** 0이면 기존 볼트처럼 AI 자동 선택에서 제외한다. */

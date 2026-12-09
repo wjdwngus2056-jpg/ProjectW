@@ -1,36 +1,53 @@
 [
   {
-    "DisplayName": "수압 강화석",
-    "Description": "개발용 미션 샘플. 같은 써클의 물 투사체 중 진압 기능을 지원하는 술법: 진압량 +25. 동일 효과 가산, 합계 +100 상한(임시). 진행 중 실행에는 소급 적용하지 않음.",
-    "Color": {
-      "R": 0.2,
-      "G": 0.8,
-      "B": 1.0,
-      "A": 1.0
-    },
-    "Lifetime": "Mission",
-    "ItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
-    "CompatibleSlotTypes": "(GameplayTags=((TagName=\"Slot.Type.Rune\")))",
-    "RequiredAbilityTags": "(GameplayTags=((TagName=\"Skill.Type.Projectile\"),(TagName=\"Skill.Element.Water\")))",
-    "RequiredFeature": "(TagName=\"Skill.Feature.Suppression\")",
-    "SuppressionBonus": 25,
-    "Name": "Rune.WaterPressure"
-  },
-  {
-    "DisplayName": "장비 계약 예시",
-    "Description": "미지급 개발 정의. Owner 수명·무기 슬롯 호환성의 확장 계약이며 저장 기능이 아니다.",
+    "Name": "Development.WeaponContract",
+    "DisplayName": "NSLOCTEXT(\"DT_Items [89EDD00A52EB3C590BCF1FAA4F35381B]\", \"Development.WeaponContract_DisplayName\", \"장비 계약 예시\")",
+    "Description": "NSLOCTEXT(\"DT_Items [89EDD00A52EB3C590BCF1FAA4F35381B]\", \"Development.WeaponContract_Description\", \"미지급 개발 정의. Owner 수명·무기 슬롯 호환성의 확장 계약이며 저장 기능이 아니다.\")",
     "Color": {
       "R": 1,
       "G": 1,
       "B": 1,
       "A": 1
     },
+    "Icon": "None",
     "Lifetime": "Owner",
-    "ItemTags": "(GameplayTags=((TagName=\"Item.Type.Weapon\")))",
-    "CompatibleSlotTypes": "(GameplayTags=((TagName=\"Slot.Type.Weapon\")))",
-    "RequiredAbilityTags": "(GameplayTags=())",
-    "RequiredFeature": "(TagName=\"\")",
-    "SuppressionBonus": 0,
-    "Name": "Development.WeaponContract"
+    "ItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Weapon"
+        }
+      ],
+      "ParentTags": [
+        {
+          "TagName": "Item.Type"
+        },
+        {
+          "TagName": "Item"
+        }
+      ]
+    },
+    "CompatibleSlotTypes": {
+      "GameplayTags": [
+        {
+          "TagName": "Slot.Type.Weapon"
+        }
+      ],
+      "ParentTags": [
+        {
+          "TagName": "Slot.Type"
+        },
+        {
+          "TagName": "Slot"
+        }
+      ]
+    },
+    "RequiredAbilityTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
+    "RequiredFeature": {
+      "TagName": "None"
+    },
+    "SuppressionBonus": 0
   }
 ]

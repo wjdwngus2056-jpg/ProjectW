@@ -11,6 +11,7 @@ class PROJECTW_API UWAbility_FirstAid : public UWAbility
 	GENERATED_BODY()
 
 public:
+	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Healing }; }
 	UWAbility_FirstAid();
 
 protected:

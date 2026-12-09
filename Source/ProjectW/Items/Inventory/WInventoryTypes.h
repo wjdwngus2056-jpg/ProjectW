@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ProjectW/Items/Data/WRuneDefinition.h"
 #include "WInventoryTypes.generated.h"
 
 /** 드래그에는 소유자·개체·출발 위치·현재 시도의 값만 담고 판정자에게 전달한다. */
@@ -61,6 +62,15 @@ struct PROJECTW_API FWItemSlotView
 
 	UPROPERTY(BlueprintReadOnly)
 	FText Description;
+
+	UPROPERTY(BlueprintReadOnly)
+	TSoftObjectPtr<UTexture2D> Icon;
+
+	UPROPERTY(BlueprintReadOnly)
+	EWRuneRarity Rarity = EWRuneRarity::None;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText RarityText;
 
 	UPROPERTY(BlueprintReadOnly)
 	FLinearColor Color = FLinearColor::White;

@@ -165,14 +165,14 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Origin, FVector Di
 	Projectile->SetMaxTravelDistance(MaxRange);
 	Projectile->SetImpactCue(ImpactCue);
 	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
-	const float FinalSuppression = SuppressionPower + GetExecutionSuppressionBonus();
+	const float FinalSuppression = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPower);
 	Projectile->SetEnvironmentalImpact(AbilityTags, FinalSuppression,
 		WFirePropagation::MakeSkillIgnitionChance(Caster, AdditionalIgnitionProbability));
 	Projectile->FinishSpawning(SpawnTransform);
 	WindupPresentation.Stop();
 	WAbilityCue::PlayBurst(Caster, LaunchCue, Origin, Direction.Rotation());
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt suppression snapshot Base=%.0f Bonus=%.0f Final=%.0f"),
-		SuppressionPower, GetExecutionSuppressionBonus(), FinalSuppression);
+		SuppressionPower, FinalSuppression - SuppressionPower, FinalSuppression);
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt fired execution=%llu projectile=%s direction=%s"),
 		Context.ExecutionId, *GetNameSafe(Projectile), *Direction.ToString());
 	if (--RemainingShots <= 0)

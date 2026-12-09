@@ -1,0 +1,40 @@
+[
+  {
+    "Name": "Rune.WaterJet",
+    "DisplayName": "NSLOCTEXT(\"DT_Runes_Rare [D6871652742C3F80A0D16149603AC76A]\", \"Rune.WaterJet_DisplayName\", \"분사 강화석\")",
+    "Description": "NSLOCTEXT(\"DT_Runes_Rare [D6871652742C3F80A0D16149603AC76A]\", \"Rune.WaterJet_Description\", \"같은 써클의 물 빔·지속 분사: 초당 진압량 +50%. 진행 중 실행에는 소급 적용하지 않음.\")",
+    "Icon": "/Game/Items/Icons/T_RuneJet.T_RuneJet",
+    "TargetQuery": {
+      "TokenStreamVersion": 0,
+      "TagDictionary": [
+        {
+          "TagName": "Skill.Element.Water"
+        },
+        {
+          "TagName": "Skill.Type.Beam"
+        },
+        {
+          "TagName": "Skill.Cast.Channeling"
+        }
+      ],
+      "QueryTokenStream": [
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2
+      ],
+      "UserDescription": "",
+      "AutoDescription": ""
+    },
+    "Modifiers": [
+      {
+        "Stat": "Suppression",
+        "Operation": "Ratio",
+        "Value": 0.5
+      }
+    ]
+  }
+]

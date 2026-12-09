@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "ProjectW/Items/Data/WItemDefinition.h"
+#include "ProjectW/Items/Data/WItemCatalog.h"
 #include "WInventoryTypes.h"
 #include "WInventoryComponent.generated.h"
 
@@ -48,6 +49,11 @@ public:
 
 	/** 같은 써클·전체 태그·실제 지원 기능이 일치하는 장착물만 계산한다. */
 	float GetSuppressionBonus(FName AbilityId, const FGameplayTagContainer& Tags, const FGameplayTagContainer& Features) const;
+	/** 활성화 때 한 번 호출한다. 같은 써클·쿼리·모든 스탯 지원 조건을 통과한 값만 복사한다. */
+	TArray<FWAbilityStatModifier> GetStatModifiers(FName AbilityId, const FGameplayTagContainer& Tags,
+		const TArray<EWAbilityStat>& SupportedStats, const FGameplayTagContainer& Features) const;
+	/** 향후 선택 보상도 지급/화면과 동일한 ID 조회를 사용한다. 상태 변경 권한은 없다. */
+	const FWResolvedItemDefinition* FindDefinition(FName Id) const { return Catalog.Find(Id); }
 	FWInventoryChanged OnChanged;
 
 protected:
@@ -63,7 +69,7 @@ private:
 	void NotifyChanged();
 
 	// 복사한 정의와 초기 해금은 캐릭터 수명이다. 미션 종료로 써클 해금까지 지우지 않는다.
-	TMap<FName, FWItemDefinition> Definitions;
+	FWItemCatalog Catalog;
 	TMap<FName, FWItemSlotDefinition> Slots;
 	TMap<FName, FWCircleDefinition> Circles;
 	TSet<FName> UnlockedCircles;
