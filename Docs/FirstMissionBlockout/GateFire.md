@@ -19,3 +19,5 @@
 ## 검증
 
 UE 5.8.3 에디터 빌드 통과 (`Saved/Logs/GateFireBuild.log`). 새 프로세스의 기존 `InspectLayoutRules.py` 검토에 저장/로드 참조, 각 시드의 8개 화재 부위와 표현의 고유 연결, 스킬 명중 충돌, 원본 PBR 텍스처 보존 검사를 포함했다. 9개 시드의 반복 재생성에서도 상태가 누적되지 않으며 담장·석재는 가연성 부위로 선택되지 않는다. 기존 129개 건물 부위, 목표 ID·적 구성·진입/탈출·3방향 최신 NavMesh 경로와 화재 우회를 유지했다. 결과는 [LayoutRulesReview.json](./LayoutRulesReview.json), 로그는 `Saved/Logs/InspectGateFire.log`다. 오류 0, 기존 맵 전환의 Recast/CrowdManager 경고 1로 완료했다.
+
+2026-12-09 14:44 KST에 시드 1의 플레이 창을 하나 열었다 (`Saved/Logs/GateFirePlay.log`). 장식 생성과 최신 NavMesh 확인 뒤 미션이 필수 목표 0/4, 체력 100/100으로 시작했다. 14:44:58~14:45:03에 강제 발화나 플레이 입력 없이 관문 8개 부위 모두의 `Fire Ignited Actor=WFirstMissionLayoutRules_0`를 확인했다. 시작과 자연 전파 관찰 범위에서 Error/Fatal은 없었다. 창은 사용자 직접 확인을 위해 열어두었으며 실제 진압·구조·전투·탈출을 포함한 한 판 완료와 파괴 스킬은 이번 관찰로 검증했다고 보지 않는다.
