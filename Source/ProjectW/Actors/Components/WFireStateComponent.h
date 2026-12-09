@@ -34,7 +34,7 @@ public:
 	static UWFireStateComponent* FindForSurface(const UPrimitiveComponent* Surface);
 
 	/** 명중 경로가 전달한 속성·진압량만 검사한다. 입력 키나 스킬 클래스 이름에 의존하지 않는다. */
-	float TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount);
+	float TryApplySkillSuppression(const FGameplayTagContainer& SkillTags, float Amount, float ExtraReignitionDelay = 0);
 
 	/** 화염 속성이 실제 명중한 경우에만 확률 발화를 요청한다. 재점화 대기는 모든 경로가 공유한다. */
 	bool TryApplySkillIgnition(const FGameplayTagContainer& SkillTags, const FWFireIgnitionChance& Chance);

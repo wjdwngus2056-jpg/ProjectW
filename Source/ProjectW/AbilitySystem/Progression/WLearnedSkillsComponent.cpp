@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WLearnedSkillsComponent.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
@@ -56,6 +57,39 @@ void UWLearnedSkillsComponent::Unbind()
 	ChangeHandle.Reset();
 	Progression.Reset();
 	Benefits = FWSkillTreeBenefits();
+	RescueSpeedUntil = 0;
+	LastMeleeAbility = NAME_None;
+}
+
+FWSkillTreeBenefits UWLearnedSkillsComponent::ReadBenefits(const AActor* Owner)
+{
+	const auto* Learned = Owner ? Owner->FindComponentByClass<UWLearnedSkillsComponent>() : nullptr;
+	return Learned ? Learned->Benefits : FWSkillTreeBenefits();
+}
+
+void UWLearnedSkillsComponent::NotifyRescueSuccess()
+{
+	// 구조 객체의 최초 완료 수락 뒤 호출한다. 반복 요청은 이동 가속을 연장하지 않는다.
+	if (GetWorld() && Benefits.RescueSpeedBonus > 0)
+		RescueSpeedUntil = GetWorld()->GetTimeSeconds() + Benefits.RescueSpeedSeconds;
+}
+
+float UWLearnedSkillsComponent::GetMovementMultiplier() const
+{
+	return GetWorld() && GetWorld()->GetTimeSeconds() < RescueSpeedUntil ? 1 + Benefits.RescueSpeedBonus : 1;
+}
+
+float UWLearnedSkillsComponent::GetComboMultiplier(FName AbilityId, const FWSkillTreeBenefits& Snapshot) const
+{
+	return GetWorld() && !LastMeleeAbility.IsNone() && LastMeleeAbility != AbilityId &&
+		GetWorld()->GetTimeSeconds() - LastMeleeHitTime <= Snapshot.ComboWindowSeconds ? 1 + Snapshot.ComboDamageBonus : 1;
+}
+
+void UWLearnedSkillsComponent::RecordMeleeResult(FName AbilityId, bool bHit, bool bConsumedCombo)
+{
+	// 두 번째 타격에서 한 쌍을 소비한다. 빗나감도 연속 명중을 끊는다.
+	LastMeleeAbility = bHit && !bConsumedCombo ? AbilityId : NAME_None;
+	LastMeleeHitTime = GetWorld() ? GetWorld()->GetTimeSeconds() : -1000;
 }
 
 void UWLearnedSkillsComponent::EndPlay(const EEndPlayReason::Type Reason)

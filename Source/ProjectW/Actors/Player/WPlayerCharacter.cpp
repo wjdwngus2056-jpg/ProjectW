@@ -236,6 +236,8 @@ void AWPlayerCharacter::UpdateMovementSpeed()
 	const UCurveFloat* Curve = bSprintRequested ? RunDirectionSpeed : WalkDirectionSpeed;
 	GetCharacterMovement()->MaxWalkSpeed = Curve ? FMath::Max(1.0f, Curve->GetFloatValue(MovementDirectionAngle)) :
 		(bSprintRequested ? RunSpeed : WalkSpeed);
+	// 기본 이동 곡선을 덮어쓰지 않고 구조 성공의 Actor 수명 보정만 합성한다.
+	GetCharacterMovement()->MaxWalkSpeed *= LearnedSkills->GetMovementMultiplier();
 }
 
 void AWPlayerCharacter::OnMoveAction(const FInputActionValue& value)

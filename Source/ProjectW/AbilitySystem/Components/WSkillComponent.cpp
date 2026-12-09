@@ -153,6 +153,8 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	{
 		return { EWAbilityRequestStatus::EmptySlot, 0 };
 	}
+	if (GetWorld()->GetTimeSeconds() < ActionRecoveryUntil)
+		return { EWAbilityRequestStatus::Unavailable, 0 };
 	FWAbilityContext Context = Request;
 	if (!Context.Normalize() || !FMath::IsFinite(Context.MaxHoldSeconds) || Context.MaxHoldSeconds < 0.0f)
 	{
@@ -206,6 +208,7 @@ void UWSkillComponent::SetSkillsEnabled(bool bEnabled)
 	bSkillsEnabled = bEnabled;
 	if (!bEnabled)
 	{
+		ActionRecoveryUntil = 0;
 		CancelAllAbilities();
 	}
 }
@@ -244,6 +247,12 @@ void UWSkillComponent::StartAbilityCooldown(const UWAbility& Ability, float Dura
 	{
 		CooldownEndTimes.Add(Ability.AbilityId, GetWorld()->GetTimeSeconds() + Duration);
 	}
+}
+
+void UWSkillComponent::BeginActionRecovery(float Seconds)
+{
+	if (GetWorld() && FMath::IsFinite(Seconds) && Seconds > 0)
+		ActionRecoveryUntil = FMath::Max(ActionRecoveryUntil, GetWorld()->GetTimeSeconds() + Seconds);
 }
 
 UWAbility* UWSkillComponent::FindAbility(FName AbilityId) const

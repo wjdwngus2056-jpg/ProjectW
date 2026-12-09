@@ -37,8 +37,11 @@ bool FWCircleLoadoutRules::Initialize(const UDataTable* CircleTable, const UData
 		const auto& Row = *CircleTable->FindRow<FWCircleDefinition>(Id, TEXT("CircleLoadout"));
 		const auto* Node = Tree.GetNodes().Find(Row.InitialNodeId);
 		const auto* Effect = Node ? Cast<UWLearnAbilityEffect>(Node->Effect.Get()) : nullptr;
+		const auto* LegacyNode = Tree.GetNodes().Find(Row.LegacyInitialNodeId);
+		const auto* LegacyEffect = LegacyNode ? Cast<UWLearnAbilityEffect>(LegacyNode->Effect.Get()) : nullptr;
 		if (Id.IsNone() || Row.SkillSlotId.IsNone() || Slots.Contains(Row.SkillSlotId) ||
-			(!Row.InitialNodeId.IsNone() && (!Effect || !Effect->AbilityClass || !Node->Prerequisites.IsEmpty())))
+			(!Row.InitialNodeId.IsNone() && (!Effect || !Effect->AbilityClass || !Node->Prerequisites.IsEmpty())) ||
+			(!Row.LegacyInitialNodeId.IsNone() && (!LegacyEffect || !LegacyEffect->AbilityClass || !LegacyNode->bImplemented)))
 		{
 			Error = FString::Printf(TEXT("Invalid circle skill slot or initial node: %s"), *Id.ToString());
 			return false;
@@ -113,7 +116,7 @@ bool FWCircleLoadoutRules::Validate(const FWProgressionState& State, const FWSki
 	return true;
 }
 
-bool FWCircleLoadoutRules::Migrate(FWProgressionState& State, const FWSkillTreeRules& Tree) const
+bool FWCircleLoadoutRules::Migrate(FWProgressionState& State, const FWSkillTreeRules& Tree, bool bExistingSave) const
 {
 	if (State.LoadoutVersion != 0)
 		return false;
@@ -126,6 +129,9 @@ bool FWCircleLoadoutRules::Migrate(FWProgressionState& State, const FWSkillTreeR
 			continue;
 		const EWAbilitySlot LegacySlot = Index == 0 ? EWAbilitySlot::BasicAttack : EWAbilitySlot::SpecialAttack;
 		FName Node = Index < 2 ? State.EquippedNodes.FindRef(LegacySlot) : NAME_None;
+		// 기존 디스크 기록의 암묵적 특수 슬롯은 데이터로 명시해 보존한다. 새 진행과 구분한다.
+		if (Node.IsNone() && bExistingSave)
+			Node = Circle.LegacyInitialNodeId;
 		if (Node.IsNone())
 			Node = Circle.InitialNodeId;
 		if (Node.IsNone())

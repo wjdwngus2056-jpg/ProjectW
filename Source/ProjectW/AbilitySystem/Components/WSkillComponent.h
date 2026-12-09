@@ -21,6 +21,8 @@ class PROJECTW_API UWSkillComponent : public UActorComponent
 
 public:
 	UWSkillComponent();
+	/** 근접 후딜은 Ability ID·장착 교체와 독립된 짧은 실행 제한이다. 미션 종료에서 정리한다. */
+	void BeginActionRecovery(float Seconds);
 	FWAbilityRequestResult TryActivateSlot(EWAbilitySlot Slot, const FVector& AimDirection);
 
 	// 플레이어 위치 조준과 AI 대상 선택 모두 같은 검증·실행 ID 발급을 사용한다.
@@ -107,6 +109,7 @@ private:
 	// 슬롯이 아닌 안정적인 스킬 ID에 기록합니다. 장착 변경과 별개인 캐릭터 수명 상태입니다.
 	TMap<FName, double> CooldownEndTimes;
 	uint64 LastExecutionId = 0;
+	double ActionRecoveryUntil = 0;
 	bool bSkillsEnabled = true;
 	bool bCancelling = false;
 	bool bEndingPlay = false;

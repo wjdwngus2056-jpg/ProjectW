@@ -47,3 +47,40 @@ void UWMissionCurrencyBonusEffect::Accumulate(FName NodeId, FWSkillTreeBenefits&
 {
 	Benefits.CurrencyBonusBasisPoints += BonusBasisPoints;
 }
+
+bool UWTrainingBonusEffect::Validate(FString& Error) const
+{
+	if (static_cast<uint8>(Benefit) > static_cast<uint8>(EWTrainingBenefit::MeleeCombo) ||
+		!FMath::IsFinite(Magnitude) || Magnitude <= 0 || Magnitude > 10 ||
+		!FMath::IsFinite(LimitOrSeconds) || LimitOrSeconds < 0 || LimitOrSeconds > 60 ||
+		(Benefit == EWTrainingBenefit::MeleeRecovery && Magnitude > 0.9f) ||
+		((Benefit == EWTrainingBenefit::WaterFocus || Benefit == EWTrainingBenefit::RescueSpeed ||
+		Benefit == EWTrainingBenefit::MeleeCombo) && LimitOrSeconds <= 0))
+	{
+		Error = TEXT("패시브 종류·양수 크기·상한 또는 유지 시간을 확인하세요.");
+		return false;
+	}
+	return true;
+}
+
+void UWTrainingBonusEffect::Accumulate(FName NodeId, FWSkillTreeBenefits& Benefits) const
+{
+	// 실행 종류를 선택하는 분기가 아니라 영구 수치 스냅샷의 합산이다.
+	switch (Benefit)
+	{
+	case EWTrainingBenefit::WaterFocus:
+		Benefits.FocusGainPerSecond += Magnitude;
+		Benefits.FocusMaximumBonus += LimitOrSeconds;
+		break;
+	case EWTrainingBenefit::WetGround: Benefits.WetGroundSeconds += Magnitude; break;
+	case EWTrainingBenefit::RescueSpeed:
+		Benefits.RescueSpeedBonus += Magnitude;
+		Benefits.RescueSpeedSeconds = FMath::Max(Benefits.RescueSpeedSeconds, LimitOrSeconds);
+		break;
+	case EWTrainingBenefit::MeleeRecovery: Benefits.RecoveryReduction = FMath::Min(0.9f, Benefits.RecoveryReduction + Magnitude); break;
+	case EWTrainingBenefit::MeleeCombo:
+		Benefits.ComboDamageBonus += Magnitude;
+		Benefits.ComboWindowSeconds = FMath::Max(Benefits.ComboWindowSeconds, LimitOrSeconds);
+		break;
+	}
+}

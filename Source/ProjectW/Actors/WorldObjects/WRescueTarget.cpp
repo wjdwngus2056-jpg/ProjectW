@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWRescueTarget::AWRescueTarget()
@@ -71,6 +72,8 @@ bool AWRescueTarget::TryInteract(AActor* Interactor)
 	if (!CanInteract(Interactor) || !Objective->TryComplete()) return false;
 	// 수락된 최초 전이에서만 피드백을 갱신한다. 구조 완료는 미션 종료와 별개다.
 	UpdateRescueVisuals();
+	if (auto* Learned = Interactor->FindComponentByClass<UWLearnedSkillsComponent>())
+		Learned->NotifyRescueSuccess();
 	return true;
 }
 

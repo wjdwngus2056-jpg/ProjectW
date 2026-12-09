@@ -1,4 +1,4 @@
-// Copyright (C) 2026 TeamW. All Rights Reserved.
+﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WAbility_AreaPulse.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
@@ -9,6 +9,7 @@
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
+#include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Area, "Skill.Type.Area");
 
@@ -54,6 +55,7 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 	const auto* Pawn = Cast<APawn>(Owner);
 	const FVector Center = GetAreaCenter(Context);
 	const FWFireIgnitionChance IgnitionChance = WFirePropagation::MakeSkillIgnitionChance(Owner, AdditionalIgnitionProbability);
+	const auto Benefits = UWLearnedSkillsComponent::ReadBenefits(Owner);
 	TArray<FOverlapResult> Hits;
 	// 바닥 타일의 WorldStatic도 포함한다. 대상의 종류보다 실제 범위와 명중 시야를 기준으로 적용한다.
 	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllObjects);
@@ -83,7 +85,7 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 		if (Fire && !AppliedSurfaces.Contains(Fire))
 		{
 			AppliedSurfaces.Add(Fire);
-			Fire->TryApplySkillSuppression(AbilityTags, SuppressionPower);
+			Fire->TryApplySkillSuppression(AbilityTags, SuppressionPower, Benefits.WetGroundSeconds);
 			Fire->TryApplySkillIgnition(AbilityTags, IgnitionChance);
 		}
 

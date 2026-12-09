@@ -87,7 +87,7 @@ bool FWSkillTreeRules::ValidateState(const FWProgressionState& State, FString& E
 	for (FName Id : State.LearnedNodes)
 	{
 		const auto* Node = Nodes.Find(Id);
-		if (!Node)
+		if (!Node || !Node->bImplemented)
 		{
 			Error = TEXT("저장된 습득 노드가 정의에 없습니다: ") + Id.ToString();
 			return false;
@@ -135,6 +135,9 @@ EWProgressionResult FWSkillTreeRules::CanPurchase(const FWProgressionState& Stat
 		return EWProgressionResult::UnknownNode;
 	if (State.LearnedNodes.Contains(NodeId))
 		return EWProgressionResult::AlreadyLearned;
+	// UI의 버튼 상태와 별개로 직접 구매 요청도 재화를 소비하기 전에 차단한다.
+	if (!Node->bImplemented)
+		return EWProgressionResult::Unavailable;
 	for (FName Required : Node->Prerequisites)
 	{
 		if (!State.LearnedNodes.Contains(Required))
