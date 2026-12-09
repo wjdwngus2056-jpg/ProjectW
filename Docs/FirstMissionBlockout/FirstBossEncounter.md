@@ -103,3 +103,5 @@ UE 5.8.3 `ProjectWEditor Win64 Development` 통과. `Saved/Logs/FirstBossEditorB
 `FirstBossDebugDisplayBuild.log` 통합 에디터 빌드 성공. 옵션을 1로 켠 `FirstBossDebugDisplayValidation.log`의 FirstBossEncounter / FirstBossAI / SharedFireBolt 3개 검사와 EXIT CODE 0을 확인했다. NullRHI 검사는 표시 코드가 전투·취소를 바꾸지 않음을 확인하며, 실제 원의 가독성은 교체한 플레이 창에서 사용자 확인 대상이다.
 
 2026-12-09 16:19(KST), 기존 검토 창을 닫고 보스 검증 미션을 직접 여는 창 **1개**로 교체했다. `FirstBossDebugUserReviewPlay.log`에서 `Mission_FirstBossValidation` 목표 0/2, 미션 시작, `w.Combat.DebugAttackTelegraphs = 1`을 확인했다. 게임 입력은 주입하지 않았으며 원의 가독성과 실제 탈출·귀환은 사용자 검토를 기다린다.
+
+2026-12-09 사용자 검토 결과 **초기 버전 승인**을 받았고, 현재 버전을 `develop`에 머지하도록 요청받았다. 실제 한 판의 탈출·거점 귀환 완료 여부와 구분해 초기 전투 버전의 승인으로 기록한다. 후속 개발 순서는 엘리트 강화석 성장 → 동료 시스템 설계·구현이다.
