@@ -291,7 +291,7 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 		const FVector A = Out.Perimeter[Side], B = Out.Perimeter[(Side + 1) % Out.Perimeter.Num()];
 		const FVector D = (B - A).GetSafeNormal();
 		const FVector Inward(-D.Y, D.X, 0);
-		// 주동 전면의 앞마당에서 중문으로 접근하게 한다. 닫힌 중문은 측면 골목의 우회를 실제로 요구한다.
+		// 주동 전면의 앞마당에서 중문으로 접근하고 측면 골목도 연결한다. 화재로 개구를 잠그지 않는다.
 		if (FVector::DotProduct(Inward, Out.Inward) < 0.99)
 			continue;
 		const int32 Count = FMath::RoundToInt((FVector::Distance(A, B) - Unit) / Unit);

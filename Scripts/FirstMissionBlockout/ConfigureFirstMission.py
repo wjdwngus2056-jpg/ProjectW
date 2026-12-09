@@ -11,7 +11,7 @@ HERE = ROOT / 'Docs/FirstMissionBlockout'
 MAP = '/Game/Level/L_FirstMission_Blockout'
 STATION = '/Game/Level/L_Prototype_FireStation'
 TAG = 'FirstMissionBlockout'
-PURPOSE = '테스트용 임시 블록아웃: 골목·마당, 진압 지름길/우회, 구조·지정 적·입구 탈출. 정식 아트 아님.'
+PURPOSE = '테스트용 임시 블록아웃: 골목·마당, 구조·지정 적·입구 탈출. 정식 아트 아님.'
 ACTORS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 WORLDS = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 LEVELS = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -128,24 +128,7 @@ extraction = spawn(unreal.load_class(None, '/Game/Mission/Extraction/BP_TestExtr
 extraction.set_editor_property('extraction_id', 'First_EntryExit')
 snapshot['anchors']['extraction'] = [-1770, -700, 8]
 
-gate_bp_path = '/Game/Mission/FirstMission/BP_FirstFirePassage'
-if unreal.EditorAssetLibrary.does_asset_exist(gate_bp_path):
-    gate_bp = unreal.load_asset(gate_bp_path)
-else:
-    factory = unreal.BlueprintFactory()
-    factory.set_editor_property('parent_class', unreal.WFirePassage)
-    gate_bp = ASSETS.create_asset('BP_FirstFirePassage', '/Game/Mission/FirstMission', unreal.Blueprint, factory)
-unreal.BlueprintEditorLibrary.compile_blueprint(gate_bp)
-gate_cdo = unreal.get_default_object(gate_bp.generated_class())
-gate_cdo.get_editor_property('body').set_material(0, unreal.load_asset('/Game/Actors/Fire/Materials/MI_FireWood'))
-gate_cdo.get_editor_property('fire_presentation').set_editor_property('flame_system', unreal.load_asset('/Game/Actors/Fire/VFX/NS_FireLoop'))
-gate_cdo.set_editor_property('ash_material', unreal.load_asset('/Game/Actors/WorldObjects/Fire/Prototype/M_TestAsh'))
-fire_defaults = gate_cdo.get_editor_property('fire_state')
-fire_defaults.set_editor_property('maximum_intensity', 100)
-fire_defaults.set_editor_property('maximum_burn_resistance', 900)
-save(gate_bp)
-gate = spawn(gate_bp.generated_class(), 'FireShortcut_Temporary', (-650, -700, 0), '50_Fire')
-snapshot['anchors']['fire_shortcut'] = [-650, -700, 0]
+# 관문 개구에 진압 전용 차단물을 만들지 않는다. 최종 구조물은 ConfigureLayoutRules가 조립한다.
 
 for i, position in enumerate([(1050, -430, 96), (1370, 410, 96), (420, 860, 96)], 1):
     cls = unreal.load_class(None, ('/Game/Actors/AI/Prototype/BP_PrototypeFlameThreat.BP_PrototypeFlameThreat_C'
@@ -170,14 +153,14 @@ for i, (position, burning) in enumerate([((1430, -500, 65), True), ((1410, 720, 
 
 # 표식은 레벨의 임시 라벨이다. 기존 UMG HUD·결과 체계와 플레이어 카메라 에셋을 재사용한다.
 label('TemporaryNotice', 'TEMP BLOCKOUT', (-1750, -920, 170), 32)
-label('Shortcut', 'WATER / SHORT ROUTE', (-1040, -900, 150), 28, (130, 215, 235, 255))
+label('Shortcut', 'COURTYARD ROUTE', (-1040, -900, 150), 28, (130, 215, 235, 255))
 label('Detour', 'DETOUR', (-1400, 580, 120), 30, (225, 212, 167, 255))
 label('Rescue', 'SOS', (250, -680, 225), 32, (255, 220, 110, 255))
 label('Courtyard', 'COURTYARD', (1180, 80, 25), 32)
 
 bounds = spawn(unreal.NavMeshBoundsVolume, 'NavigationBounds', (-100, 100, 200), '80_Navigation')
 assert unreal.WAIAssetBuilder.build_prototype_navigation(bounds, unreal.Vector(4200, 2800, 650),
-    unreal.Vector(-1770, -700, 92), unreal.Vector(250, -650, 92)), '진압 전 우회 경로 생성 실패'
+    unreal.Vector(-1770, -700, 92), unreal.Vector(250, -650, 92)), '구조 대상 경로 생성 실패'
 nav = next(a for a in ACTORS.get_all_level_actors() if isinstance(a, unreal.RecastNavMesh))
 nav.set_editor_property('runtime_generation', unreal.RuntimeGenerationType.DYNAMIC_MODIFIERS_ONLY)
 nav.set_editor_property('force_rebuild_on_load', True)

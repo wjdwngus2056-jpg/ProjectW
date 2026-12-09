@@ -1,7 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WFirstMissionLayoutRules.h"
 #include "WFirstMissionLayoutPlan.h"
-#include "ProjectW/Actors/WorldObjects/WFirePassage.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
@@ -116,7 +115,7 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		!Straight.End.Equals(Straight.Start + FVector(Unit, 0, 0), 0.1) ||
 		!Corner.Start.Equals(FVector(0, -Arm, 0), 0.1) || !Corner.End.Equals(FVector(Arm, 0, 0), 0.1) ||
 		!FMath::IsNearlyEqual(Arm * 2, Unit, 0.1f) || WalkingWidth <= 0 || CombatClearance < 0 || GateApronDepth < WalkingWidth ||
-		!BuildingPlacementBounds.IsValid || !IsValid(FireShortcut) || !GetActorLocation().IsNearlyZero() || MainCourtDepth < 600 || SideWallLength < 450 ||
+		!BuildingPlacementBounds.IsValid || !GetActorLocation().IsNearlyZero() || MainCourtDepth < 600 || SideWallLength < 450 ||
 		!GetActorScale3D().Equals(FVector::OneVector) || !GetActorRotation().IsNearlyZero() || !GateFlames ||
 		!GateFireMaterials.FindRef(GateColumn) || !GateFireMaterials.FindRef(GateBeam) || !GateFireMaterials.FindRef(GateRoof))
 		return Fail(TEXT("Missing modules or unsupported connection/cell/transform rules"));
@@ -257,13 +256,12 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		!Assemble(Plan.InnerWall, false, 1, Plan.InnerGateIndex))
 		return Fail(TEXT("Boundary cannot be filled using unscaled wall connections"));
 
-	// 기존 화재 Actor를 실제 안마당 중문의 개구에 연결한다. 별도 평행 담장/H자 통로는 만들지 않는다.
-	FireShortcut->SetPassageWidth(Unit);
-	FireShortcut->SetActorLocationAndRotation(GateCenter, GateInward.Rotation(), false, nullptr, ETeleportType::TeleportPhysics);
+	// 관문은 발화·진압 상태와 무관하게 열린다. 개구에 별도 적재물이나 차단 영역을 배치하지 않는다.
 	const FVector Outside = GateCenter - GateInward * 300;
 	const FVector OuterOutside = Plan.OuterGate - Plan.OuterInward * 300;
 	const FVector Bypass = Plan.InnerWall[0] + GateInward * 250;
-	NavigationProbes = {YardCenter, OuterGateCenter, OuterOutside, Outside};
+	NavigationProbes = {YardCenter, GateCenter, Outside, GateCenter + GateInward * 300,
+		OuterGateCenter, OuterOutside, OuterGateCenter + Plan.OuterInward * 300};
 	AddRoute({FVector(-1770, -700, 0), OuterOutside, OuterGateCenter, Outside});
 	AddRoute({OuterGateCenter, Bypass, YardCenter});
 	AddRoute({Outside, GateCenter, YardCenter});
@@ -471,8 +469,7 @@ bool AWFirstMissionLayoutRules::ValidateGateApron() const
 	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
 	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(MissionGateApron), false);
-	// 의도한 화재 차단만 예외다. 켜진 동안의 우회는 최신 NavMesh에서 따로 검증한다.
-	Query.AddIgnoredActor(FireShortcut);
+	// 관문 앞 소품도 예외로 두지 않는다. 불의 유무와 통행 판정은 분리한다.
 	for (const FBox& Apron : {GateApron, OuterGateApron})
 	{
 		TArray<FOverlapResult> Results;

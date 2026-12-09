@@ -9,7 +9,6 @@
 class UPCGComponent;
 class UPCGGraph;
 class UStaticMeshComponent;
-class AWFirePassage;
 class UWFireStateComponent;
 class UWFirePresentationComponent;
 class UNiagaraSystem;
@@ -165,9 +164,6 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Rules")
 	FBox BuildingPlacementBounds = FBox(FVector(-900, -1500, -10), FVector(4500, 3000, 800));
-
-	UPROPERTY(EditAnywhere, Category = "Layout")
-	TObjectPtr<AWFirePassage> FireShortcut;
 
 	UPROPERTY(EditAnywhere, Category = "Rules", meta = (ClampMin = "100"))
 	float WalkingWidth = 250;

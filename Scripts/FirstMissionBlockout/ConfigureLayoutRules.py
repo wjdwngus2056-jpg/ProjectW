@@ -13,6 +13,11 @@ E = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 def configure():
     world = unreal.EditorLoadingAndSavingUtils.load_map(MAP)
     actors = {a.get_actor_label(): a for a in E.get_all_level_actors()}
+    # 이전 진압 통로는 모델·숨은 보행 충돌·NavArea 차단을 함께 제거한다. 재실행에서도 다시 배치하지 않는다.
+    for label, actor in list(actors.items()):
+        if isinstance(actor, unreal.WFirePassage):
+            assert E.destroy_actor(actor)
+            del actors[label]
     layout = actors['FM_SeedLayout']
     rules = actors.get('FM_LayoutRules') or E.spawn_actor_from_class(unreal.WFirstMissionLayoutRules, unreal.Vector())
     rules.set_actor_label('FM_LayoutRules')
@@ -111,17 +116,9 @@ def configure():
     nav.set_editor_property('force_rebuild_on_load', True)
     # 기존 연소 소품의 임시 큐브 외형만 모델링된 장비대로 교체한다. 상태/내구도/진압 경로는 유지한다.
     rack = unreal.load_asset('/Game/Assets/SobanggunGwancheong/Mesh/SM_Sobanggun_EquipmentRack')
-    fire_shortcut = actors['FM_FireShortcut_Temporary']
-    fire_shortcut.get_editor_property('body').set_static_mesh(rack)
     rack_fire_material = fire_material(rack.get_material(0))
-    fire_shortcut.get_editor_property('body').set_material(0, rack_fire_material)
     surface_ref = unreal.ComponentReference()
     surface_ref.set_editor_property('component_property', 'Body')
-    fire_shortcut.get_component_by_class(unreal.WFireStateComponent).set_editor_property('surface_component', surface_ref)
-    fire_shortcut.set_editor_property('use_modeled_debris', True)
-    fire_shortcut.get_editor_property('flame_visual').set_visibility(False)
-    fire_shortcut.get_editor_property('ash_visual').set_visibility(False)
-    rules.set_editor_property('fire_shortcut', fire_shortcut)
     for label, offset in offsets[4:]:
         body = actors[label].get_editor_property('body')
         body.set_static_mesh(rack)

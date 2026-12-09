@@ -19,6 +19,7 @@ assert not layout.get_editor_property('variants') and layout.get_editor_property
 subjects = list(rules.get_editor_property('subjects'))
 buildings = list(rules.get_editor_property('buildings'))
 assert len(subjects) == 7 and len(buildings) == 3
+assert not any(isinstance(a, unreal.WFirePassage) for a in E.get_all_level_actors()), 'retired suppression gate remains'
 assert rules.validate_generated_fire_bindings(), 'saved gate references'
 assert [len(b.get_editor_property('building').get_components_by_class(unreal.WFireStateComponent)) for b in buildings] == [70, 35, 24]
 objectives = {}
@@ -131,25 +132,27 @@ for seed in seeds:
     direction = tuple(report['seeds'][str(seed)]['inward'])
     directions.setdefault(direction,seed)
 assert len(directions) >= 2
-gate = actors['FM_FireShortcut_Temporary']
 for seed in directions.values():
     assert rules.generate_layout(seed) and rules.finish_editor_decoration()
-    state = gate.get_component_by_class(unreal.WFireStateComponent)
-    state.set_editor_property('starts_burning',True)
-    gate.set_editor_property('initial_life_span',gate.get_editor_property('initial_life_span'))
     build()
     assert rules.validate_navigation(), seed
-    closed = {'targets':{s.get_editor_property('subject').get_actor_label():path(entry,s.get_editor_property('subject').get_actor_location(),s.get_editor_property('subject').get_actor_label()) for s in subjects},
+    navigation = {'targets':{s.get_editor_property('subject').get_actor_label():path(entry,s.get_editor_property('subject').get_actor_location(),s.get_editor_property('subject').get_actor_label()) for s in subjects},
               'yard':path(entry,rules.get_editor_property('yard_center')),
               'return':path(objectives['First_RescueCitizen'].get_actor_location(),unreal.Vector(-1770,-700,92)),
-              'outer_gate':path(entry,rules.get_editor_property('outer_gate_center'))}
-    state.set_editor_property('starts_burning',False)
-    gate.set_editor_property('initial_life_span',gate.get_editor_property('initial_life_span'))
-    build()
-    opened = path(entry,rules.get_editor_property('yard_center'))
-    inner_gate_open = path(entry,rules.get_editor_property('gate_center'))
-    assert opened['length_cm'] + 100 < closed['yard']['length_cm'], (seed,opened,closed['yard'])
-    report['navigation'][str(seed)] = {'closed':closed,'open_yard':opened,'open_inner_gate':inner_gate_open}
+              'outer_gate':path(entry,rules.get_editor_property('outer_gate_center')),
+              'inner_gate':path(entry,rules.get_editor_property('gate_center'))}
+    # 우회 도달만으로 통과시키지 않는다. 양쪽 2m의 점이 관문 개구를 직접 통과하는지 검사한다.
+    outer_apron = rules.get_editor_property('outer_gate_apron')
+    outer_offset = rules.get_editor_property('outer_gate_center') - (outer_apron.min + outer_apron.max) * 0.5
+    outer_direction = unreal.Vector(1,0,0) if abs(outer_offset.x) > abs(outer_offset.y) else unreal.Vector(0,1,0)
+    for key, center, inward in (
+            ('inner', rules.get_editor_property('gate_center'), rules.get_editor_property('gate_inward')),
+            ('outer', rules.get_editor_property('outer_gate_center'), outer_direction)):
+        crossing = path(center - inward * 200, center + inward * 200, key + ' gate crossing')
+        assert crossing['length_cm'] <= 405, (seed, key, crossing)
+        navigation[key + '_crossing'] = crossing
+    report['navigation'][str(seed)] = navigation
+report['suppression_gate_removed'] = True
 report['same_seed_actual_geometry'] = True
 report['different_gate_directions'] = True
 report['all_seed_gate_aprons_clear'] = True

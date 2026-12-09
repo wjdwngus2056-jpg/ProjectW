@@ -143,7 +143,7 @@ bool AWMissionSeedLayout::ValidateAppliedNavigation() const
 		UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(GetWorld()))
 		return false;
 
-	// 최신 기하의 닫힌 지름길 상태에서 실제 도착 위치까지 검사한다. 멀리 투영하여 벽 속 배치를 숨기지 않는다.
+	// 최신 기하에서 실제 도착 위치까지 검사한다. 멀리 투영하여 벽 속 배치를 숨기지 않는다.
 	const FVector Extent(45, 45, 150);
 	FNavLocation Start;
 	if (!Navigation->ProjectPointToNavigation(Entry->GetActorLocation(), Start, Extent, NavData))
