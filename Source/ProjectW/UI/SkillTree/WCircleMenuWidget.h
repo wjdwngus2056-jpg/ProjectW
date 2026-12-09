@@ -131,6 +131,11 @@ protected:
 	virtual void NativeDestruct() override;
 	void SetHeader(const FString& Title);
 	void RegisterItemSlot(class UWItemSlotWidget* Widget, const FWItemSlotView& Value);
+	/** 보관칸·써클 소켓·드래그가 같은 Designer 항목 클래스를 쓴다. */
+	class UWItemSlotWidget* CreateItemSlot();
+
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<class UWItemSlotWidget> ItemSlotClass;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UCanvasPanel> RightPanel;

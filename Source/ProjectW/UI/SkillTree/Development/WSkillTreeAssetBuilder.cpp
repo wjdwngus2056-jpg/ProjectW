@@ -10,6 +10,10 @@
 #include "Components/ScaleBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/Image.h"
+#include "Components/VerticalBox.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Engine/Font.h"
 #include "Engine/Engine.h"
 #include "Engine/DataTable.h"
@@ -64,7 +68,37 @@ bool UWSkillTreeAssetBuilder::BuildDesigner(UObject* Blueprint, FName Kind, TSub
 	BP->Modify();
 	UWidgetTree* Tree = BP->WidgetTree.Get();
 	Tree->Modify();
-	if (Kind == TEXT("Card"))
+	if (Kind == TEXT("ItemSlot"))
+	{
+		// 테스트용 임시 아이템 항목. 최초 저장 뒤 크기·문구·글꼴·색은 Designer에서 편집한다.
+		auto* Frame = Tree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Frame"));
+		Frame->SetPadding(FMargin(3));
+		Tree->RootWidget = Frame;
+		auto* Scale = Tree->ConstructWidget<UScaleBox>();
+		Frame->SetContent(Scale);
+		auto* Size = Tree->ConstructWidget<USizeBox>();
+		Size->SetWidthOverride(200);
+		Size->SetHeightOverride(96);
+		Scale->SetContent(Size);
+		auto* Rows = Tree->ConstructWidget<UVerticalBox>();
+		Size->SetContent(Rows);
+		Rows->AddChildToVerticalBox(Label(Tree, TEXT("Label"), TEXT("보관"), 12));
+		auto* Content = Tree->ConstructWidget<UHorizontalBox>();
+		Rows->AddChildToVerticalBox(Content);
+		auto* IconSize = Tree->ConstructWidget<USizeBox>();
+		IconSize->SetWidthOverride(44);
+		IconSize->SetHeightOverride(44);
+		Content->AddChildToHorizontalBox(IconSize);
+		auto* Icon = Tree->ConstructWidget<UImage>(UImage::StaticClass(), TEXT("ItemIcon"));
+		Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
+		IconSize->SetContent(Icon);
+		auto* Name = Label(Tree, TEXT("ItemName"), TEXT("강화석"), 16);
+		Content->AddChildToHorizontalBox(Name)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		Rows->AddChildToVerticalBox(Label(Tree, TEXT("RarityLabel"), TEXT("등급"), 12));
+		Rows->AddChildToVerticalBox(Label(Tree, TEXT("EmptyLabel"), TEXT("비어 있음"), 14));
+		Rows->AddChildToVerticalBox(Label(Tree, TEXT("LockedLabel"), TEXT("잠김"), 14));
+	}
+	else if (Kind == TEXT("Card"))
 	{
 		auto* Frame = Tree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("NodeFrame"));
 		Frame->SetPadding(FMargin(8));

@@ -166,6 +166,12 @@ void UWCircleMenuWidget::ForwardMove(const FWItemMoveRequest& Request)
 	OnRuneMove.Broadcast(Request);
 }
 
+UWItemSlotWidget* UWCircleMenuWidget::CreateItemSlot()
+{
+	// 누락된 표시 에셋을 네이티브 임시 항목으로 대체하지 않는다.
+	return ItemSlotClass ? CreateWidget<UWItemSlotWidget>(GetOwningPlayer(), ItemSlotClass) : nullptr;
+}
+
 void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSkillMode)
 {
 	EndHighlight(ActiveDrag);
@@ -199,7 +205,9 @@ void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSk
 		for (int32 Socket = 0; Socket < Sockets.Num(); ++Socket)
 		{
 			const float Angle = -PI / 2 + 2 * PI * (Socket + 1) / (Sockets.Num() + 1);
-			auto* Widget = CreateWidget<UWItemSlotWidget>(GetOwningPlayer());
+			auto* Widget = CreateItemSlot();
+			if (!Widget)
+				continue;
 			Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
 			Widget->ApplySnapshot(Sockets[Socket]);
 			Place(CirclePanel, Widget, {260 + FMath::Cos(Angle) * Radius - 53, 260 + FMath::Sin(Angle) * Radius - 36}, {106, 72});

@@ -10,6 +10,7 @@
 class UBorder;
 class UTextBlock;
 class UCanvasPanel;
+class UImage;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWItemMoveRequested, const FWItemMoveRequest&, Request);
 
@@ -59,6 +60,22 @@ protected:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> Label;
+
+	// Designer의 표시 연결점이다. 정적 문구·레이아웃은 WBP_ItemSlot이 소유한다.
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> ItemName;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> RarityLabel;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UImage> ItemIcon;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> EmptyLabel;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> LockedLabel;
 };
 
 /** 반지름은 표시만 담당한다. 써클 판정은 안정적인 ID와 도메인 관계를 사용한다. */

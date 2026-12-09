@@ -3,7 +3,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "WSkillTreeAssetBuilder.generated.h"
 
-/** 기존 스킬트리 WBP에 편집 가능한 Designer 계층을 최초 저장하는 에디터 보조 도구다. */
+/** 기존 스킬트리와 공용 아이템 WBP에 편집 가능한 Designer 계층을 최초 저장한다. */
 UCLASS()
 class PROJECTW_API UWSkillTreeAssetBuilder : public UBlueprintFunctionLibrary
 {

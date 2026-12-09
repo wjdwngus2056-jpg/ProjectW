@@ -10,6 +10,8 @@
 #include "Components/ScaleBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/Image.h"
+#include "Engine/Texture2D.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 
@@ -37,23 +39,30 @@ namespace
 void UWItemSlotWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	if (!WidgetTree->RootWidget)
-	{
-		Frame = WidgetTree->ConstructWidget<UBorder>();
-		Frame->SetPadding(FMargin(6));
-		Label = CreateInventoryLabel(WidgetTree, TEXT(""), 14);
-		Label->SetJustification(ETextJustify::Center);
-		Frame->SetContent(Label);
-		WidgetTree->RootWidget = Frame;
-	}
+	// 아이템의 표시 계층은 저장된 UMG Designer만 사용한다.
 }
 
 void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 {
 	Snapshot = Value;
+	const bool bOccupied = Value.Drag.ItemId.IsValid();
 	if (Label)
-		Label->SetText(FText::FromString(Value.Label.ToString() + TEXT("\n") +
-			(Value.bLocked ? TEXT("잠김") : Value.Drag.ItemId.IsValid() ? Value.ItemName.ToString() : TEXT("비어 있음"))));
+		Label->SetText(Value.Label);
+	if (ItemName)
+		ItemName->SetText(Value.ItemName);
+	if (RarityLabel)
+		RarityLabel->SetText(Value.RarityText);
+	if (EmptyLabel)
+		EmptyLabel->SetVisibility(!bOccupied && !Value.bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (LockedLabel)
+		LockedLabel->SetVisibility(Value.bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (ItemIcon)
+	{
+		// 작은 UI 텍스처만 표시 시 확보한다. 교체/빈 칸은 이전 브러시를 반드시 지운다.
+		auto* Texture = bOccupied ? Value.Icon.LoadSynchronous() : nullptr;
+		ItemIcon->SetBrushFromTexture(Texture, false);
+		ItemIcon->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
 	if (Frame)
 		Frame->SetBrushColor(Value.bLocked ? FLinearColor(0.09f, 0.09f, 0.11f) :
 			Value.Drag.ItemId.IsValid() ? Value.Color * FLinearColor(0.3f, 0.3f, 0.3f, 1) : FLinearColor(0.06f, 0.14f, 0.18f));
@@ -76,7 +85,7 @@ void UWItemSlotWidget::NativeOnDragDetected(const FGeometry& Geometry, const FPo
 	Drag->Request = Snapshot.Drag;
 	Drag->EligibleTargets = Snapshot.EligibleTargets;
 	// 원래 슬롯을 이동/삭제하지 않는다. 취소·범위 밖 드롭에는 스냅샷과 보유 상태가 그대로 남는다.
-	auto* Visual = CreateWidget<UWItemSlotWidget>(GetOwningPlayer());
+	auto* Visual = CreateWidget<UWItemSlotWidget>(GetOwningPlayer(), GetClass());
 	Visual->ApplySnapshot(Snapshot);
 	Visual->SetDesiredSizeInViewport(FVector2D(140, 90));
 	Visual->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -135,7 +144,9 @@ void UWInventoryWidget::NativeOnInitialized()
 
 void UWInventoryWidget::AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size)
 {
-	auto* SlotWidget = CreateWidget<UWItemSlotWidget>(GetOwningPlayer());
+	auto* SlotWidget = CreateItemSlot();
+	if (!SlotWidget)
+		return;
 	SlotWidget->ApplySnapshot(Value);
 	RegisterItemSlot(SlotWidget, Value);
 	PlaceInventoryWidget(SlotCanvas, SlotWidget, Position, Size);
