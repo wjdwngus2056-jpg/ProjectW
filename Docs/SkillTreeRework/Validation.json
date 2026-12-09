@@ -59,5 +59,12 @@
     "liveTextAndNodeRenderingObserved": true,
     "replacementWindowCount": 1,
     "userSaveBanksUnchangedDuringFix": true
+  },
+  "userApproval": {
+    "dateKST": "2026-12-09",
+    "status": "current version accepted for develop merge",
+    "approvedImplementation": "f955171",
+    "completeMissionRoundTripConfirmed": false,
+    "nextWork": "separate branch for enhancement-stone definitions, drops, acquisition and circle enhancement"
   }
 }
