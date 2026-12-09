@@ -37,4 +37,6 @@ private:
 	TObjectPtr<UAISenseConfig_Sight> Sight;
 	TWeakObjectPtr<AActor> FollowLeader;
 	TWeakObjectPtr<AActor> MoveTarget;
+	// 프로필 공유 정의가 아닌 Controller별 다음 공격 후보 위치다.
+	int32 NextAttackIndex = 0;
 };

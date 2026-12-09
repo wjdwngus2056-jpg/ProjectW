@@ -21,5 +21,5 @@ public:
 
 	/** 볼륨 브러시·NavMesh를 실제 생성하고 빌드 완료 후 두 지점의 경로를 확인한다. */
 	UFUNCTION(BlueprintCallable, Category="AI|Development", meta=(DevelopmentOnly))
-	static bool BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FVector FullSize, FVector PathStart, FVector PathEnd);
+	static bool BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FVector FullSize, FVector PathStart, FVector PathEnd, int32 MinimumPathPoints = 3);
 };

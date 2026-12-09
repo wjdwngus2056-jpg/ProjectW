@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
+#include "ProjectW/AbilitySystem/Presentation/WAttackTelegraph.h"
 #include "WSkillComponent.generated.h"
 
 class UWAbility;
@@ -41,6 +42,16 @@ public:
 	void ReleaseAbility(FName AbilityId, uint64 ExecutionId);
 	FWLoadoutChanged OnLoadoutChanged;
 
+	/** 슬롯 외 AI 구성도 같은 실행·쿨다운·취소 경로를 사용한다. */
+	bool HasActiveAbility() const;
+
+	/** Blueprint는 먼저 구독한 뒤 현재 목록으로 초기화한다. 종료 이벤트 후에는 해당 ID만 제거한다. */
+	UPROPERTY(BlueprintAssignable, Category = "Ability|Telegraph")
+	FWAttackTelegraphChanged OnAttackTelegraphChanged;
+
+	UFUNCTION(BlueprintPure, Category = "Ability|Telegraph")
+	TArray<FWAttackTelegraph> GetActiveAttackTelegraphs() const { return AttackTelegraphs; }
+
 	UFUNCTION(BlueprintPure, Category = "Ability")
 	UWAbility* GetEquippedAbility(EWAbilitySlot Slot) const;
 
@@ -52,6 +63,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
 	friend class UWAbility;
@@ -59,6 +71,10 @@ private:
 	FWAbilityRequestResult ActivateInstance(UWAbility* Ability, const FWAbilityContext& Request);
 	EWAbilityRequestStatus CanUseAbility(const UWAbility& Ability) const;
 	void StartAbilityCooldown(const UWAbility& Ability, float Duration);
+	int32 BeginTelegraph(const UWAbility& Ability, FWAttackTelegraph Snapshot);
+	void ActivateTelegraph(uint64 ExecutionId, int32 TelegraphId);
+	void UpdateTelegraphSubAreas(uint64 ExecutionId, int32 TelegraphId, const TArray<FWAttackFootprint>& SubAreas);
+	void EndTelegraphs(uint64 ExecutionId, bool bCancelled);
 
 	/** 초기 장착 정의만 배치별로 재정의한다. 실행 인스턴스·교체·쿨다운은 기존 공통 경로가 소유한다. */
 	UPROPERTY(EditAnywhere, Category = "Ability")
@@ -66,6 +82,18 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Ability")
 	TSubclassOf<UWAbility> SpecialAbilityClass;
+
+	/** 보스 등의 슬롯 외 공격 정의다. 프로필은 이 목록의 ID를 선택하며 실행을 직접 구현하지 않는다. */
+	UPROPERTY(EditAnywhere, Category = "Ability|AI")
+	TArray<TSubclassOf<UWAbility>> AdditionalAbilityClasses;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UWAbility>> AdditionalAbilities;
+
+	UPROPERTY(Transient)
+	TArray<FWAttackTelegraph> AttackTelegraphs;
+
+	int32 LastTelegraphId = 0;
 
 	UPROPERTY(Transient)
 	TMap<EWAbilitySlot, TObjectPtr<UWAbility>> EquippedAbilities;

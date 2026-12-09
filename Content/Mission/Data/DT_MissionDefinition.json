@@ -30,5 +30,19 @@
         "EntrySequence": "None",
         "ReturnSequence": "None",
         "SuccessCurrencyReward": 100
+    },
+    {
+        "Name": "Mission_FirstBossValidation",
+        "DisplayName": "첫 보스 전투 [검증 미션]",
+        "MissionLevel": "/Game/Level/L_FirstBoss_Validation.L_FirstBoss_Validation",
+        "SeedLayoutId": "None",
+        "RequiredObjectiveIds": [
+            "Boss_RescueCitizen",
+            "Boss_FirstBoss"
+        ],
+        "ExtractionPointId": "Boss_EntryExit",
+        "EntrySequence": "None",
+        "ReturnSequence": "None",
+        "SuccessCurrencyReward": 0
     }
 ]

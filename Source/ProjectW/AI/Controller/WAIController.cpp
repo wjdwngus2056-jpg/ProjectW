@@ -80,6 +80,7 @@ void AWAIController::OnUnPossess()
 {
 	StopAgent();
 	FollowLeader.Reset();
+	NextAttackIndex = 0;
 	Super::OnUnPossess();
 }
 
@@ -154,8 +155,8 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 		auto* Skills = Agent->FindComponentByClass<UWSkillComponent>();
 		const UWAbility* Basic = Skills->GetEquippedAbility(EWAbilitySlot::BasicAttack);
 		const UWAbility* Special = Skills->GetEquippedAbility(EWAbilitySlot::SpecialAttack);
-		// 하나의 공격이 예고·유지 중이면 다른 슬롯을 다시 요청하지 않는다.
-		if ((Basic && Basic->GetState() != EWAbilityState::Idle) || (Special && Special->GetState() != EWAbilityState::Idle))
+		// 슬롯 외 공격을 포함해 한 실행이 예고·연사·장판 유지 중이면 새 공격을 요청하지 않는다.
+		if (Skills->HasActiveAbility())
 		{
 			StopMovement();
 			return true;
@@ -163,7 +164,8 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 
 		const bool bCanUseBasic = Basic && Basic->GetAIUseRange() > 0.0f;
 		const bool bCanUseSpecial = Special && Special->GetAIUseRange() > 0.0f;
-		if (!bCanUseBasic && !bCanUseSpecial)
+		const TArray<FName>& AttackIds = Agent->GetProfile()->AttackAbilityIds;
+		if (AttackIds.IsEmpty() && !bCanUseBasic && !bCanUseSpecial)
 		{
 			return false;
 		}
@@ -173,6 +175,29 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 		const bool bSpecialReady = bCanUseSpecial && Distance <= Special->GetAIUseRange() * 0.85f &&
 			Skills->GetCooldownRemaining(Special->GetAbilityId()) <= 0.0f;
 		const UWAbility* Ability = bSpecialReady || !bCanUseBasic ? Special : Basic;
+		int32 SelectedIndex = INDEX_NONE;
+		if (!AttackIds.IsEmpty())
+		{
+			Ability = nullptr;
+			// 보스 종류별 분기 없이 프로필의 순서를 사용한다. 사거리/쿨다운 밖 후보는 다음 후보로 넘긴다.
+			for (int32 Offset = 0; Offset < AttackIds.Num(); ++Offset)
+			{
+				const int32 Index = (NextAttackIndex + Offset) % AttackIds.Num();
+				const UWAbility* Candidate = Skills->FindAbility(AttackIds[Index]);
+				if (!Candidate || Candidate->GetAIUseRange() <= 0)
+					continue;
+				if (!Ability)
+					Ability = Candidate;
+				if (Distance <= Candidate->GetAIUseRange() * 0.85f && Skills->GetCooldownRemaining(Candidate->GetAbilityId()) <= 0)
+				{
+					Ability = Candidate;
+					SelectedIndex = Index;
+					break;
+				}
+			}
+			if (!Ability)
+				return false;
+		}
 		const float Range = Ability->GetAIUseRange();
 		// 시야 인지와 총구 높이의 발사 경로는 다를 수 있다. 엄폐로 막히면 정지 사거리 안에서도 접근한다.
 		const bool bClearShot = WCombatQueries::HasClearSkillPath(Agent, Target->GetTargetLocation(Agent), Target);
@@ -199,7 +224,11 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 		{
 			Agent->SetActorRotation(Request.AimDirection.Rotation());
 		}
-		Skills->TryActivateSlot(Ability->GetAllowedSlot(), Request);
+		const FWAbilityRequestResult Result = Skills->TryActivateAbility(Ability->GetAbilityId(), Request);
+		if (Result.IsAccepted() && SelectedIndex != INDEX_NONE)
+		{
+			NextAttackIndex = (SelectedIndex + 1) % AttackIds.Num();
+		}
 		return true;
 	}
 	if (Action == EWAIAction::FollowLeader)

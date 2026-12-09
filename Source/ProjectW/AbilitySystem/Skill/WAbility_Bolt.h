@@ -29,7 +29,20 @@ protected:
 
 private:
 	FVector ResolveLaunchDirection(const FWAbilityContext& Context, AActor* Caster, const FVector& Origin) const;
-	void Launch(FWAbilityContext Context, FVector Direction);
+	void Launch(FWAbilityContext Context, FVector Origin, FVector Direction);
+
+	/** 단발 기본값은 유지한다. 보스 변형만 3~5회로 설정하고 한 실행/쿨다운으로 발사한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Burst", meta = (ClampMin = "1", ClampMax = "32"))
+	int32 MinBurstCount = 1;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Burst", meta = (ClampMin = "1", ClampMax = "32"))
+	int32 MaxBurstCount = 1;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Burst", meta = (ClampMin = "0.05"))
+	float BurstInterval = 0.35f;
+
+	int32 RemainingShots = 0;
+	int32 TelegraphId = 0;
 
 	/** 0은 기존 수명 사용. 양수이면 대상 요청의 거리와 직선 투사체 수명을 함께 제한한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt", meta = (ClampMin = "0.0"))

@@ -6,6 +6,7 @@
 #include "GameplayTagContainer.h"
 #include "WAbilityContext.h"
 #include "UObject/Object.h"
+#include "ProjectW/AbilitySystem/Presentation/WAttackTelegraph.h"
 #include "WAbility.generated.h"
 
 class AActor;
@@ -51,6 +52,11 @@ protected:
 	void EndAbility(uint64 ExecutionId);
 	void CancelAbility(uint64 ExecutionId);
 	bool IsCommittedExecution(uint64 ExecutionId) const;
+
+	/** 자식이 판정에 사용할 스냅샷만 게시한다. 종료·취소는 공통 부모가 빠짐없이 알린다. */
+	int32 BeginAttackTelegraph(FWAttackTelegraph Snapshot);
+	void ActivateAttackTelegraph(int32 TelegraphId);
+	void UpdateAttackTelegraphSubAreas(int32 TelegraphId, const TArray<FWAttackFootprint>& SubAreas);
 
 	/** 유지 실행의 최신 조준을 읽는다. 요청자가 연결을 잃었거나 실행 ID가 바뀌면 실패한다. */
 	bool ReadExecutionAim(uint64 ExecutionId, FWAbilityAim& OutAim) const;

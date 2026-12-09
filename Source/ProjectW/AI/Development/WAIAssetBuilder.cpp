@@ -63,7 +63,7 @@ bool UWAIAssetBuilder::BuildPrototypeTree(UBehaviorTree* Tree, UBlackboardData* 
 #endif
 }
 
-bool UWAIAssetBuilder::BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FVector FullSize, FVector PathStart, FVector PathEnd)
+bool UWAIAssetBuilder::BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FVector FullSize, FVector PathStart, FVector PathEnd, int32 MinimumPathPoints)
 {
 #if WITH_EDITOR
 	if (!Bounds || FullSize.GetMin() <= 0)
@@ -108,7 +108,8 @@ bool UWAIAssetBuilder::BuildPrototypeNavigation(ANavMeshBoundsVolume* Bounds, FV
 	UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(World, PathStart, PathEnd);
 	UE_LOG(LogTemp, Log, TEXT("Combat NavMesh path valid=%d partial=%d points=%d length=%.1f"),
 		Path && Path->IsValid(), Path && Path->IsPartial(), Path ? Path->PathPoints.Num() : 0, Path ? Path->GetPathLength() : 0);
-	return Path && Path->IsValid() && !Path->IsPartial() && Path->PathPoints.Num() >= 3;
+	// 기존 골목 검사는 우회 꼭짓점 3개를 요구한다. 장애물 없는 보스 검증장은 직선의 양끝 2개면 충분하다.
+	return Path && Path->IsValid() && !Path->IsPartial() && Path->PathPoints.Num() >= FMath::Max(2, MinimumPathPoints);
 #else
 	return false;
 #endif

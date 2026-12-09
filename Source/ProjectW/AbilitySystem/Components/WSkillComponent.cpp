@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #include "WSkillComponent.h"
+#include "DrawDebugHelpers.h"
 
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -10,7 +11,18 @@
 
 UWSkillComponent::UWSkillComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	PrimaryComponentTick.bCanEverTick = ENABLE_DRAW_DEBUG;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void UWSkillComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+#if ENABLE_DRAW_DEBUG
+	// 표시 옵션이 꺼져 있거나 렌더링되지 않아도 스킬의 범위·시간·피해는 그대로 처리된다.
+	for (const FWAttackTelegraph& Snapshot : AttackTelegraphs)
+		WAttackTelegraphDebug::Draw(GetWorld(), Snapshot);
+#endif
 }
 
 void UWSkillComponent::BeginPlay()
@@ -18,6 +30,16 @@ void UWSkillComponent::BeginPlay()
 	Super::BeginPlay();
 	InitializeSlot(EWAbilitySlot::BasicAttack, BasicAbilityClass);
 	InitializeSlot(EWAbilitySlot::SpecialAttack, SpecialAbilityClass);
+	for (TSubclassOf<UWAbility> Class : AdditionalAbilityClasses)
+	{
+		const UWAbility* Definition = Class ? Class.GetDefaultObject() : nullptr;
+		if (!Definition || Class->HasAnyClassFlags(CLASS_Abstract) || !Definition->IsDefinitionValid() || FindAbility(Definition->GetAbilityId()))
+		{
+			UE_LOG(LogWSkills, Error, TEXT("Invalid or duplicate additional ability: %s"), *GetNameSafe(Class));
+			continue;
+		}
+		AdditionalAbilities.Add(NewObject<UWAbility>(this, Class));
+	}
 	// 기존 AI의 데이터 구성도 실행 소유자가 관계를 보유한다. 플레이어 서클 적용 시 이행된다.
 	if (const auto* Table = GetDefault<UWItemSettings>()->CircleTable.LoadSynchronous())
 	{
@@ -61,6 +83,9 @@ bool UWSkillComponent::TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility
 	const UWAbility* Definition = AbilityClass.GetDefaultObject();
 	if (!Definition->IsDefinitionValid() || Definition->GetAllowedSlot() != Slot)
 		return false;
+	for (const UWAbility* Ability : AdditionalAbilities)
+		if (Ability->GetAbilityId() == Definition->GetAbilityId())
+			return false;
 	UWAbility* Previous = GetEquippedAbility(Slot);
 	if (Previous && Previous->GetClass() == AbilityClass)
 		return true;
@@ -86,6 +111,9 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	SetSkillsEnabled(false);
 	EquippedAbilities.Empty();
 	CircleAbilities.Empty();
+	AdditionalAbilities.Empty();
+	AttackTelegraphs.Empty();
+	OnAttackTelegraphChanged.Clear();
 	OnLoadoutChanged.Clear();
 	CooldownEndTimes.Empty();
 	Super::EndPlay(EndPlayReason);
@@ -162,6 +190,8 @@ void UWSkillComponent::CancelAllAbilities()
 	EquippedAbilities.GenerateValueArray(Abilities);
 	for (const auto& Entry : CircleAbilities)
 		Abilities.AddUnique(Entry.Value);
+	for (UWAbility* Ability : AdditionalAbilities)
+		Abilities.AddUnique(Ability);
 	for (UWAbility* Ability : Abilities)
 	{
 		if (IsValid(Ability))
@@ -218,6 +248,9 @@ void UWSkillComponent::StartAbilityCooldown(const UWAbility& Ability, float Dura
 
 UWAbility* UWSkillComponent::FindAbility(FName AbilityId) const
 {
+	for (UWAbility* Ability : AdditionalAbilities)
+		if (Ability->GetAbilityId() == AbilityId)
+			return Ability;
 	for (const auto& Entry : CircleAbilities)
 		if (Entry.Value->GetAbilityId() == AbilityId)
 			return Entry.Value;
@@ -225,6 +258,97 @@ UWAbility* UWSkillComponent::FindAbility(FName AbilityId) const
 		if (Entry.Value->GetAbilityId() == AbilityId)
 			return Entry.Value;
 	return nullptr;
+}
+
+bool UWSkillComponent::HasActiveAbility() const
+{
+	for (const auto& Entry : EquippedAbilities)
+		if (Entry.Value->GetState() != EWAbilityState::Idle)
+			return true;
+	for (const auto& Entry : CircleAbilities)
+		if (Entry.Value->GetState() != EWAbilityState::Idle)
+			return true;
+	for (const UWAbility* Ability : AdditionalAbilities)
+		if (Ability->GetState() != EWAbilityState::Idle)
+			return true;
+	return false;
+}
+
+int32 UWSkillComponent::BeginTelegraph(const UWAbility& Ability, FWAttackTelegraph Snapshot)
+{
+	Snapshot.Source = GetOwner();
+	Snapshot.AbilityId = Ability.GetAbilityId();
+	Snapshot.ExecutionId = static_cast<int64>(Ability.GetActiveExecutionId());
+	// 양수 ID만 발급한다. 종료된 예고의 콜백이 다음 실행을 닫지 못하게 실행 ID도 함께 검사한다.
+	LastTelegraphId = LastTelegraphId == MAX_int32 ? 1 : LastTelegraphId + 1;
+	Snapshot.TelegraphId = LastTelegraphId;
+	Snapshot.StartedAt = GetWorld()->GetTimeSeconds();
+	AttackTelegraphs.Add(Snapshot);
+#if ENABLE_DRAW_DEBUG
+	SetComponentTickEnabled(true);
+#endif
+	UE_LOG(LogWSkills, Log, TEXT("AttackTelegraph Begin ability=%s execution=%lld id=%d shape=%d origin=%s extent=%s activate=%.3f end=%.3f"),
+		*Snapshot.AbilityId.ToString(), Snapshot.ExecutionId, Snapshot.TelegraphId, static_cast<int32>(Snapshot.Footprint.Shape),
+		*Snapshot.Footprint.Origin.ToString(), *Snapshot.Footprint.Extent.ToString(), Snapshot.ActivatesAt, Snapshot.EndsAt);
+	OnAttackTelegraphChanged.Broadcast(Snapshot);
+	return Snapshot.TelegraphId;
+}
+
+void UWSkillComponent::ActivateTelegraph(uint64 ExecutionId, int32 TelegraphId)
+{
+	for (FWAttackTelegraph& Snapshot : AttackTelegraphs)
+	{
+		if (Snapshot.ExecutionId == static_cast<int64>(ExecutionId) && Snapshot.TelegraphId == TelegraphId && Snapshot.Phase == EWAttackPhase::Preparing)
+		{
+			Snapshot.Phase = EWAttackPhase::Active;
+			const double Duration = FMath::Max(0.0, Snapshot.EndsAt - Snapshot.ActivatesAt);
+			Snapshot.ActivatesAt = GetWorld()->GetTimeSeconds();
+			Snapshot.EndsAt = Snapshot.ActivatesAt + Duration;
+			const FWAttackTelegraph Copy = Snapshot;
+			UE_LOG(LogWSkills, Log, TEXT("AttackTelegraph Active ability=%s execution=%lld id=%d"), *Copy.AbilityId.ToString(), Copy.ExecutionId, Copy.TelegraphId);
+			OnAttackTelegraphChanged.Broadcast(Copy);
+			return;
+		}
+	}
+}
+
+void UWSkillComponent::UpdateTelegraphSubAreas(uint64 ExecutionId, int32 TelegraphId, const TArray<FWAttackFootprint>& SubAreas)
+{
+	for (FWAttackTelegraph& Snapshot : AttackTelegraphs)
+	{
+		if (Snapshot.ExecutionId == static_cast<int64>(ExecutionId) && Snapshot.TelegraphId == TelegraphId && Snapshot.Phase == EWAttackPhase::Active)
+		{
+			Snapshot.bUsesSubAreas = true;
+			Snapshot.SubAreas = SubAreas;
+			const FWAttackTelegraph Copy = Snapshot;
+			OnAttackTelegraphChanged.Broadcast(Copy);
+			return;
+		}
+	}
+}
+
+void UWSkillComponent::EndTelegraphs(uint64 ExecutionId, bool bCancelled)
+{
+	TArray<FWAttackTelegraph> Finished;
+	for (FWAttackTelegraph& Snapshot : AttackTelegraphs)
+	{
+		if (Snapshot.ExecutionId == static_cast<int64>(ExecutionId))
+		{
+			Snapshot.Phase = bCancelled ? EWAttackPhase::Cancelled : EWAttackPhase::Finished;
+			Snapshot.EndsAt = GetWorld()->GetTimeSeconds();
+			Finished.Add(Snapshot);
+		}
+	}
+	// 알림 전에 제거하여 Blueprint의 재조회·재진입에서도 종료된 표시가 다시 살아나지 않는다.
+	AttackTelegraphs.RemoveAll([ExecutionId](const FWAttackTelegraph& S) { return S.ExecutionId == static_cast<int64>(ExecutionId); });
+	if (AttackTelegraphs.IsEmpty())
+		SetComponentTickEnabled(false);
+	for (const FWAttackTelegraph& Snapshot : Finished)
+	{
+		UE_LOG(LogWSkills, Log, TEXT("AttackTelegraph End ability=%s execution=%lld id=%d cancelled=%d"),
+			*Snapshot.AbilityId.ToString(), Snapshot.ExecutionId, Snapshot.TelegraphId, bCancelled);
+		OnAttackTelegraphChanged.Broadcast(Snapshot);
+	}
 }
 
 FName UWSkillComponent::FindCircleForAbility(FName AbilityId) const
@@ -255,6 +379,9 @@ bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbilit
 			!Definition->IsDefinitionValid() || Ids.Contains(Definition->GetAbilityId()))
 			return false;
 		Ids.Add(Definition->GetAbilityId());
+		for (const UWAbility* Additional : AdditionalAbilities)
+			if (Additional->GetAbilityId() == Definition->GetAbilityId())
+				return false;
 		UWAbility* Instance = FindAbility(Definition->GetAbilityId());
 		if (!Instance || Instance->GetClass() != Entry.Value)
 			Instance = NewObject<UWAbility>(this, Entry.Value);
