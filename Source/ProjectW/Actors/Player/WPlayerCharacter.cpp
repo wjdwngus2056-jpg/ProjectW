@@ -7,6 +7,7 @@
 #include "EnhancedInputComponent.h"
 #include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
+#include "ProjectW/Items/Rewards/WRuneRewardSession.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -31,6 +32,7 @@ AWPlayerCharacter::AWPlayerCharacter()
 	LearnedSkills = CreateDefaultSubobject<UWLearnedSkillsComponent>(TEXT("LearnedSkills"));
 	HotbarInput = CreateDefaultSubobject<UWHotbarInputComponent>(TEXT("HotbarInput"));
 	Inventory = CreateDefaultSubobject<UWInventoryComponent>(TEXT("Inventory"));
+	RuneRewardSession = CreateDefaultSubobject<UWRuneRewardSession>(TEXT("RuneRewardSession"));
 
 	// 이동 캡슐은 볼트를 통과하고, 별도의 피격 캡슐은 볼트의 충돌 질의에만 응답한다.
 	GetCapsuleComponent()->SetCollisionObjectType(WCollisionChannels::PlayerCharacter);

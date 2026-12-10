@@ -39,4 +39,8 @@ struct PROJECTW_API FWMissionDefinition : public FTableRowBase
 	/** 성공 탈출의 영구 재화 기본량. 0은 미설정이며 개발 샘플과 최종 밸런스를 구분한다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Reward", meta=(ClampMin="0"))
 	int64 SuccessCurrencyReward = 0;
+
+	/** 이전 써클 검증 미션만 샘플을 유지한다. 실제 선택 보상 검증 미션에서는 끈다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mission|Prototype")
+	bool bGrantDevelopmentItems = true;
 };

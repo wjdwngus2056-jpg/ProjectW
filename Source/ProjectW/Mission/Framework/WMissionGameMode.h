@@ -114,6 +114,7 @@ private:
 	FName RegisteredExtractionId;
 	bool bReturnSequenceCompleted = false;
 	int64 SuccessCurrencyReward = 0;
+	bool bGrantDevelopmentItems = true;
 	bool bFinalizingResult = false;
 
 	UPROPERTY(VisibleAnywhere, Category = "Mission|Sequence")

@@ -156,6 +156,7 @@ void AWMissionGameMode::InitializeMission()
 void AWMissionGameMode::RegisterMissionObjectives(const FWMissionDefinition& DefinitionValue)
 {
 	const FWMissionDefinition* Definition = &DefinitionValue;
+	bGrantDevelopmentItems = Definition->bGrantDevelopmentItems;
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
 	const TSet<FName> ExpectedIds(Definition->RequiredObjectiveIds);
 	auto Fail = [this](const TCHAR* Message) { FinalizeResult(false, FText::FromString(Message)); };
@@ -394,13 +395,13 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 
 	// 먼저 단계를 전환하여 중복 콜백을 닫는다. 대기 적은 기존 선행 목표 검사에서 열린다.
 	State->Phase = EWMissionPhase::InProgress;
-	// 미션 한정 보유 상태는 Items에 맡긴다. 엘리트 획득 전까지 플레이어에게만 개발 샘플을 지급한다.
+	// 미션 한정 보유 상태는 Items에 맡긴다. 샘플 지급은 명시적인 미션 검증 설정으로 분리한다.
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		if (auto* Inventory = It->FindComponentByClass<UWInventoryComponent>())
 		{
 			const auto* Pawn = Cast<APawn>(*It);
-			Inventory->BeginMission(AttemptId, Pawn && Pawn->IsPlayerControlled());
+			Inventory->BeginMission(AttemptId, bGrantDevelopmentItems && Pawn && Pawn->IsPlayerControlled());
 		}
 	}
 	State->NotifyStateChanged();

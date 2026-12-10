@@ -43,6 +43,7 @@ public:
 
 	/** 신뢰된 획득 경로용. UI는 지급 API 대신 이동 요청만 보낸다. */
 	bool TryGrantItem(FName DefinitionId);
+	FGuid GetActiveAttempt() const { return ActiveAttempt; }
 	bool CanMoveItem(const FWItemMoveRequest& Request, FText& OutReason) const;
 	bool TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason);
 	FWInventoryView GetSnapshot() const;

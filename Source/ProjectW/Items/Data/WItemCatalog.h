@@ -11,6 +11,13 @@ struct PROJECTW_API FWResolvedItemDefinition
 	FGameplayTagQuery TargetQuery;
 	FGameplayTag LegacyFeature;
 	TArray<FWAbilityStatModifier> Modifiers;
+
+	/** 보상 미리보기와 실제 장착 판정이 동일한 지원 조건을 쓴다. */
+	bool Supports(const TArray<EWAbilityStat>& Stats, const FGameplayTagContainer& Features) const
+	{
+		return (!LegacyFeature.IsValid() || Features.HasTagExact(LegacyFeature)) &&
+			!Modifiers.ContainsByPredicate([&Stats](const auto& M) { return !Stats.Contains(M.Stat); });
+	}
 };
 
 /** 일반 아이템과 네 강화석 테이블을 한 ID 공간으로 검증한다. 중복은 덮어쓰지 않고 전체 로드를 거부한다. */

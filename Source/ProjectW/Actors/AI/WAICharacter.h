@@ -10,6 +10,7 @@ class UWSkillComponent;
 class UWCombatTeamComponent;
 class UStaticMeshComponent;
 class UCapsuleComponent;
+class UWEliteRuneRewardComponent;
 
 /** AI 실체의 공통 수명과 컴포넌트 조합. 역할 판단은 프로필/트리에 맡긴다. */
 UCLASS()
@@ -36,6 +37,10 @@ public:
 	bool bTestFollowPlayer = false;
 
 protected:
+	/** 사망 보상은 조합 컴포넌트가 맡고 기본 일반 적에는 비활성 상태다. */
+	UPROPERTY(VisibleAnywhere, Category="Items")
+	TObjectPtr<UWEliteRuneRewardComponent> EliteReward;
+
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;

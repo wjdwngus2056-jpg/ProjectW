@@ -68,7 +68,7 @@ void UWInventoryComponent::BeginMission(FGuid AttemptId, bool bGrantDevelopmentI
 	NotifyChanged();
 	if (bGrantDevelopmentItems)
 	{
-		UE_LOG(LogWItems, Log, TEXT("DEVELOPMENT SAMPLE GRANT (no elite drop implemented) Owner=%s Attempt=%s"),
+		UE_LOG(LogWItems, Log, TEXT("DEVELOPMENT SAMPLE GRANT Owner=%s Attempt=%s"),
 			*OwnerId.ToString(), *AttemptId.ToString());
 		for (FName Id : GetDefault<UWItemSettings>()->DevelopmentMissionGrants)
 			TryGrantItem(Id);
@@ -304,8 +304,7 @@ EWRuneEffectState UWInventoryComponent::EvaluateRune(const FWOwnedItem& Item, FN
 		return EWRuneEffectState::OtherCircle;
 	if (Definition->TargetQuery.IsEmpty() || !Definition->TargetQuery.Matches(Tags))
 		return EWRuneEffectState::TagMismatch;
-	if ((Definition->LegacyFeature.IsValid() && !Features.HasTagExact(Definition->LegacyFeature)) ||
-		Definition->Modifiers.ContainsByPredicate([&SupportedStats](const auto& M) { return !SupportedStats.Contains(M.Stat); }))
+	if (!Definition->Supports(SupportedStats, Features))
 		return EWRuneEffectState::UnsupportedStat;
 	return EWRuneEffectState::Active;
 }
