@@ -81,5 +81,25 @@
     "log": "Saved/Logs/EliteRuneUserPlay.log",
     "manual_result": "pending user feedback",
     "automated_input": false
+  },
+  "input_revision": {
+    "commit": "4e94d5b",
+    "interaction": "F",
+    "default_hotbar": [
+      "LeftMouseButton",
+      "RightMouseButton",
+      "Q",
+      "E",
+      "R"
+    ],
+    "editor_build": "passed",
+    "build_log": "Saved/Logs/EliteRuneInputBuild.log",
+    "stored_asset_audit": "passed",
+    "audit": "InputAssetAudit.json",
+    "runtime_hotbar_mappings": 5,
+    "user_play_pid": 19664,
+    "user_play_log": "Saved/Logs/EliteRuneInputUserPlay.log",
+    "manual_play": "pending user feedback",
+    "full_mission_automation_repeated": false
   }
 }
