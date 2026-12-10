@@ -1,0 +1,142 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#pragma once
+
+#include "Blueprint/UserWidget.h"
+#include "WRuneCraftingWidget.generated.h"
+
+class UButton;
+class UTextBlock;
+class UVerticalBox;
+class UImage;
+class UTexture2D;
+class APlayerController;
+
+/** 가공 요청은 화면을 만들 때의 소유자/세대를 포함한다. */
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWRuneCraftingRequest
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	FGuid OwnerId;
+
+	UPROPERTY(BlueprintReadOnly)
+	int64 Revision = 0;
+
+	UPROPERTY(BlueprintReadOnly)
+	FName RecipeId;
+};
+
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWRuneCraftingRecipeView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	FWRuneCraftingRequest Request;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Title;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Details;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Description;
+
+	UPROPERTY(BlueprintReadOnly)
+	TSoftObjectPtr<UTexture2D> Icon;
+
+	UPROPERTY(BlueprintReadOnly)
+	bool bCanCraft = false;
+};
+
+USTRUCT(BlueprintType)
+struct PROJECTW_API FWRuneCraftingView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FWRuneCraftingRecipeView> Recipes;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText RecoveryStatus;
+
+	UPROPERTY(BlueprintReadOnly)
+	bool bCanSettle = false;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FWRuneCraftRequested, const FWRuneCraftingRequest&);
+DECLARE_MULTICAST_DELEGATE(FWRuneSettleRequested);
+
+/** 브리지만 현재 도메인 값을 읽어 표시 스냅샷을 만든다. */
+PROJECTW_API FWRuneCraftingView WBuildRuneCraftingView(APlayerController* Controller);
+
+/** Designer 카드의 표시 연결점. 규칙/저장 없이 선택한 요청 값만 전달한다. */
+UCLASS(Blueprintable)
+class PROJECTW_API UWRuneCraftingRecipeWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	void Apply(const FWRuneCraftingRecipeView& Value);
+	FWRuneCraftRequested OnCraftRequested;
+
+protected:
+	virtual void NativeOnInitialized() override;
+
+	UFUNCTION()
+	void Craft();
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UButton> CraftButton;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> RecipeTitle;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> RecipeDetails;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> ResultDescription;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UImage> ResultIcon;
+
+private:
+	FWRuneCraftingRequest Request;
+};
+
+/** 테스트용 임시 UI. 계층/배치/정적 문구는 저장된 Designer, 동적 문구는 StringTable을 쓴다. */
+UCLASS(Blueprintable)
+class PROJECTW_API UWRuneCraftingPanelWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	void Apply(const FWRuneCraftingView& Value);
+	void ShowResult(const FText& Text);
+	FWRuneCraftRequested OnCraftRequested;
+	FWRuneSettleRequested OnSettleRequested;
+
+protected:
+	virtual void NativeOnInitialized() override;
+
+	UFUNCTION()
+	void Settle();
+
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<UWRuneCraftingRecipeWidget> RecipeClass;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UVerticalBox> RecipeList;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> RecoveryStatus;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> RequestStatus;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UButton> SettleButton;
+};

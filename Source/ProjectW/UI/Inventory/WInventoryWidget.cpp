@@ -15,19 +15,12 @@
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "WEnhancementPresentation.h"
+#include "WRuneCraftingWidget.h"
+#include "ProjectW/Items/Crafting/WRuneCrafting.h"
 
 namespace
 {
 	// Unity 빌드에서 다른 화면의 보조 함수와 충돌하지 않도록 인벤토리 전용 이름을 사용한다.
-	UTextBlock* CreateInventoryLabel(UWidgetTree* Tree, const FString& Value, int32 Size)
-	{
-		auto* Label = Tree->ConstructWidget<UTextBlock>();
-		Label->SetText(FText::FromString(Value));
-		Label->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
-		Label->SetAutoWrapText(true);
-		Label->SetVisibility(ESlateVisibility::HitTestInvisible);
-		return Label;
-	}
 
 	void PlaceInventoryWidget(UCanvasPanel* Canvas, UWidget* Widget, FVector2D Position, FVector2D Size)
 	{
@@ -136,17 +129,9 @@ int32 UWCircleDiagram::NativePaint(const FPaintArgs& Args, const FGeometry& Geom
 void UWInventoryWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	if (!RightPanel)
-		return;
-	bNativeLayout = true;
-	SetHeader(TEXT("소방군 · 강화석 인벤토리 [I]"));
+	// 화면의 계층/배치/정적 문구는 저장된 Designer가 제공한다.
+	bNativeLayout = SlotCanvas != nullptr;
 	OnRuneMove.AddUObject(this, &ThisClass::RequestMove);
-	auto* StorageLabel = CreateInventoryLabel(WidgetTree, TEXT("보관함 · 강화를 구성할 서클 소켓으로 끌어 놓으세요."), 22);
-	PlaceInventoryWidget(RightPanel, StorageLabel, {0, 0}, {770, 65});
-	SlotCanvas = WidgetTree->ConstructWidget<UCanvasPanel>();
-	PlaceInventoryWidget(RightPanel, SlotCanvas, {0, 76}, {790, 390});
-	StatusText = CreateInventoryLabel(WidgetTree, TEXT("빈 보관칸으로 끌어 해제 · 찬 슬롯은 먼저 비워 주세요."), 17);
-	PlaceInventoryWidget(RightPanel, StatusText, {0, 468}, {780, 86});
 }
 
 void UWInventoryWidget::AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size)
@@ -193,5 +178,5 @@ void UWInventoryWidget::RequestMove(const FWItemMoveRequest& Request)
 void UWInventoryWidget::ShowRequestResult(const FText& Reason)
 {
 	if (StatusText)
-		StatusText->SetText(Reason.IsEmpty() ? FText::FromString(TEXT("이동했습니다. [I] 또는 [Esc] 닫기")) : Reason);
+		StatusText->SetText(Reason.IsEmpty() ? WRuneCraftingText(TEXT("Move.Accepted")) : Reason);
 }

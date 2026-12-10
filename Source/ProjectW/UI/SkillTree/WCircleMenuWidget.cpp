@@ -158,8 +158,9 @@ void UWCircleMenuWidget::RegisterItemSlot(UWItemSlotWidget* Widget, const FWItem
 {
 	RegisterTarget(Value.SlotId, Widget, FText::FromString(Value.Label.ToString() + TEXT("\n") +
 		(Value.bLocked ? TEXT("잠김") : Value.Drag.ItemId.IsValid() ? Value.ItemName.ToString() : TEXT("비어 있음"))));
+	Widget->OnDragStarted.RemoveAll(this);
 	Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
-	Widget->OnMoveRequested.AddDynamic(this, &ThisClass::ForwardMove);
+	Widget->OnMoveRequested.AddUniqueDynamic(this, &ThisClass::ForwardMove);
 }
 
 void UWCircleMenuWidget::ForwardMove(const FWItemMoveRequest& Request)
@@ -178,6 +179,20 @@ void UWCircleMenuWidget::AddRuneLink(FVector2D SkillCenter, FVector2D SocketCent
 {
 	if (!RuneLinkClass || !CirclePanel)
 		return;
+	if (auto* DesignerLinks = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("RuneLinkCanvas"))))
+	{
+		// 연결선의 양 끝은 Designer에 저장된 실제 슬롯 중심을 따른다.
+		const FVector2D Delta = SocketCenter - SkillCenter;
+		if (Delta.Size() < 1)
+			return;
+		auto* Line = CreateWidget<UWRuneLinkWidget>(GetOwningPlayer(), RuneLinkClass);
+		Line->ApplyState(bActive);
+		const FVector2D Size(Delta.Size(), 16);
+		Place(DesignerLinks, Line, (SkillCenter + SocketCenter) * 0.5 - Size * 0.5, Size);
+		Line->SetRenderTransformPivot({0.5, 0.5});
+		Line->SetRenderTransformAngle(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)));
+		return;
+	}
 	TArray<FVector2D> Points;
 	const double Offset = SocketCenter.X - SkillCenter.X;
 	// 다른 써클의 술법 카드를 관통해 잘못 연결된 것처럼 보이지 않도록 카드 옆으로 우회한다.
@@ -212,44 +227,49 @@ void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSk
 	if (!CirclePanel || !BarPanel)
 		return;
 	Targets.Empty();
-	CirclePanel->ClearChildren();
 	BarPanel->ClearChildren();
-	auto* Diagram = CreateWidget<UWCircleDiagram>(GetOwningPlayer());
-	Diagram->CircleCount = Value.Inventory.Circles.Num();
-	Diagram->SetVisibility(ESlateVisibility::HitTestInvisible);
-	Place(CirclePanel, Diagram, {0, 0}, {520, 520});
-	auto* Heart = Label(WidgetTree, TEXT("심장"), 25);
-	Heart->SetColorAndOpacity(FLinearColor(0.95f, 0.36f, 0.32f));
-	Place(CirclePanel, Heart, {237, 240}, {80, 40});
-	for (int32 Index = 0; Index < Value.Inventory.Circles.Num(); ++Index)
+	if (GetWidgetFromName(TEXT("RuneLinkCanvas")))
+		ApplyDesignerCircles(Value, bSkillMode);
+	else
 	{
-		const auto& Circle = Value.Inventory.Circles[Index];
-		const auto* Skill = Value.Skills.FindByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId; });
-		const float Radius = Value.Inventory.Circles.Num() == 1 ? 120 : 120 + Index * 90.0f / FMath::Max(1, Value.Inventory.Circles.Num() - 1);
-		if (Skill && CircleSkillSlotClass)
+		CirclePanel->ClearChildren();
+		auto* Diagram = CreateWidget<UWCircleDiagram>(GetOwningPlayer());
+		Diagram->CircleCount = Value.Inventory.Circles.Num();
+		Diagram->SetVisibility(ESlateVisibility::HitTestInvisible);
+		Place(CirclePanel, Diagram, {0, 0}, {520, 520});
+		auto* Heart = Label(WidgetTree, TEXT("심장"), 25);
+		Heart->SetColorAndOpacity(FLinearColor(0.95f, 0.36f, 0.32f));
+		Place(CirclePanel, Heart, {237, 240}, {80, 40});
+		for (int32 Index = 0; Index < Value.Inventory.Circles.Num(); ++Index)
 		{
-			auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer(), CircleSkillSlotClass);
-			Widget->Apply(*Skill, bSkillMode && Circle.bUnlocked);
-			Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
-			Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
-			Place(CirclePanel, Widget, {170, 260 - Radius - 40}, {180, 80});
-			RegisterTarget(Skill->TargetId, Widget, Skill->Label);
-		}
-		const auto Sockets = Value.Inventory.Slots.FilterByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId && !S.bStorage; });
-		for (int32 Socket = 0; Socket < Sockets.Num(); ++Socket)
-		{
-			const float Angle = -PI / 2 + 2 * PI * (Socket + 1) / (Sockets.Num() + 1);
-			const FVector2D Center(260 + FMath::Cos(Angle) * Radius, 260 + FMath::Sin(Angle) * Radius);
-			if (Skill && Skill->bAvailable && Sockets[Socket].Drag.ItemId.IsValid())
-				AddRuneLink({260, 260 - Radius}, Center, Sockets[Socket].EffectState == EWRuneEffectState::Active &&
-					Sockets[Socket].LinkedAbilityId == Skill->AbilityId);
-			auto* Widget = CreateItemSlot(true);
-			if (!Widget)
-				continue;
-			Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
-			Widget->ApplySnapshot(Sockets[Socket]);
-			Place(CirclePanel, Widget, Center - FVector2D(53, 36), {106, 72});
-			RegisterItemSlot(Widget, Sockets[Socket]);
+			const auto& Circle = Value.Inventory.Circles[Index];
+			const auto* Skill = Value.Skills.FindByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId; });
+			const float Radius = Value.Inventory.Circles.Num() == 1 ? 120 : 120 + Index * 90.0f / FMath::Max(1, Value.Inventory.Circles.Num() - 1);
+			if (Skill && CircleSkillSlotClass)
+			{
+				auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer(), CircleSkillSlotClass);
+				Widget->Apply(*Skill, bSkillMode && Circle.bUnlocked);
+				Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
+				Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
+				Place(CirclePanel, Widget, {170, 260 - Radius - 40}, {180, 80});
+				RegisterTarget(Skill->TargetId, Widget, Skill->Label);
+			}
+			const auto Sockets = Value.Inventory.Slots.FilterByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId && !S.bStorage; });
+			for (int32 Socket = 0; Socket < Sockets.Num(); ++Socket)
+			{
+				const float Angle = -PI / 2 + 2 * PI * (Socket + 1) / (Sockets.Num() + 1);
+				const FVector2D Center(260 + FMath::Cos(Angle) * Radius, 260 + FMath::Sin(Angle) * Radius);
+				if (Skill && Skill->bAvailable && Sockets[Socket].Drag.ItemId.IsValid())
+					AddRuneLink({260, 260 - Radius}, Center, Sockets[Socket].EffectState == EWRuneEffectState::Active &&
+						Sockets[Socket].LinkedAbilityId == Skill->AbilityId);
+				auto* Widget = CreateItemSlot(true);
+				if (!Widget)
+					continue;
+				Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
+				Widget->ApplySnapshot(Sockets[Socket]);
+				Place(CirclePanel, Widget, Center - FVector2D(53, 36), {106, 72});
+				RegisterItemSlot(Widget, Sockets[Socket]);
+			}
 		}
 	}
 	Place(BarPanel, Label(WidgetTree, TEXT("단축바 · 장착한 술법을 끌어 배정 / 키 버튼을 눌러 변경"), 17), {0, 0}, {1200, 28});
@@ -332,4 +352,42 @@ void UWCircleMenuWidget::NativeDestruct()
 	EndHighlight(ActiveDrag);
 	Targets.Empty();
 	Super::NativeDestruct();
+}
+
+void UWCircleMenuWidget::ApplyDesignerCircles(const FWCircleLoadoutView& Value, bool bSkillMode)
+{
+	if (auto* Links = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("RuneLinkCanvas"))))
+		Links->ClearChildren();
+	auto WidgetId = [](const TCHAR* Prefix, FName Id)
+	{
+		return FName(*(FString(Prefix) + Id.ToString().Replace(TEXT("."), TEXT("_"))));
+	};
+	for (const auto& Circle : Value.Inventory.Circles)
+	{
+		const auto* Skill = Value.Skills.FindByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId; });
+		auto* SkillWidget = Cast<UWCircleSkillSlotWidget>(GetWidgetFromName(WidgetId(TEXT("Skill_"), Circle.CircleId)));
+		if (Skill && SkillWidget)
+		{
+			SkillWidget->Apply(*Skill, false);
+			RegisterTarget(Skill->TargetId, SkillWidget, Skill->Label);
+		}
+		for (const auto& SlotValue : Value.Inventory.Slots)
+		{
+			if (SlotValue.bStorage || SlotValue.CircleId != Circle.CircleId)
+				continue;
+			auto* Widget = Cast<UWItemSlotWidget>(GetWidgetFromName(WidgetId(TEXT("Socket_"), SlotValue.SlotId)));
+			if (!Widget)
+				continue;
+			// 위치·크기·표현은 저장된 Designer가 소유하고 C++은 기존 드래그 값/요청만 연결한다.
+			Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
+			Widget->ApplySnapshot(SlotValue);
+			RegisterItemSlot(Widget, SlotValue);
+			const auto* SkillPosition = SkillWidget ? Cast<UCanvasPanelSlot>(SkillWidget->Slot) : nullptr;
+			const auto* SocketPosition = Cast<UCanvasPanelSlot>(Widget->Slot);
+			if (Skill && Skill->bAvailable && SlotValue.Drag.ItemId.IsValid() && SkillPosition && SocketPosition)
+				AddRuneLink(SkillPosition->GetPosition() + SkillPosition->GetSize() * 0.5,
+					SocketPosition->GetPosition() + SocketPosition->GetSize() * 0.5,
+					SlotValue.EffectState == EWRuneEffectState::Active && SlotValue.LinkedAbilityId == Skill->AbilityId);
+		}
+	}
 }

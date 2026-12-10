@@ -81,6 +81,7 @@ void AWPlayerCharacter::BeginPlay()
 	UpdateMovementSpeed();
 	// 모든 컴포넌트의 BeginPlay 이후 장착한다. 생성 컴포넌트의 초기화 순서에 의존하지 않는다.
 	LearnedSkills->BindToController(GetController());
+	Inventory->BindProgression(GetController());
 	// 사망은 캐릭터 조작만 닫는다. 실패 결과와 복귀는 미션 소유자가 별도로 처리한다.
 	HealthComponent->OnDied.AddWeakLambda(this, [this]()
 	{
@@ -128,6 +129,7 @@ void AWPlayerCharacter::UnPossessed()
 	UpdateMovementSpeed();
 	HotbarInput->Shutdown();
 	LearnedSkills->Unbind();
+	Inventory->UnbindProgression();
 	SkillComponent->CancelAllAbilities();
 	Super::UnPossessed();
 }
@@ -136,6 +138,7 @@ void AWPlayerCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	LearnedSkills->BindToController(NewController);
+	Inventory->BindProgression(NewController);
 }
 
 AActor* AWPlayerCharacter::FindInteractionTarget() const

@@ -4,6 +4,18 @@
 
 TArray<FName> WRuneRewards::Roll(const FWRuneDropProfile& Profile, const FWItemCatalog& Catalog, int32 Seed)
 {
+	if (!Profile.MaterialCandidates.IsEmpty())
+	{
+		TArray<FName> Materials;
+		for (FName Id : Profile.MaterialCandidates)
+		{
+			const auto* Definition = Catalog.Find(Id);
+			if (Definition && Definition->bMaterial)
+				Materials.AddUnique(Id);
+		}
+		Materials.Sort(FNameLexicalLess());
+		return Materials;
+	}
 	double MaxChance = 0;
 	for (const auto& Tier : Profile.RarityChances)
 		if (Tier.Rarity >= EWRuneRarity::Common && Tier.Rarity <= EWRuneRarity::Legendary && FMath::IsFinite(Tier.Chance))

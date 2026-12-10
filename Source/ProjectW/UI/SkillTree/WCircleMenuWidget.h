@@ -169,6 +169,7 @@ private:
 	UFUNCTION()
 	void ForwardMove(const FWItemMoveRequest& Request);
 	void AddRuneLink(FVector2D SkillCenter, FVector2D SocketCenter, bool bActive);
+	void ApplyDesignerCircles(const FWCircleLoadoutView& Value, bool bSkillMode);
 
 	struct FTarget { TWeakObjectPtr<UWidget> Widget; FText Label; };
 	TMap<FName, FTarget> Targets;

@@ -110,6 +110,7 @@ class PROJECTW_API UWInventoryWidget : public UWCircleMenuWidget
 public:
 	void ApplySnapshot(const FWInventoryView& Value);
 	void ShowRequestResult(const FText& Reason);
+	class UWRuneCraftingPanelWidget* GetCraftingPanel() const { return CraftingPanel; }
 
 	/** 디자이너 배치에서도 같은 요청 경로로 전달한다. */
 	UFUNCTION(BlueprintCallable, Category="UI")
@@ -133,6 +134,9 @@ protected:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> StatusText;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<class UWRuneCraftingPanelWidget> CraftingPanel;
 
 private:
 	void AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size);

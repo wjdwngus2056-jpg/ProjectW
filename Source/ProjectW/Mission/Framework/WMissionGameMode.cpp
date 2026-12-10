@@ -543,7 +543,11 @@ bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, AP
 		// 유효한 탈출을 승인한 플레이어에게만 지급한다. 저장 실패 때는 탈출 대기를 유지해 재시도한다.
 		ULocalPlayer* LocalPlayer = RewardOwner ? RewardOwner->GetLocalPlayer() : nullptr;
 		auto* Progression = LocalPlayer ? LocalPlayer->GetSubsystem<UWPlayerProgression>() : nullptr;
-		const auto RewardStatus = Progression ? Progression->TryRewardSuccess(Result, SuccessCurrencyReward, Result.CurrencyReward) :
+		const auto* Inventory = RewardOwner && RewardOwner->GetPawn() ?
+			RewardOwner->GetPawn()->FindComponentByClass<UWInventoryComponent>() : nullptr;
+		const TMap<FName, int64> Materials = Inventory && Inventory->GetActiveAttempt() == Result.AttemptId ?
+			Inventory->GetRecoveredMaterials() : TMap<FName, int64>();
+		const auto RewardStatus = Progression && Inventory && Inventory->GetActiveAttempt() == Result.AttemptId ? Progression->TryRewardSuccess(Result, SuccessCurrencyReward, Result.CurrencyReward, Materials) :
 			EWProgressionResult::Unavailable;
 		if (RewardStatus != EWProgressionResult::Accepted && RewardStatus != EWProgressionResult::AlreadyRewarded)
 		{

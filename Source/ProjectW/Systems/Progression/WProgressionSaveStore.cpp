@@ -5,6 +5,10 @@
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
 
+#if WITH_DEV_AUTOMATION_TESTS
+bool FWProgressionSaveStore::bFailSavesForTests = false;
+#endif
+
 namespace
 {
 	constexpr uint32 Magic = 0x57505247;
@@ -34,9 +38,9 @@ namespace
 		TArray<uint8> Payload;
 		Payload.Append(Bytes.GetData() + Reader.Tell(), Size);
 		auto* Save = Cast<UWProgressionSaveGame>(UGameplayStatics::LoadGameFromMemory(Payload));
-		if (Save && Save->SchemaVersion != 1 && Save->SchemaVersion != 2)
+		if (Save && (Save->SchemaVersion < 1 || Save->SchemaVersion > 3))
 			bUnsupported = true;
-		return Save && (Save->SchemaVersion == 1 || Save->SchemaVersion == 2) && Save->Revision > 0 ? Save : nullptr;
+		return Save && (Save->SchemaVersion >= 1 && Save->SchemaVersion <= 3) && Save->Revision > 0 ? Save : nullptr;
 	}
 }
 
@@ -72,6 +76,13 @@ bool FWProgressionSaveStore::Load(const FString& Slot, FWProgressionState& State
 
 bool FWProgressionSaveStore::Save(const FString& Slot, const FWProgressionState& State, int64 Revision, FString& Error)
 {
+#if WITH_DEV_AUTOMATION_TESTS
+	if (bFailSavesForTests)
+	{
+		Error = TEXT("Injected progression save failure");
+		return false;
+	}
+#endif
 	auto* Save = NewObject<UWProgressionSaveGame>();
 	Save->State = State;
 	Save->Revision = Revision;

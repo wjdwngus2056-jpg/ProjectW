@@ -52,11 +52,19 @@ public:
 	EWProgressionResult CanPlaceSkill(const FWLearnedSkillDrag& Request, FName Target, bool bHotbar) const;
 
 	/** 미션 승인자가 확정하려는 성공 값만 받는다. UI에는 보상 쓰기 API를 노출하지 않는다. */
-	EWProgressionResult TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount);
+	EWProgressionResult TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount,
+		const TMap<FName, int64>& RecoveredMaterials = {});
+	/** 거점 정산/가공/영구 이동은 저장 성공 뒤만 게시한다. 오래된 UI 요청은 거부한다. */
+	bool HasPendingMaterials() const;
+	EWProgressionResult TrySettleMaterials();
+	EWProgressionResult TryCraftRune(FGuid RequestOwner, int64 RequestRevision, FName RecipeId);
+	EWProgressionResult TryMovePermanentRune(FGuid RequestOwner, int64 RequestRevision, FGuid ItemId, FName Source, FName Target);
+	const FWRuneCraftingRules& GetCraftingRules() const { return CraftingRules; }
 	FWProgressionChanged OnChanged;
 
 private:
 	EWProgressionResult Commit(const FWProgressionState& Candidate);
+	FWRuneCraftingRules CraftingRules;
 	FWSkillTreeRules Rules;
 	FWCircleLoadoutRules LoadoutRules;
 	FWProgressionState State;

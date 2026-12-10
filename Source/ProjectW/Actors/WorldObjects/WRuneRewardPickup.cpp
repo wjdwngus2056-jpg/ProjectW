@@ -115,7 +115,9 @@ EWRuneClaimResult AWRuneRewardPickup::TryClaim(UWRuneRewardSession* Requester, F
 		return EWRuneClaimResult::Unavailable;
 	// 지급 알림에서 중복 클릭/종료가 재진입해도 두 번 지급하지 않는다. 실패 시 후보는 그대로 남긴다.
 	TGuardValue<bool> GrantGuard(bGrantInProgress, true);
-	if (!Requester->GetOwner()->FindComponentByClass<UWInventoryComponent>()->TryGrantItem(RuneId))
+	auto* Inventory = Requester->GetOwner()->FindComponentByClass<UWInventoryComponent>();
+	const auto* Definition = Catalog.Find(RuneId);
+	if (!Definition || !(Definition->bMaterial ? Inventory->TryRecoverMaterial(RuneId, AttemptId, RewardId) : Inventory->TryGrantItem(RuneId)))
 		return EWRuneClaimResult::InventoryFull;
 	bConsumed = true;
 	UE_LOG(LogWItems, Log, TEXT("RuneReward consumed Id=%s Selected=%s"), *RewardId.ToString(), *RuneId.ToString());

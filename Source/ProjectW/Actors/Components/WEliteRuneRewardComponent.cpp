@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WEliteRuneRewardComponent.h"
 #include "WHealthComponent.h"
+#include "ProjectW/Items/Crafting/WRuneCrafting.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
 #include "Kismet/GameplayStatics.h"
@@ -26,9 +27,22 @@ void UWEliteRuneRewardComponent::OnDeath()
 	if (!bElite || !Mission || Mission->HasResult() ||
 		(Mission->GetPhase() != EWMissionPhase::InProgress && !Mission->IsExtractionAvailable()))
 		return;
-	const auto* Table = RewardProfile.DataTable.Get();
+	FDataTableRowHandle EffectiveProfile = RewardProfile;
+	// 미션/기존 출처가 모두 일치하는 명시적 연결만 교체한다. 다른 보상은 원래 데이터를 사용한다.
+	const auto* Routes = GetDefault<UWRuneCraftingSettings>()->RewardRouteTable.LoadSynchronous();
+	if (Routes && Routes->GetRowStruct() == FWRuneRewardRoute::StaticStruct())
+		for (FName Id : Routes->GetRowNames())
+		{
+			const auto& Route = *Routes->FindRow<FWRuneRewardRoute>(Id, TEXT("Material reward route"));
+			if (Route.MissionId == Mission->GetMissionId() && Route.SourceProfileId == RewardProfile.RowName)
+			{
+				EffectiveProfile = Route.Profile;
+				break;
+			}
+		}
+	const auto* Table = EffectiveProfile.DataTable.Get();
 	const auto* Profile = Table && Table->GetRowStruct() == FWRuneDropProfile::StaticStruct() ?
-		Table->FindRow<FWRuneDropProfile>(RewardProfile.RowName, TEXT("Elite reward"), false) : nullptr;
+		Table->FindRow<FWRuneDropProfile>(EffectiveProfile.RowName, TEXT("Elite reward"), false) : nullptr;
 	if (!Profile || !Profile->PickupClass)
 	{
 		UE_LOG(LogWItems, Error, TEXT("Elite reward missing profile/class Owner=%s"), *GetNameSafe(GetOwner()));

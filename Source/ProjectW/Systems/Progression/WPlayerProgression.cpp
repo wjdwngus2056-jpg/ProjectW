@@ -30,6 +30,11 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		UE_LOG(LogWProgression, Error, TEXT("Loadout definitions: %s"), *LastError);
 		return;
 	}
+	if (!CraftingRules.Initialize(LastError))
+	{
+		UE_LOG(LogWProgression, Error, TEXT("Crafting definitions: %s"), *LastError);
+		return;
+	}
 	Slot = FString::Printf(TEXT("PlayerProgression_%d"), GetLocalPlayer()->GetLocalPlayerIndex());
 	if (!FWProgressionSaveStore::Load(Slot, State, Revision, LastError))
 	{
@@ -55,7 +60,7 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		}
 	const bool bAdded = Rules.AddInitialNodes(Candidate);
 	const bool bMigrated = LoadoutRules.MigrateBasics(Candidate);
-	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.ValidateBasics(Candidate, LastError))
+	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.ValidateBasics(Candidate, LastError) || !CraftingRules.Validate(Candidate, LastError))
 	{
 		UE_LOG(LogWProgression, Error, TEXT("Progression validation blocked: %s"), *LastError);
 		return;
@@ -80,7 +85,7 @@ void UWPlayerProgression::Deinitialize()
 EWProgressionResult UWPlayerProgression::Commit(const FWProgressionState& Candidate)
 {
 	FString Error;
-	if (!Rules.ValidateState(Candidate, Error) || !LoadoutRules.ValidateBasics(Candidate, Error))
+	if (!Rules.ValidateState(Candidate, Error) || !LoadoutRules.ValidateBasics(Candidate, Error) || !CraftingRules.Validate(Candidate, Error))
 	{
 		LastError = Error;
 		return EWProgressionResult::InvalidState;
@@ -192,22 +197,92 @@ EWProgressionResult UWPlayerProgression::TryChooseBasic(FGuid RequestOwner, int6
 	return TryPlaceSkill(Request, Target, LoadoutRules.GetHotbar().Contains(Target));
 }
 
-EWProgressionResult UWPlayerProgression::TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount)
+EWProgressionResult UWPlayerProgression::TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount,
+	const TMap<FName, int64>& RecoveredMaterials)
 {
 	GrantedAmount = 0;
 	if (!bReady)
 		return EWProgressionResult::Unavailable;
 	if (bTransaction)
 		return EWProgressionResult::Busy;
-	if (!Result.bSucceeded || Result.RequiredObjectives <= 0 || Result.CompletedObjectives != Result.RequiredObjectives)
+	if (!CraftingRules.ValidateMaterials(RecoveredMaterials) || !Result.bSucceeded || Result.RequiredObjectives <= 0 || Result.CompletedObjectives != Result.RequiredObjectives)
 		return EWProgressionResult::InvalidReward;
 	TGuardValue<bool> Guard(bTransaction, true);
 	auto Candidate = State;
+	if (const auto* Existing = State.RewardReceipts.Find(Result.AttemptId);
+		Existing && !Existing->RecoveredMaterials.OrderIndependentCompareEqual(RecoveredMaterials))
+		return EWProgressionResult::InvalidReward;
 	const auto Status = Rules.Reward(Candidate, Result.AttemptId, Result.MissionId, BaseAmount, GrantedAmount);
 	if (Status != EWProgressionResult::Accepted)
 		return Status;
+	Candidate.RewardReceipts[Result.AttemptId].RecoveredMaterials = RecoveredMaterials;
 	const auto Saved = Commit(Candidate);
 	if (Saved != EWProgressionResult::Accepted)
 		GrantedAmount = 0;
 	return Saved;
+}
+
+bool UWPlayerProgression::HasPendingMaterials() const
+{
+	for (const auto& Entry : State.RewardReceipts)
+		if (!Entry.Value.bMaterialsSettled && !Entry.Value.RecoveredMaterials.IsEmpty())
+			return true;
+	return false;
+}
+
+EWProgressionResult UWPlayerProgression::TrySettleMaterials()
+{
+	if (!CanEditLoadout())
+		return EWProgressionResult::Unavailable;
+	if (bTransaction)
+		return EWProgressionResult::Busy;
+	if (!HasPendingMaterials())
+		return EWProgressionResult::AlreadyRewarded;
+	TGuardValue<bool> Guard(bTransaction, true);
+	auto Candidate = State;
+	for (auto& Entry : Candidate.RewardReceipts)
+	{
+		auto& Receipt = Entry.Value;
+		if (Receipt.bMaterialsSettled || Receipt.RecoveredMaterials.IsEmpty())
+			continue;
+		for (const auto& Material : Receipt.RecoveredMaterials)
+		{
+			auto& Count = Candidate.RuneMaterials.FindOrAdd(Material.Key);
+			if (Count > MAX_int64 - Material.Value)
+				return EWProgressionResult::Overflow;
+			Count += Material.Value;
+		}
+		Receipt.bMaterialsSettled = true;
+	}
+	// 지급과 소비를 한 저장으로 확정하므로 실패/재실행/반복 정산에서 중복 지급되지 않는다.
+	return Commit(Candidate);
+}
+
+EWProgressionResult UWPlayerProgression::TryCraftRune(FGuid RequestOwner, int64 RequestRevision, FName RecipeId)
+{
+	if (!CanEditLoadout())
+		return EWProgressionResult::Unavailable;
+	if (bTransaction)
+		return EWProgressionResult::Busy;
+	if (RequestOwner != OwnerId || RequestRevision != Revision)
+		return EWProgressionResult::StaleRequest;
+	TGuardValue<bool> Guard(bTransaction, true);
+	auto Candidate = State;
+	const auto Result = CraftingRules.Craft(Candidate, RecipeId);
+	return Result == EWProgressionResult::Accepted ? Commit(Candidate) : Result;
+}
+
+EWProgressionResult UWPlayerProgression::TryMovePermanentRune(FGuid RequestOwner, int64 RequestRevision,
+	FGuid ItemId, FName Source, FName Target)
+{
+	if (!CanEditLoadout())
+		return EWProgressionResult::Unavailable;
+	if (bTransaction)
+		return EWProgressionResult::Busy;
+	if (RequestOwner != OwnerId || RequestRevision != Revision)
+		return EWProgressionResult::StaleRequest;
+	TGuardValue<bool> Guard(bTransaction, true);
+	auto Candidate = State;
+	const auto Result = CraftingRules.Move(Candidate, ItemId, Source, Target);
+	return Result == EWProgressionResult::Accepted ? Commit(Candidate) : Result;
 }

@@ -8,6 +8,10 @@
 class PROJECTW_API FWProgressionSaveStore
 {
 public:
+#if WITH_DEV_AUTOMATION_TESTS
+	/** 집중 경계 검사만 사용하는 저장 실패 주입. 일반 실행에서는 false다. */
+	static bool bFailSavesForTests;
+#endif
 	static bool Load(const FString& Slot, FWProgressionState& State, int64& Revision, FString& Error);
 	static bool Save(const FString& Slot, const FWProgressionState& State, int64 Revision, FString& Error);
 };
