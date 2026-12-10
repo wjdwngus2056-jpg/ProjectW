@@ -58,10 +58,6 @@ Plugins/Developer/RiderLink/
 *.VC.db
 *.VC.opendb
 
-# Precompiled Assets
-SourceArt/**/*.png
-SourceArt/**/*.tga
-
 # Binary Files
 Binaries/*
 Plugins/*/Binaries/*
@@ -94,17 +90,10 @@ DerivedDataCache/*
 __pycache__/
 *.py[cod]
 
-# Local project notes and editor tools
-/Docs/*
-!/Docs/FirstMissionBlockout/
-!/Docs/SkillTreeRework/
-!/Docs/RuneDefinitions/
-!/Docs/EliteRuneRewards/
-/Scripts/*
-!/Scripts/FirstMissionBlockout/
-!/Scripts/SkillTreeRework/
-!/Scripts/RuneDefinitions/
-!/Scripts/EliteRuneRewards/
+# Local documentation, editor scripts, and art source files
+/Docs/
+/Scripts/
+/SourceArt/
 
 #Content Asset
 Content/Assets/*
