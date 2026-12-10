@@ -43,9 +43,9 @@
 
 namespace
 {
-	const FName MaterialId(TEXT("Material.RawWaterStone"));
-	const FName RecipeId(TEXT("Craft.WaterPressure"));
-	const FName RuneId(TEXT("Rune.CraftedWaterPressure"));
+	const FName PermanentFlowMaterialId(TEXT("Material.RawWaterStone"));
+	const FName PermanentFlowRecipeId(TEXT("Craft.WaterPressure"));
+	const FName PermanentFlowRuneId(TEXT("Rune.CraftedWaterPressure"));
 
 	template <typename T>
 	T* RuneFlowScreen(UWorld* World)
@@ -140,7 +140,7 @@ namespace
 						return true;
 					const auto& Saved = Profile->GetState().PermanentRunes.CreateConstIterator().Value();
 					Test->TestEqual(TEXT("Fresh process restores socket"), Saved.SlotId, FName(TEXT("Circle.1.Socket.1")));
-					Test->TestEqual(TEXT("Fresh process preserves spent material balance"), Profile->GetState().RuneMaterials.FindRef(MaterialId), int64(0));
+					Test->TestEqual(TEXT("Fresh process preserves spent material balance"), Profile->GetState().RuneMaterials.FindRef(PermanentFlowMaterialId), int64(0));
 					Test->TestFalse(TEXT("Fresh process does not repay settled receipts"), Profile->HasPendingMaterials());
 					CheckEffect(true, TEXT("Fresh process runtime effect restored"));
 					PC->GetHUD()->FindComponentByClass<UWInventoryUIBridge>()->ToggleInventory();
@@ -187,8 +187,8 @@ namespace
 				if (Cycle == 0)
 				{
 					Test->TestTrue(TEXT("Isolated clean profile"), Profile->GetState().PermanentRunes.IsEmpty());
-					Test->TestEqual(TEXT("Craft rejects absent material"), Profile->TryCraftRune(Profile->GetOwnerId(), Profile->GetRevision(), RecipeId), EWProgressionResult::InsufficientMaterials);
-					Test->TestEqual(TEXT("Wrong owner cannot craft"), Profile->TryCraftRune(FGuid::NewGuid(), Profile->GetRevision(), RecipeId), EWProgressionResult::StaleRequest);
+					Test->TestEqual(TEXT("Craft rejects absent material"), Profile->TryCraftRune(Profile->GetOwnerId(), Profile->GetRevision(), PermanentFlowRecipeId), EWProgressionResult::InsufficientMaterials);
+					Test->TestEqual(TEXT("Wrong owner cannot craft"), Profile->TryCraftRune(FGuid::NewGuid(), Profile->GetRevision(), PermanentFlowRecipeId), EWProgressionResult::StaleRequest);
 					CurrencyBefore = Profile->GetState().Currency;
 				}
 				else
@@ -225,7 +225,7 @@ namespace
 				RewardActor = *Reward;
 				RewardGuid = Reward->GetRewardId();
 				Test->TestEqual(TEXT("First mission routes to one raw material"), Reward->GetCandidates().Num(), 1);
-				Test->TestTrue(TEXT("Raw candidate comes from new data"), Reward->GetCandidates().Contains(MaterialId));
+				Test->TestTrue(TEXT("Raw candidate comes from new data"), Reward->GetCandidates().Contains(PermanentFlowMaterialId));
 				Player->SetActorLocation(Reward->GetActorLocation() + FVector(-100, 0, 70), false, nullptr, ETeleportType::TeleportPhysics);
 				auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer());
 				Input->InjectInputForAction(PC->InteractionAction, FInputActionValue(true), {}, {});
@@ -252,10 +252,10 @@ namespace
 				if (!Test->TestNotNull(TEXT("Saved choice button"), Button))
 					return true;
 				Button->OnClicked.Broadcast();
-				Test->TestEqual(TEXT("Choice records one pending raw material"), Inventory->GetRecoveredMaterials().FindRef(MaterialId), int64(1));
-				Test->TestFalse(TEXT("Duplicate reward GUID cannot recover twice"), Inventory->TryRecoverMaterial(MaterialId, Attempt, RewardGuid));
+				Test->TestEqual(TEXT("Choice records one pending raw material"), Inventory->GetRecoveredMaterials().FindRef(PermanentFlowMaterialId), int64(1));
+				Test->TestFalse(TEXT("Duplicate reward GUID cannot recover twice"), Inventory->TryRecoverMaterial(PermanentFlowMaterialId, Attempt, RewardGuid));
 				Test->TestTrue(TEXT("Choice does not grant permanent material early"), Profile->GetState().RuneMaterials.IsEmpty());
-				Test->TestEqual(TEXT("Mission rejects crafting"), Profile->TryCraftRune(Profile->GetOwnerId(), Profile->GetRevision(), RecipeId), EWProgressionResult::Unavailable);
+				Test->TestEqual(TEXT("Mission rejects crafting"), Profile->TryCraftRune(Profile->GetOwnerId(), Profile->GetRevision(), PermanentFlowRecipeId), EWProgressionResult::Unavailable);
 				if (Cycle == 0)
 				{
 					FailedAttempt = Attempt;
@@ -281,7 +281,7 @@ namespace
 				Player->SetActorLocation(Exit->GetActorLocation() + FVector(-100, 0, 90), false, nullptr, ETeleportType::TeleportPhysics);
 				FWProgressionSaveStore::bFailSavesForTests = true;
 				Test->TestFalse(TEXT("Extraction save failure rejects result"), Exit->TryInteract(Player));
-				Test->TestTrue(TEXT("Failed extraction keeps raw material and pending attempt"), !State->HasResult() && Inventory->GetRecoveredMaterials().FindRef(MaterialId) == 1);
+				Test->TestTrue(TEXT("Failed extraction keeps raw material and pending attempt"), !State->HasResult() && Inventory->GetRecoveredMaterials().FindRef(PermanentFlowMaterialId) == 1);
 				Test->TestFalse(TEXT("Failed extraction creates no receipt"), Profile->GetState().RewardReceipts.Contains(Attempt));
 				FWProgressionSaveStore::bFailSavesForTests = false;
 				Test->TestTrue(TEXT("Same extraction retries successfully"), Exit->TryInteract(Player));
@@ -289,10 +289,10 @@ namespace
 				FWMissionResult Result = State->GetResult();
 				int64 Granted = 0;
 				Test->TestEqual(TEXT("Same success receipt is idempotent"), Profile->TryRewardSuccess(Result,
-					Profile->GetState().RewardReceipts[Attempt].BaseAmount, Granted, {{MaterialId, 1}}), EWProgressionResult::AlreadyRewarded);
+					Profile->GetState().RewardReceipts[Attempt].BaseAmount, Granted, {{PermanentFlowMaterialId, 1}}), EWProgressionResult::AlreadyRewarded);
 				Test->TestEqual(TEXT("Duplicate returns original currency reward"), Granted, Result.CurrencyReward);
 				Test->TestEqual(TEXT("Altered material receipt rejected"), Profile->TryRewardSuccess(Result,
-					Profile->GetState().RewardReceipts[Attempt].BaseAmount, Granted, {{MaterialId, 2}}), EWProgressionResult::InvalidReward);
+					Profile->GetState().RewardReceipts[Attempt].BaseAmount, Granted, {{PermanentFlowMaterialId, 2}}), EWProgressionResult::InvalidReward);
 				Test->TestTrue(TEXT("Result clears attempt-only material state"), Inventory->GetRecoveredMaterials().IsEmpty());
 				FWProgressionSaveStore::bFailSavesForTests = true;
 				Next(4);
@@ -320,12 +320,12 @@ namespace
 				FWProgressionSaveStore::bFailSavesForTests = false;
 				Settle->OnClicked.Broadcast();
 				Test->TestFalse(TEXT("Successful settlement consumes receipt"), Profile->HasPendingMaterials());
-				Test->TestEqual(TEXT("Station grants exactly one material"), Profile->GetState().RuneMaterials.FindRef(MaterialId), int64(1));
+				Test->TestEqual(TEXT("Station grants exactly one material"), Profile->GetState().RuneMaterials.FindRef(PermanentFlowMaterialId), int64(1));
 				Test->TestEqual(TEXT("Repeated settlement cannot grant twice"), Profile->TrySettleMaterials(), EWProgressionResult::AlreadyRewarded);
 				const auto Request = WBuildRuneCraftingView(PC).Recipes[0].Request;
 				FWProgressionSaveStore::bFailSavesForTests = true;
 				Test->TestEqual(TEXT("Craft save failure reported"), Profile->TryCraftRune(Request.OwnerId, Request.Revision, Request.RecipeId), EWProgressionResult::SaveFailed);
-				Test->TestTrue(TEXT("Failed craft consumes/grants nothing"), Profile->GetState().RuneMaterials.FindRef(MaterialId) == 1 && Profile->GetState().PermanentRunes.IsEmpty());
+				Test->TestTrue(TEXT("Failed craft consumes/grants nothing"), Profile->GetState().RuneMaterials.FindRef(PermanentFlowMaterialId) == 1 && Profile->GetState().PermanentRunes.IsEmpty());
 				FWProgressionSaveStore::bFailSavesForTests = false;
 				auto* List = Cast<UPanelWidget>(Panel->GetWidgetFromName(TEXT("RecipeList")));
 				auto* Card = List && List->GetChildrenCount() ? Cast<UUserWidget>(List->GetChildAt(0)) : nullptr;
@@ -449,17 +449,17 @@ bool FWPermanentRuneFlowTest::RunTest(const FString& Parameters)
 				Loaded.CircleNodes.OrderIndependentCompareEqual(Candidate.CircleNodes) && Loaded.HotbarNodes.OrderIndependentCompareEqual(Candidate.HotbarNodes) &&
 				Loaded.RewardReceipts.Contains(OldAttempt) && Loaded.PermanentRunes.IsEmpty() && Loaded.RuneMaterials.IsEmpty());
 		}
-		Candidate.RuneMaterials.Add(MaterialId, 1);
+		Candidate.RuneMaterials.Add(PermanentFlowMaterialId, 1);
 		for (int32 Index = 1; Index <= 6; ++Index)
 		{
 			FWPermanentRune Rune;
-			Rune.DefinitionId = RuneId;
+			Rune.DefinitionId = PermanentFlowRuneId;
 			Rune.SlotId = FName(*FString::Printf(TEXT("Bag.%02d"), Index));
 			Candidate.PermanentRunes.Add(FGuid::NewGuid(), Rune);
 		}
-		TestEqual(TEXT("Full storage rejects craft without spend"), Rules.Craft(Candidate, RecipeId), EWProgressionResult::InventoryFull);
-		TestEqual(TEXT("Full storage preserves material balance"), Candidate.RuneMaterials.FindRef(MaterialId), int64(1));
-		TestFalse(TEXT("Unknown or nonpositive material invalid"), Rules.ValidateMaterials({{MaterialId, 0}}));
+		TestEqual(TEXT("Full storage rejects craft without spend"), Rules.Craft(Candidate, PermanentFlowRecipeId), EWProgressionResult::InventoryFull);
+		TestEqual(TEXT("Full storage preserves material balance"), Candidate.RuneMaterials.FindRef(PermanentFlowMaterialId), int64(1));
+		TestFalse(TEXT("Unknown or nonpositive material invalid"), Rules.ValidateMaterials({{PermanentFlowMaterialId, 0}}));
 	}
 	ADD_LATENT_AUTOMATION_COMMAND(FWPermanentRuneFlow(this));
 	return true;
