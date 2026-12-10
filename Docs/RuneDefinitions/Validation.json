@@ -114,7 +114,7 @@
     "user_play": {
       "status": "ready and responding",
       "windows": 1,
-      "manual_mouse_and_line_visibility": "pending user feedback",
+      "manual_mouse_and_line_visibility": "initial implementation accepted for develop merge; immediate player comprehension needs later improvement",
       "process_id": 20796,
       "log": "Saved/Logs/RuneTagUIUserPlay.log",
       "observed": [
@@ -123,5 +123,12 @@
         "development grant: Rune.WaterPressure and Rune.WaterJet"
       ]
     }
+  },
+  "user_acceptance": {
+    "date": "2026-12-10",
+    "decision": "merge current implementation into develop",
+    "feedback": "tag/link UI is harder for players to understand immediately than expected",
+    "deferred": "improve clarity and onboarding in a later task",
+    "scope": "no additional UI implementation in this merge"
   }
 }
