@@ -28,5 +28,11 @@
     "Layer": "Menu",
     "WidgetClass": "/Game/UI/Mission/WBP_MissionBoard.WBP_MissionBoard_C",
     "ZOrder": 0
+  },
+  {
+    "Name": "Items.RuneReward",
+    "Layer": "Menu",
+    "WidgetClass": "/Game/UI/Rewards/WBP_RuneReward.WBP_RuneReward_C",
+    "ZOrder": 30
   }
 ]

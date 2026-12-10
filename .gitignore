@@ -99,10 +99,12 @@ __pycache__/
 !/Docs/FirstMissionBlockout/
 !/Docs/SkillTreeRework/
 !/Docs/RuneDefinitions/
+!/Docs/EliteRuneRewards/
 /Scripts/*
 !/Scripts/FirstMissionBlockout/
 !/Scripts/SkillTreeRework/
 !/Scripts/RuneDefinitions/
+!/Scripts/EliteRuneRewards/
 
 #Content Asset
 Content/Assets/*

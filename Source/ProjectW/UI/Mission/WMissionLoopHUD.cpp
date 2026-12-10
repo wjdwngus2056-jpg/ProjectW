@@ -4,6 +4,7 @@
 #include "ProjectW/UI/Screens/WMenuHost.h"
 #include "ProjectW/UI/Inventory/WInventoryUIBridge.h"
 #include "ProjectW/UI/SkillTree/WSkillTreeUIBridge.h"
+#include "ProjectW/UI/Rewards/WRuneRewardUIBridge.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "InputMappingContext.h"
@@ -19,6 +20,7 @@ AWMissionLoopHUD::AWMissionLoopHUD()
 	MenuHost = CreateDefaultSubobject<UWMenuHost>(TEXT("MenuHost"));
 	InventoryUI = CreateDefaultSubobject<UWInventoryUIBridge>(TEXT("InventoryUI"));
 	SkillTreeUI = CreateDefaultSubobject<UWSkillTreeUIBridge>(TEXT("SkillTreeUI"));
+	RuneRewardUI = CreateDefaultSubobject<UWRuneRewardUIBridge>(TEXT("RuneRewardUI"));
 }
 
 void AWMissionLoopHUD::BeginPlay()
@@ -28,6 +30,7 @@ void AWMissionLoopHUD::BeginPlay()
 	MissionUI->Initialize(PlayerOwner, MenuHost);
 	InventoryUI->Initialize(PlayerOwner, MenuHost);
 	SkillTreeUI->Initialize(PlayerOwner, MenuHost);
+	RuneRewardUI->Initialize(PlayerOwner, MenuHost);
 	// Pawn 입력이 닫히거나 위젯 로드가 실패해도 복귀 요청은 남긴다.
 	if (PlayerOwner && PlayerOwner->IsLocalController())
 	{
@@ -41,6 +44,7 @@ void AWMissionLoopHUD::BeginPlay()
 void AWMissionLoopHUD::EndPlay(const EEndPlayReason::Type Reason)
 {
 	MissionUI->Shutdown();
+	RuneRewardUI->Shutdown();
 	InventoryUI->Shutdown();
 	SkillTreeUI->Shutdown();
 	MenuHost->Shutdown();

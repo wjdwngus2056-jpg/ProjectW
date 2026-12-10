@@ -39,6 +39,7 @@ namespace WEnhancementPresentation
 	PROJECTW_API FText Tags(const FGameplayTagContainer& Tags);
 	PROJECTW_API FText Query(const FGameplayTagQuery& Query);
 	PROJECTW_API FText Stats(const TArray<EWAbilityStat>& Stats);
+	PROJECTW_API FText Modifiers(const TArray<FWAbilityStatModifier>& Modifiers);
 	PROJECTW_API FText State(EWRuneEffectState State);
 	PROJECTW_API FText RuneTooltip(const FWItemSlotView& Item);
 	PROJECTW_API FText SkillTooltip(const UWAbility& Ability, const FText& Description);
