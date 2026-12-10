@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 
 #include "WAbility_Bolt.h"
@@ -86,6 +86,13 @@ FVector UWAbility_Bolt::ResolveLaunchDirection(const FWAbilityContext& Context, 
 	return Context.AimDirection;
 }
 
+FVector UWAbility_Bolt::ResolveHomingForward(const FWAbilityContext& Context) const
+{
+	const FVector Forward = Context.AimDirection.GetSafeNormal2D();
+	// 정상 요청은 커서 조준 방향을 사용한다. 수평 성분이 없는 요청만 소유자의 정면으로 대체한다.
+	return !Forward.ContainsNaN() && !Forward.IsNearlyZero() ? Forward : GetAbilityOwner()->GetActorForwardVector().GetSafeNormal2D();
+}
+
 void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 {
 	// 지연/연사 중 선택이 바뀌어도 이 실행은 시작 시점의 설정을 유지한다.
@@ -97,7 +104,9 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	FWAttackTelegraph Preview;
 	Preview.Footprint.Shape = EWAttackShape::SweptSphere;
 	Preview.Footprint.Origin = Origin;
-	Preview.Footprint.Rotation = Direction.Rotation();
+	const FVector HomingForward = ResolveHomingForward(Context);
+	const FVector PreviewDirection = FindHomingTarget(Origin, HomingForward) ? HomingForward : Direction;
+	Preview.Footprint.Rotation = PreviewDirection.Rotation();
 	const auto* Definition = ProjectileClass->GetDefaultObject<AWBoltProjectile>();
 	const float LifetimeRange = Definition->GetDefaultTravelDistance();
 	const float PreviewRangeLimit = MaxRange > 0 ? (LifetimeRange > 0 ? FMath::Min(MaxRange, LifetimeRange) : MaxRange) : LifetimeRange;
@@ -117,8 +126,8 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 		return;
 	}
 
-	// 예고와 실제 탄이 같은 고정 방향을 사용한다. 대상 추적이나 명중 보정은 하지 않는다.
-	WindupPresentation.Start(Caster, WindupCue, Origin, Origin + Direction * Preview.Footprint.Extent.X);
+	// 기본형의 준비 방향은 고정한다. 유도형만 발사 때 현재 유효한 전방 목표를 재검사한다.
+	WindupPresentation.Start(Caster, WindupCue, Origin, Origin + PreviewDirection * Preview.Footprint.Extent.X);
 	FTimerHandle Timer;
 	GetWorld()->GetTimerManager().SetTimer(Timer,
 		FTimerDelegate::CreateUObject(this, &ThisClass::Launch, Context, Origin, Direction), WindupSeconds, false);
@@ -143,6 +152,12 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Origin, FVector Di
 
 	// 시전자 중심에서 시작해 근거리 벽을 건너뛰지 않도록 합니다.
 	// 예고 시작점도 고정해 준비 중 시전자가 밀려나도 표시와 실제 발사 원점이 달라지지 않는다.
+	const FVector HomingForward = ResolveHomingForward(Context);
+	AActor* HomingTarget = FindHomingTarget(Origin, HomingForward);
+	// 목표를 직접 겨냥하지 않는다. 수평 정면 초기 속도 뒤 엔진 유도가 실제 곡선을 만든다.
+	// 유효 목표가 없으면 바닥·화점을 겨냥한 원래 방향을 그대로 사용한다.
+	if (HomingTarget)
+		Direction = HomingForward;
 	const FTransform SpawnTransform(Direction.Rotation(), Origin);
 	AWBoltProjectile* Projectile = World->SpawnActorDeferred<AWBoltProjectile>(
 		ProjectileClass, SpawnTransform, Caster, Cast<APawn>(Caster),
@@ -169,7 +184,7 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Origin, FVector Di
 	Projectile->SetDamage(Damage);
 	Projectile->SetMaxTravelDistance(MaxRange);
 	Projectile->SetImpactCue(ImpactCue);
-	Projectile->SetHomingTarget(FindHomingTarget(Context, Origin, Direction), ExecutionHoming.Acceleration);
+	Projectile->SetHomingTarget(HomingTarget, ExecutionHoming.Acceleration);
 	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
 	const float FinalSuppression = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPower);
 	Projectile->SetEnvironmentalImpact(AbilityTags, FinalSuppression,
@@ -215,39 +230,40 @@ bool UWAbility_Bolt::SupportsMissionVariant(const FWSpellVariantDefinition& Defi
 	return Definition.Homing.IsValid();
 }
 
-AActor* UWAbility_Bolt::FindHomingTarget(const FWAbilityContext& Context, const FVector& Origin, const FVector& Direction) const
+AActor* UWAbility_Bolt::FindHomingTarget(const FVector& Origin, const FVector& Forward) const
 {
-	if (!ExecutionHoming.bEnabled)
+	if (!ExecutionHoming.bEnabled || Forward.IsNearlyZero())
 		return nullptr;
 	AActor* Caster = GetAbilityOwner();
 	const double MinimumDot = FMath::Cos(FMath::DegreesToRadians(ExecutionHoming.HalfAngleDegrees));
-	auto Eligible = [&](AActor* Target)
-	{
-		if (!WCombatQueries::IsLivingHostile(Caster, Target) || !Target->GetRootComponent())
-			return false;
-		const FVector Offset = Target->GetActorLocation() - Origin;
-		return Offset.SizeSquared() <= FMath::Square(ExecutionHoming.AcquisitionRange) &&
-			FVector::DotProduct(Direction, Offset.GetSafeNormal()) >= MinimumDot &&
-			WCombatQueries::HasClearSkillPath(Caster, Target->GetActorLocation(), Target);
-	};
-	// AI의 명시 대상도 같은 거리·전방·시야 조건을 통과해야 한다.
-	if (Eligible(Context.TargetActor.Get()))
-		return Context.TargetActor.Get();
+	float Range = ExecutionHoming.AcquisitionRange;
+	// 탐색 범위가 스킬 사거리나 현재 투사체 속도·수명으로 도달할 거리보다 넓어지지 않게 한다.
+	if (MaxRange > 0)
+		Range = FMath::Min(Range, MaxRange);
+	const float TravelRange = ProjectileClass->GetDefaultObject<AWBoltProjectile>()->GetDefaultTravelDistance();
+	if (TravelRange > 0)
+		Range = FMath::Min(Range, TravelRange);
 	AActor* Best = nullptr;
-	double BestScore = -2;
+	double BestDistanceSquared = FMath::Square(static_cast<double>(Range));
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
 	{
-		if (!Eligible(*It))
+		if (!WCombatQueries::IsLivingHostile(Caster, *It) || !It->GetRootComponent())
 			continue;
 		const FVector Offset = It->GetActorLocation() - Origin;
-		const double Score = FVector::DotProduct(Direction, Offset.GetSafeNormal()) - Offset.Size() * 0.00001;
-		if (Score > BestScore)
+		const double DistanceSquared = Offset.SizeSquared();
+		// 수평 전방 판정과 실제 거리를 분리한다. 바닥 조준의 높이나 몸 회전 지연은 선택에 쓰지 않는다.
+		if (DistanceSquared > BestDistanceSquared || Offset.SizeSquared2D() <= FMath::Square(UE_KINDA_SMALL_NUMBER) ||
+			FVector::DotProduct(Forward, Offset.GetSafeNormal2D()) < MinimumDot ||
+			!WCombatQueries::HasClearSkillPath(Caster, It->GetActorLocation(), *It))
+			continue;
+		// 같은 거리만 안정적인 경로 이름으로 정렬한다. 각도나 명시 대상이 더 가까운 적을 밀어내지 않는다.
+		if (!Best || DistanceSquared < BestDistanceSquared || It->GetPathName() < Best->GetPathName())
 		{
 			Best = *It;
-			BestScore = Score;
+			BestDistanceSquared = DistanceSquared;
 		}
 	}
-	// 대상 없음은 원래 조준·발사 방향을 바꾸지 않는 직진 경로다.
-	UE_LOG(LogWSkills, Verbose, TEXT("Bolt homing acquired=%s"), *GetNameSafe(Best));
+	UE_LOG(LogWSkills, Verbose, TEXT("Bolt homing nearest=%s range=%.0f distance=%.0f"),
+		*GetNameSafe(Best), Range, Best ? FMath::Sqrt(BestDistanceSquared) : 0.0);
 	return Best;
 }
