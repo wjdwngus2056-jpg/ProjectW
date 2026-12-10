@@ -1,122 +1,498 @@
 [
   {
-    "DisplayName": "보관 1",
+    "Name": "Bag.01",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Bag.01_DisplayName\", \"보관 1\")",
     "bStorage": true,
-    "SlotType": "(TagName=\"\")",
-    "RequiredItemTags": "(GameplayTags=())",
+    "SlotType": {
+      "TagName": "None"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
     "CircleId": "None",
     "bInitiallyLocked": false,
-    "DisplayOrder": 0,
-    "Name": "Bag.01"
+    "DisplayOrder": 0
   },
   {
-    "DisplayName": "보관 2",
+    "Name": "Bag.02",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Bag.02_DisplayName\", \"보관 2\")",
     "bStorage": true,
-    "SlotType": "(TagName=\"\")",
-    "RequiredItemTags": "(GameplayTags=())",
+    "SlotType": {
+      "TagName": "None"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
     "CircleId": "None",
     "bInitiallyLocked": false,
-    "DisplayOrder": 1,
-    "Name": "Bag.02"
+    "DisplayOrder": 1
   },
   {
-    "DisplayName": "보관 3",
+    "Name": "Bag.03",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Bag.03_DisplayName\", \"보관 3\")",
     "bStorage": true,
-    "SlotType": "(TagName=\"\")",
-    "RequiredItemTags": "(GameplayTags=())",
+    "SlotType": {
+      "TagName": "None"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
     "CircleId": "None",
     "bInitiallyLocked": false,
-    "DisplayOrder": 2,
-    "Name": "Bag.03"
+    "DisplayOrder": 2
   },
   {
-    "DisplayName": "보관 4",
+    "Name": "Bag.04",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Bag.04_DisplayName\", \"보관 4\")",
     "bStorage": true,
-    "SlotType": "(TagName=\"\")",
-    "RequiredItemTags": "(GameplayTags=())",
+    "SlotType": {
+      "TagName": "None"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
     "CircleId": "None",
     "bInitiallyLocked": false,
-    "DisplayOrder": 3,
-    "Name": "Bag.04"
+    "DisplayOrder": 3
   },
   {
-    "DisplayName": "보관 5",
+    "Name": "Bag.05",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Bag.05_DisplayName\", \"보관 5\")",
     "bStorage": true,
-    "SlotType": "(TagName=\"\")",
-    "RequiredItemTags": "(GameplayTags=())",
+    "SlotType": {
+      "TagName": "None"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
     "CircleId": "None",
     "bInitiallyLocked": false,
-    "DisplayOrder": 4,
-    "Name": "Bag.05"
+    "DisplayOrder": 4
   },
   {
-    "DisplayName": "보관 6",
+    "Name": "Bag.06",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Bag.06_DisplayName\", \"보관 6\")",
     "bStorage": true,
-    "SlotType": "(TagName=\"\")",
-    "RequiredItemTags": "(GameplayTags=())",
+    "SlotType": {
+      "TagName": "None"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [],
+      "ParentTags": []
+    },
     "CircleId": "None",
     "bInitiallyLocked": false,
-    "DisplayOrder": 5,
-    "Name": "Bag.06"
+    "DisplayOrder": 5
   },
   {
-    "DisplayName": "1써클 · 1",
+    "Name": "Equipment.Weapon",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Equipment.Weapon_DisplayName\", \"무기 슬롯\")",
     "bStorage": false,
-    "SlotType": "(TagName=\"Slot.Type.Rune\")",
-    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "SlotType": {
+      "TagName": "Slot.Type.Weapon"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Weapon"
+        }
+      ],
+      "ParentTags": [
+        {
+          "TagName": "Item.Type"
+        },
+        {
+          "TagName": "Item"
+        }
+      ]
+    },
+    "CircleId": "None",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 40
+  },
+  {
+    "Name": "Circle.1.Socket.1",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.1.Socket.1_DisplayName\", \"1써클 강화석 1\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
     "CircleId": "Circle.1",
     "bInitiallyLocked": false,
-    "DisplayOrder": 10,
-    "Name": "Circle.1.Socket.1"
+    "DisplayOrder": 121
   },
   {
-    "DisplayName": "1써클 · 2",
+    "Name": "Circle.1.Socket.2",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.1.Socket.2_DisplayName\", \"1써클 강화석 2\")",
     "bStorage": false,
-    "SlotType": "(TagName=\"Slot.Type.Rune\")",
-    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
     "CircleId": "Circle.1",
     "bInitiallyLocked": false,
-    "DisplayOrder": 11,
-    "Name": "Circle.1.Socket.2"
+    "DisplayOrder": 122
   },
   {
-    "DisplayName": "2써클 · 1",
+    "Name": "Circle.2.Socket.1",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.2.Socket.1_DisplayName\", \"2써클 강화석 1\")",
     "bStorage": false,
-    "SlotType": "(TagName=\"Slot.Type.Rune\")",
-    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
     "CircleId": "Circle.2",
     "bInitiallyLocked": false,
-    "DisplayOrder": 20,
-    "Name": "Circle.2.Socket.1"
+    "DisplayOrder": 141
   },
   {
-    "DisplayName": "2써클 · 2",
+    "Name": "Circle.2.Socket.2",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.2.Socket.2_DisplayName\", \"2써클 강화석 2\")",
     "bStorage": false,
-    "SlotType": "(TagName=\"Slot.Type.Rune\")",
-    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
     "CircleId": "Circle.2",
     "bInitiallyLocked": false,
-    "DisplayOrder": 21,
-    "Name": "Circle.2.Socket.2"
+    "DisplayOrder": 142
   },
   {
-    "DisplayName": "2써클 · 3",
+    "Name": "Circle.2.Socket.3",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.2.Socket.3_DisplayName\", \"2써클 강화석 3\")",
     "bStorage": false,
-    "SlotType": "(TagName=\"Slot.Type.Rune\")",
-    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Rune\")))",
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
     "CircleId": "Circle.2",
-    "bInitiallyLocked": true,
-    "DisplayOrder": 22,
-    "Name": "Circle.2.Socket.3"
+    "bInitiallyLocked": false,
+    "DisplayOrder": 143
   },
   {
-    "DisplayName": "무기 슬롯",
+    "Name": "Circle.2.Socket.4",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.2.Socket.4_DisplayName\", \"2써클 강화석 4\")",
     "bStorage": false,
-    "SlotType": "(TagName=\"Slot.Type.Weapon\")",
-    "RequiredItemTags": "(GameplayTags=((TagName=\"Item.Type.Weapon\")))",
-    "CircleId": "None",
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.2",
     "bInitiallyLocked": false,
-    "DisplayOrder": 40,
-    "Name": "Equipment.Weapon"
+    "DisplayOrder": 144
+  },
+  {
+    "Name": "Circle.3.Socket.1",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.3.Socket.1_DisplayName\", \"3써클 강화석 1\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.3",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 161
+  },
+  {
+    "Name": "Circle.3.Socket.2",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.3.Socket.2_DisplayName\", \"3써클 강화석 2\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.3",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 162
+  },
+  {
+    "Name": "Circle.3.Socket.3",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.3.Socket.3_DisplayName\", \"3써클 강화석 3\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.3",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 163
+  },
+  {
+    "Name": "Circle.3.Socket.4",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.3.Socket.4_DisplayName\", \"3써클 강화석 4\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.3",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 164
+  },
+  {
+    "Name": "Circle.3.Socket.5",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.3.Socket.5_DisplayName\", \"3써클 강화석 5\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.3",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 165
+  },
+  {
+    "Name": "Circle.3.Socket.6",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.3.Socket.6_DisplayName\", \"3써클 강화석 6\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.3",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 166
+  },
+  {
+    "Name": "Circle.4.Socket.1",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.1_DisplayName\", \"4써클 강화석 1\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 181
+  },
+  {
+    "Name": "Circle.4.Socket.2",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.2_DisplayName\", \"4써클 강화석 2\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 182
+  },
+  {
+    "Name": "Circle.4.Socket.3",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.3_DisplayName\", \"4써클 강화석 3\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 183
+  },
+  {
+    "Name": "Circle.4.Socket.4",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.4_DisplayName\", \"4써클 강화석 4\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 184
+  },
+  {
+    "Name": "Circle.4.Socket.5",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.5_DisplayName\", \"4써클 강화석 5\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 185
+  },
+  {
+    "Name": "Circle.4.Socket.6",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.6_DisplayName\", \"4써클 강화석 6\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 186
+  },
+  {
+    "Name": "Circle.4.Socket.7",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.7_DisplayName\", \"4써클 강화석 7\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 187
+  },
+  {
+    "Name": "Circle.4.Socket.8",
+    "DisplayName": "NSLOCTEXT(\"DT_ItemSlots [B9E143F1CB088BB9D610CF331F414CD0]\", \"Circle.4.Socket.8_DisplayName\", \"4써클 강화석 8\")",
+    "bStorage": false,
+    "SlotType": {
+      "TagName": "Slot.Type.Rune"
+    },
+    "RequiredItemTags": {
+      "GameplayTags": [
+        {
+          "TagName": "Item.Type.Rune"
+        }
+      ],
+      "ParentTags": []
+    },
+    "CircleId": "Circle.4",
+    "bInitiallyLocked": false,
+    "DisplayOrder": 188
   }
 ]

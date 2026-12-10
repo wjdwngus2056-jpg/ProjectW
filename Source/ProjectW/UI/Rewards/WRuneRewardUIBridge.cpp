@@ -36,13 +36,17 @@ TArray<FWRuneRewardCardView> WBuildRuneRewardCards(APawn* Player, const AWRuneRe
 		if (Profile)
 		{
 			TArray<FName> Nodes;
-			Profile->GetRules().GetNodes().GetKeys(Nodes);
+			Profile->GetLoadoutRules().GetBasicSkills().GetKeys(Nodes);
 			Nodes.Sort(FNameLexicalLess());
 			for (FName NodeId : Nodes)
 			{
-				const auto& Node = Profile->GetRules().GetNodes()[NodeId];
-				const auto* Effect = Cast<UWLearnAbilityEffect>(Node.Effect.LoadSynchronous());
-				const auto* Ability = Node.bImplemented && Effect && Effect->AbilityClass ? Effect->AbilityClass->GetDefaultObject<UWAbility>() : nullptr;
+				const auto& Node = Profile->GetLoadoutRules().GetBasicSkills()[NodeId];
+				const auto Class = Node.AbilityClass.LoadSynchronous();
+				const UWAbility* Ability = Node.bUsesCircle && Class ? Class->GetDefaultObject<UWAbility>() : nullptr;
+				// 장착한 기본형에 미션 변주가 있으면 실제 실행의 태그·지원 수치로 호환 목록을 표시한다.
+				if (Ability && Skills)
+					if (const auto* Runtime = Skills->FindAbility(Ability->GetAbilityId()))
+						Ability = Runtime;
 				// 태그만 일치하는 미지원 술법을 적용 가능 목록에 넣지 않는다. 실제 장착과 같은 지원 판정을 쓴다.
 				if (!Ability || Definition->TargetQuery.IsEmpty() || !Definition->TargetQuery.Matches(Ability->GetAbilityTags()) ||
 					!Definition->Supports(Ability->GetSupportedStats(), Ability->GetSupportedModifierFeatures()))
@@ -53,7 +57,7 @@ TArray<FWRuneRewardCardView> WBuildRuneRewardCards(APawn* Player, const AWRuneRe
 				Args.Add(TEXT("Skill"), Node.DisplayName);
 				Args.Add(TEXT("Circle"), CircleDefinition ? CircleDefinition->DisplayName : FText::GetEmpty());
 				const TCHAR* Key = CircleDefinition ? TEXT("Reward.Equipped") :
-					Profile->GetState().LearnedNodes.Contains(NodeId) ? TEXT("Reward.Unequipped") : TEXT("Reward.Unlearned");
+					TEXT("Reward.Unequipped");
 				Compatible.Add(FText::Format(WEnhancementPresentation::Text(Key), Args));
 			}
 		}

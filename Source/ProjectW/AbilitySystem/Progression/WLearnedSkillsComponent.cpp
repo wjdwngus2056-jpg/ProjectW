@@ -42,10 +42,18 @@ void UWLearnedSkillsComponent::Refresh()
 	if (auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>())
 	{
 		TMap<FName, TSubclassOf<UWAbility>> Classes;
+		TMap<FName, TSubclassOf<UWAbility>> Utilities;
 		for (const auto& Entry : Progression->GetState().CircleNodes)
 			if (const auto* Ability = Benefits.AbilitiesByNode.Find(Entry.Value))
 				Classes.Add(Entry.Key, *Ability);
-		if (!Skills->ApplyCircleLoadout(Classes))
+		for (const auto& Entry : Progression->GetState().HotbarNodes)
+		{
+			const auto* Basic = Progression->GetLoadoutRules().GetBasicSkills().Find(Entry.Value);
+			if (Basic && !Basic->bUsesCircle)
+				if (const auto* Ability = Benefits.AbilitiesByNode.Find(Entry.Value))
+					Utilities.Add(Entry.Key, *Ability);
+		}
+		if (!Skills->ApplyCircleLoadout(Classes, Utilities))
 			UE_LOG(LogWProgression, Warning, TEXT("Circle loadout application deferred"));
 	}
 }

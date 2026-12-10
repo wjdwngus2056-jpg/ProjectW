@@ -1,26 +1,46 @@
 [
   {
-    "DisplayName": "1서클",
+    "Name": "Circle.1",
+    "DisplayName": "NSLOCTEXT(\"DT_Circles [C099AD10874C371BC8DCF4EF5BB64C2E]\", \"Circle.1_DisplayName\", \"1써클\")",
     "AbilityIds": [
       "Test_Bolt"
     ],
-    "bInitiallyUnlocked": true,
-    "DisplayOrder": 1,
-    "Name": "Circle.1",
     "SkillSlotId": "Circle.1.Skill",
-    "InitialNodeId": "Fire.BasicBolt",
-    "LegacyInitialNodeId": "None"
+    "InitialNodeId": "None",
+    "LegacyInitialNodeId": "None",
+    "bInitiallyUnlocked": true,
+    "DisplayOrder": 1
   },
   {
-    "DisplayName": "2서클",
+    "Name": "Circle.2",
+    "DisplayName": "NSLOCTEXT(\"DT_Circles [C099AD10874C371BC8DCF4EF5BB64C2E]\", \"Circle.2_DisplayName\", \"2써클\")",
     "AbilityIds": [
       "PrototypeAreaPulse"
     ],
-    "bInitiallyUnlocked": true,
-    "DisplayOrder": 2,
-    "Name": "Circle.2",
     "SkillSlotId": "Circle.2.Skill",
     "InitialNodeId": "None",
-    "LegacyInitialNodeId": "Fire.WaterPulse"
+    "LegacyInitialNodeId": "None",
+    "bInitiallyUnlocked": true,
+    "DisplayOrder": 2
+  },
+  {
+    "Name": "Circle.3",
+    "DisplayName": "NSLOCTEXT(\"DT_Circles [C099AD10874C371BC8DCF4EF5BB64C2E]\", \"Circle.3_DisplayName\", \"3써클\")",
+    "AbilityIds": [],
+    "SkillSlotId": "Circle.3.Skill",
+    "InitialNodeId": "None",
+    "LegacyInitialNodeId": "None",
+    "bInitiallyUnlocked": true,
+    "DisplayOrder": 3
+  },
+  {
+    "Name": "Circle.4",
+    "DisplayName": "NSLOCTEXT(\"DT_Circles [C099AD10874C371BC8DCF4EF5BB64C2E]\", \"Circle.4_DisplayName\", \"4써클\")",
+    "AbilityIds": [],
+    "SkillSlotId": "Circle.4.Skill",
+    "InitialNodeId": "None",
+    "LegacyInitialNodeId": "None",
+    "bInitiallyUnlocked": true,
+    "DisplayOrder": 4
   }
 ]

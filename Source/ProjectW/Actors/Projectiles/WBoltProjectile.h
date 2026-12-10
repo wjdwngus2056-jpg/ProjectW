@@ -30,6 +30,9 @@ public:
 
 	void SetDamage(float InDamage);
 
+	/** 발사 전 설정을 복사한다. 기존 비행 탄은 다음 선택이나 장착 변경을 조회하지 않는다. */
+	void SetHomingTarget(AActor* Target, float Acceleration);
+
 	/** 직선 볼트의 발사 스냅샷. 0이면 기존 투사체 기본 수명을 유지한다. */
 	void SetMaxTravelDistance(float InDistance) { MaxTravelDistance = InDistance; }
 
@@ -42,6 +45,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	UFUNCTION()

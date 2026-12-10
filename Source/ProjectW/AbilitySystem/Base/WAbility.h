@@ -12,6 +12,7 @@
 
 class AActor;
 class UWSkillComponent;
+struct FWSpellVariantDefinition;
 
 /** 클래스 기본값은 정의, 컴포넌트가 소유한 인스턴스는 한 캐릭터의 실행 상태입니다. */
 UCLASS(Abstract, Blueprintable)
@@ -42,6 +43,10 @@ public:
 
 	// AI가 사용할 접근 거리 힌트다. 최종 사거리 승인은 자식 Ability가 다시 수행한다.
 	virtual float GetAIUseRange() const { return 0; }
+
+	/** 비활성 인스턴스에만 적용한다. 고유 설정 지원은 자식이 검증하며 CDO는 수정하지 않는다. */
+	virtual bool ConfigureMissionVariant(const FWSpellVariantDefinition& Definition);
+	virtual bool SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const;
 
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const { return true; }

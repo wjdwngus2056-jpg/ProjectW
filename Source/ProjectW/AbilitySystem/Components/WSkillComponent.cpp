@@ -8,6 +8,7 @@
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Items/Data/WItemDefinition.h"
+#include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
 
 UWSkillComponent::UWSkillComponent()
 {
@@ -78,6 +79,8 @@ void UWSkillComponent::InitializeSlot(EWAbilitySlot Slot, TSubclassOf<UWAbility>
 
 bool UWSkillComponent::TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass)
 {
+	if (bLoadoutLocked)
+		return false;
 	if (!HasBegunPlay() || bEndingPlay || bCancelling || !AbilityClass || AbilityClass->HasAnyClassFlags(CLASS_Abstract))
 		return false;
 	const UWAbility* Definition = AbilityClass.GetDefaultObject();
@@ -86,9 +89,11 @@ bool UWSkillComponent::TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility
 	for (const UWAbility* Ability : AdditionalAbilities)
 		if (Ability->GetAbilityId() == Definition->GetAbilityId())
 			return false;
-	UWAbility* Previous = GetEquippedAbility(Slot);
+	UWAbility* Previous = EquippedAbilities.FindRef(Slot);
 	if (Previous && Previous->GetClass() == AbilityClass)
 		return true;
+	if (!MissionAbilities.IsEmpty())
+		return false;
 	for (const auto& Entry : EquippedAbilities)
 	{
 		if (Entry.Key != Slot && Entry.Value->GetAbilityId() == Definition->GetAbilityId())
@@ -111,7 +116,9 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	SetSkillsEnabled(false);
 	EquippedAbilities.Empty();
 	CircleAbilities.Empty();
+	UtilityAbilities.Empty();
 	AdditionalAbilities.Empty();
+	MissionAbilities.Empty();
 	AttackTelegraphs.Empty();
 	OnAttackTelegraphChanged.Clear();
 	OnLoadoutChanged.Clear();
@@ -122,7 +129,8 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 UWAbility* UWSkillComponent::GetEquippedAbility(EWAbilitySlot Slot) const
 {
 	const TObjectPtr<UWAbility>* Ability = EquippedAbilities.Find(Slot);
-	return Ability ? Ability->Get() : nullptr;
+	// 슬롯 조회도 실제 실행 형태를 돌려준다. AI 거리 힌트·UI가 기본형 클래스에 고정되지 않는다.
+	return Ability ? FindAbility((*Ability)->GetAbilityId()) : nullptr;
 }
 
 FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, const FVector& AimDirection)
@@ -134,7 +142,8 @@ FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, con
 
 FWAbilityRequestResult UWSkillComponent::TryActivateSlot(EWAbilitySlot Slot, const FWAbilityContext& Request)
 {
-	return ActivateInstance(GetEquippedAbility(Slot), Request);
+	UWAbility* Base = GetEquippedAbility(Slot);
+	return ActivateInstance(Base ? FindAbility(Base->GetAbilityId()) : nullptr, Request);
 }
 
 FWAbilityRequestResult UWSkillComponent::TryActivateAbility(FName AbilityId, const FWAbilityContext& Request)
@@ -155,6 +164,10 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	}
 	if (GetWorld()->GetTimeSeconds() < ActionRecoveryUntil)
 		return { EWAbilityRequestStatus::Unavailable, 0 };
+	// 선택 당시 진행 중이던 원본 실행이 끝날 때까지 새 형태의 중첩 활성화를 막는다.
+	const UWAbility* Base = FindBaseAbility(Ability->GetAbilityId());
+	if (Base && Base != Ability && Base->GetState() != EWAbilityState::Idle)
+		return { EWAbilityRequestStatus::AlreadyActive, 0 };
 	FWAbilityContext Context = Request;
 	if (!Context.Normalize() || !FMath::IsFinite(Context.MaxHoldSeconds) || Context.MaxHoldSeconds < 0.0f)
 	{
@@ -176,7 +189,7 @@ void UWSkillComponent::ReleaseSlot(EWAbilitySlot Slot, uint64 ExecutionId)
 {
 	if (UWAbility* Ability = GetEquippedAbility(Slot))
 	{
-		Ability->ReleaseAbility(ExecutionId);
+		ReleaseInstance(Ability->GetAbilityId(), ExecutionId);
 	}
 }
 
@@ -192,8 +205,12 @@ void UWSkillComponent::CancelAllAbilities()
 	EquippedAbilities.GenerateValueArray(Abilities);
 	for (const auto& Entry : CircleAbilities)
 		Abilities.AddUnique(Entry.Value);
+	for (const auto& Entry : UtilityAbilities)
+		Abilities.AddUnique(Entry.Value);
 	for (UWAbility* Ability : AdditionalAbilities)
 		Abilities.AddUnique(Ability);
+	for (const auto& Entry : MissionAbilities)
+		Abilities.AddUnique(Entry.Value);
 	for (UWAbility* Ability : Abilities)
 	{
 		if (IsValid(Ability))
@@ -230,7 +247,7 @@ EWAbilityRequestStatus UWSkillComponent::CanUseAbility(const UWAbility& Ability)
 
 	if (!bSkillsEnabled || bCancelling || bEndingPlay || !HasBegunPlay() || !GetWorld() ||
 		!IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed() ||
-		FindAbility(Ability.AbilityId) != &Ability)
+		!OwnsAbility(Ability))
 	{
 		return EWAbilityRequestStatus::Unavailable;
 	}
@@ -257,6 +274,16 @@ void UWSkillComponent::BeginActionRecovery(float Seconds)
 
 UWAbility* UWSkillComponent::FindAbility(FName AbilityId) const
 {
+	if (const auto* Variant = MissionAbilities.Find(AbilityId))
+		return Variant->Get();
+	return FindBaseAbility(AbilityId);
+}
+
+UWAbility* UWSkillComponent::FindBaseAbility(FName AbilityId) const
+{
+	for (const auto& Entry : UtilityAbilities)
+		if (Entry.Value->GetAbilityId() == AbilityId)
+			return Entry.Value;
 	for (UWAbility* Ability : AdditionalAbilities)
 		if (Ability->GetAbilityId() == AbilityId)
 			return Ability;
@@ -271,6 +298,12 @@ UWAbility* UWSkillComponent::FindAbility(FName AbilityId) const
 
 bool UWSkillComponent::HasActiveAbility() const
 {
+	for (const auto& Entry : UtilityAbilities)
+		if (Entry.Value->GetState() != EWAbilityState::Idle)
+			return true;
+	for (const auto& Entry : MissionAbilities)
+		if (Entry.Value->GetState() != EWAbilityState::Idle)
+			return true;
 	for (const auto& Entry : EquippedAbilities)
 		if (Entry.Value->GetState() != EWAbilityState::Idle)
 			return true;
@@ -370,28 +403,46 @@ FName UWSkillComponent::FindCircleForAbility(FName AbilityId) const
 
 void UWSkillComponent::ReleaseAbility(FName AbilityId, uint64 ExecutionId)
 {
-	if (auto* Ability = FindAbility(AbilityId))
-		Ability->ReleaseAbility(ExecutionId);
+	ReleaseInstance(AbilityId, ExecutionId);
 }
 
 UWAbility* UWSkillComponent::FindAbilityInCircle(FName CircleId) const
 {
 	if (const auto* Ability = CircleAbilities.Find(CircleId))
-		return Ability->Get();
+		return FindAbility((*Ability)->GetAbilityId());
 	// 이전 AI 슬롯 구성도 현재 런타임 관계를 사용한다. 정의의 고정 AbilityIds로 추정하지 않는다.
 	for (const auto& Entry : EquippedAbilities)
 		if (Entry.Value && FindCircleForAbility(Entry.Value->GetAbilityId()) == CircleId)
-			return Entry.Value;
+			return FindAbility(Entry.Value->GetAbilityId());
 	return nullptr;
 }
 
-bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes)
+bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes,
+	const TMap<FName, TSubclassOf<UWAbility>>& Utilities)
 {
 	if (!HasBegunPlay() || bEndingPlay || bCancelling)
 		return false;
 	TMap<FName, TObjectPtr<UWAbility>> Prepared;
+	TMap<FName, TObjectPtr<UWAbility>> PreparedUtilities;
 	TSet<FName> Ids;
-	bool bChanged = Classes.Num() != CircleAbilities.Num() || !EquippedAbilities.IsEmpty();
+	bool bChanged = Classes.Num() != CircleAbilities.Num() || Utilities.Num() != UtilityAbilities.Num() || !EquippedAbilities.IsEmpty();
+	for (const auto& Entry : Utilities)
+	{
+		const UWAbility* Definition = Entry.Value ? Entry.Value.GetDefaultObject() : nullptr;
+		if (Entry.Key.IsNone() || !Definition || Entry.Value->HasAnyClassFlags(CLASS_Abstract) ||
+			!Definition->IsDefinitionValid() || Ids.Contains(Definition->GetAbilityId()))
+			return false;
+		Ids.Add(Definition->GetAbilityId());
+		// 써클 밖 병법도 같은 소유자의 추가 스킬과 실행 ID를 중복 소유하지 않는다.
+		for (const UWAbility* Additional : AdditionalAbilities)
+			if (Additional->GetAbilityId() == Definition->GetAbilityId())
+				return false;
+		UWAbility* Instance = FindBaseAbility(Definition->GetAbilityId());
+		if (!Instance || Instance->GetClass() != Entry.Value)
+			Instance = NewObject<UWAbility>(this, Entry.Value);
+		PreparedUtilities.Add(Entry.Key, Instance);
+		bChanged |= UtilityAbilities.FindRef(Entry.Key) != Instance;
+	}
 	for (const auto& Entry : Classes)
 	{
 		const UWAbility* Definition = Entry.Value ? Entry.Value.GetDefaultObject() : nullptr;
@@ -402,7 +453,7 @@ bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbilit
 		for (const UWAbility* Additional : AdditionalAbilities)
 			if (Additional->GetAbilityId() == Definition->GetAbilityId())
 				return false;
-		UWAbility* Instance = FindAbility(Definition->GetAbilityId());
+		UWAbility* Instance = FindBaseAbility(Definition->GetAbilityId());
 		if (!Instance || Instance->GetClass() != Entry.Value)
 			Instance = NewObject<UWAbility>(this, Entry.Value);
 		Prepared.Add(Entry.Key, Instance);
@@ -410,19 +461,86 @@ bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbilit
 	}
 	if (!bChanged)
 		return true;
+	// 미션 중에는 원래 기본형과 써클 관계를 유지한다. 동일 구성의 진행 갱신은 위에서 허용한다.
+	if (bLoadoutLocked || !MissionAbilities.IsEmpty())
+		return false;
 	// 이동한 인스턴스는 그대로 둔다. 해제/교체된 실행만 취소하며 쿨다운은 지우지 않는다.
 	TGuardValue<bool> Guard(bCancelling, true);
 	TArray<TObjectPtr<UWAbility>> Previous;
 	CircleAbilities.GenerateValueArray(Previous);
+	for (const auto& Entry : UtilityAbilities)
+		Previous.AddUnique(Entry.Value);
 	for (const auto& Entry : EquippedAbilities)
 		Previous.AddUnique(Entry.Value);
 	for (UWAbility* Ability : Previous)
-		if (!Prepared.FindKey(Ability))
+		if (!Prepared.FindKey(Ability) && !PreparedUtilities.FindKey(Ability))
 			Ability->CancelAbility(Ability->GetActiveExecutionId());
 	if (bEndingPlay || !IsValid(GetOwner()) || GetOwner()->IsActorBeingDestroyed())
 		return false;
 	EquippedAbilities.Empty();
 	CircleAbilities = MoveTemp(Prepared);
+	UtilityAbilities = MoveTemp(PreparedUtilities);
 	OnLoadoutChanged.Broadcast();
 	return true;
+}
+
+bool UWSkillComponent::OwnsAbility(const UWAbility& Ability) const
+{
+	return FindBaseAbility(Ability.GetAbilityId()) == &Ability || MissionAbilities.FindRef(Ability.GetAbilityId()) == &Ability;
+}
+
+void UWSkillComponent::ReleaseInstance(FName AbilityId, uint64 ExecutionId)
+{
+	// 입력 해제는 시작했던 실행 ID로 전달한다. 선택 전 실행의 해제를 새 인스턴스에만 보내지 않는다.
+	if (auto* Base = FindBaseAbility(AbilityId))
+		Base->ReleaseAbility(ExecutionId);
+	if (UWAbility* Variant = MissionAbilities.FindRef(AbilityId))
+		Variant->ReleaseAbility(ExecutionId);
+}
+
+bool UWSkillComponent::CanApplyMissionVariant(const FWSpellVariantDefinition& Definition) const
+{
+	if (!HasBegunPlay() || !bSkillsEnabled || bEndingPlay || bCancelling || !MissionAbilities.IsEmpty() ||
+		!Definition.Homing.IsValid() || Definition.DisplayName.IsEmpty() || Definition.Description.IsEmpty() ||
+		(!Definition.Homing.bEnabled && Definition.ExecutionClass.IsNull()))
+		return false;
+	const auto* Base = FindBaseAbility(Definition.BaseAbilityId);
+	if (!Base || FindCircleForAbility(Definition.BaseAbilityId).IsNone())
+		return false;
+	UClass* Class = Definition.ExecutionClass.IsNull() ? Base->GetClass() : Definition.ExecutionClass.LoadSynchronous();
+	if (!Class || Class->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
+		return false;
+	const auto* Defaults = Class->GetDefaultObject<UWAbility>();
+	return Defaults && Defaults->IsDefinitionValid() && Defaults->SupportsMissionVariant(Definition);
+}
+
+bool UWSkillComponent::ApplyMissionVariant(const FWSpellVariantDefinition& Definition)
+{
+	if (!CanApplyMissionVariant(Definition))
+		return false;
+	const auto* Base = FindBaseAbility(Definition.BaseAbilityId);
+	UClass* Class = Definition.ExecutionClass.IsNull() ? Base->GetClass() : Definition.ExecutionClass.LoadSynchronous();
+	// 기본형은 BP 기본값만 복사한다. 진행 중 타이머·실행 상태를 복제하지 않는다.
+	auto* Prepared = NewObject<UWAbility>(this, Class);
+	Prepared->AbilityId = Definition.BaseAbilityId;
+	Prepared->AllowedSlot = Base->AllowedSlot;
+	if (!Prepared->ConfigureMissionVariant(Definition))
+		return false;
+	MissionAbilities.Add(Definition.BaseAbilityId, Prepared);
+	UE_LOG(LogWSkills, Log, TEXT("MissionVariant applied base=%s class=%s cooldownRemaining=%.3f"),
+		*Definition.BaseAbilityId.ToString(), *GetNameSafe(Class), GetCooldownRemaining(Definition.BaseAbilityId));
+	OnLoadoutChanged.Broadcast();
+	return true;
+}
+
+void UWSkillComponent::ClearMissionVariants()
+{
+	// 미션 종료가 먼저 전체 실행을 취소한다. 독립 호출도 변주 타이머/빔을 남기지 않는다.
+	TGuardValue<bool> Guard(bCancelling, true);
+	for (const auto& Entry : MissionAbilities)
+		Entry.Value->CancelAbility(Entry.Value->GetActiveExecutionId());
+	const bool bChanged = !MissionAbilities.IsEmpty();
+	MissionAbilities.Empty();
+	if (bChanged)
+		OnLoadoutChanged.Broadcast();
 }

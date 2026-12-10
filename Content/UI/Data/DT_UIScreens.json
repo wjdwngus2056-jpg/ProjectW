@@ -18,12 +18,6 @@
     "ZOrder": 0
   },
   {
-    "Name": "Progression.SkillTree",
-    "Layer": "Menu",
-    "WidgetClass": "/Game/UI/SkillTree/WBP_SkillTree.WBP_SkillTree_C",
-    "ZOrder": 0
-  },
-  {
     "Name": "Station.MissionBoard",
     "Layer": "Menu",
     "WidgetClass": "/Game/UI/Mission/WBP_MissionBoard.WBP_MissionBoard_C",
@@ -34,5 +28,17 @@
     "Layer": "Menu",
     "WidgetClass": "/Game/UI/Rewards/WBP_RuneReward.WBP_RuneReward_C",
     "ZOrder": 30
+  },
+  {
+    "Name": "Mission.SpellVariant",
+    "Layer": "Menu",
+    "WidgetClass": "/Game/UI/Rewards/WBP_SpellVariant.WBP_SpellVariant_C",
+    "ZOrder": 30
+  },
+  {
+    "Name": "Loadout.Basic",
+    "Layer": "Menu",
+    "WidgetClass": "/Game/UI/Loadout/WBP_BasicLoadout.WBP_BasicLoadout_C",
+    "ZOrder": 20
   }
 ]

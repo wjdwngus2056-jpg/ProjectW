@@ -12,6 +12,7 @@
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "TimerManager.h"
+#include "EngineUtils.h"
 
 UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_WSkill_Type_Projectile, "Skill.Type.Projectile");
 
@@ -26,6 +27,8 @@ UWAbility_Bolt::UWAbility_Bolt()
 
 bool UWAbility_Bolt::CanActivateCustom(const FWAbilityContext& Context) const
 {
+	if (!Homing.IsValid())
+		return false;
 	if (!ProjectileClass || ProjectileClass->HasAnyClassFlags(CLASS_Abstract) ||
 		!FMath::IsFinite(MaxRange) || MaxRange < 0.0f || !FMath::IsFinite(WindupSeconds) || WindupSeconds < 0.0f)
 	{
@@ -85,6 +88,8 @@ FVector UWAbility_Bolt::ResolveLaunchDirection(const FWAbilityContext& Context, 
 
 void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 {
+	// 지연/연사 중 선택이 바뀌어도 이 실행은 시작 시점의 설정을 유지한다.
+	ExecutionHoming = Homing;
 	AActor* Caster = GetAbilityOwner();
 	const FVector Origin = Caster->GetActorLocation();
 	const FVector Direction = ResolveLaunchDirection(Context, Caster, Origin);
@@ -164,6 +169,7 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Origin, FVector Di
 	Projectile->SetDamage(Damage);
 	Projectile->SetMaxTravelDistance(MaxRange);
 	Projectile->SetImpactCue(ImpactCue);
+	Projectile->SetHomingTarget(FindHomingTarget(Context, Origin, Direction), ExecutionHoming.Acceleration);
 	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
 	const float FinalSuppression = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPower);
 	Projectile->SetEnvironmentalImpact(AbilityTags, FinalSuppression,
@@ -194,4 +200,54 @@ void UWAbility_Bolt::OnEnd(bool bCancelled)
 	WindupPresentation.Stop();
 	RemainingShots = 0;
 	TelegraphId = 0;
+}
+
+bool UWAbility_Bolt::ConfigureMissionVariant(const FWSpellVariantDefinition& Definition)
+{
+	if (GetState() != EWAbilityState::Idle || !Definition.Homing.IsValid())
+		return false;
+	Homing = Definition.Homing;
+	return true;
+}
+
+bool UWAbility_Bolt::SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const
+{
+	return Definition.Homing.IsValid();
+}
+
+AActor* UWAbility_Bolt::FindHomingTarget(const FWAbilityContext& Context, const FVector& Origin, const FVector& Direction) const
+{
+	if (!ExecutionHoming.bEnabled)
+		return nullptr;
+	AActor* Caster = GetAbilityOwner();
+	const double MinimumDot = FMath::Cos(FMath::DegreesToRadians(ExecutionHoming.HalfAngleDegrees));
+	auto Eligible = [&](AActor* Target)
+	{
+		if (!WCombatQueries::IsLivingHostile(Caster, Target) || !Target->GetRootComponent())
+			return false;
+		const FVector Offset = Target->GetActorLocation() - Origin;
+		return Offset.SizeSquared() <= FMath::Square(ExecutionHoming.AcquisitionRange) &&
+			FVector::DotProduct(Direction, Offset.GetSafeNormal()) >= MinimumDot &&
+			WCombatQueries::HasClearSkillPath(Caster, Target->GetActorLocation(), Target);
+	};
+	// AI의 명시 대상도 같은 거리·전방·시야 조건을 통과해야 한다.
+	if (Eligible(Context.TargetActor.Get()))
+		return Context.TargetActor.Get();
+	AActor* Best = nullptr;
+	double BestScore = -2;
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+	{
+		if (!Eligible(*It))
+			continue;
+		const FVector Offset = It->GetActorLocation() - Origin;
+		const double Score = FVector::DotProduct(Direction, Offset.GetSafeNormal()) - Offset.Size() * 0.00001;
+		if (Score > BestScore)
+		{
+			Best = *It;
+			BestScore = Score;
+		}
+	}
+	// 대상 없음은 원래 조준·발사 방향을 바꾸지 않는 직진 경로다.
+	UE_LOG(LogWSkills, Verbose, TEXT("Bolt homing acquired=%s"), *GetNameSafe(Best));
+	return Best;
 }

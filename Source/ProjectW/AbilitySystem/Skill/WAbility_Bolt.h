@@ -6,6 +6,7 @@
 #include "Engine/DataTable.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
+#include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
 #include "WAbility_Bolt.generated.h"
 
 class AWBoltProjectile;
@@ -19,6 +20,8 @@ class PROJECTW_API UWAbility_Bolt : public UWAbility
 public:
 	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression }; }
 	UWAbility_Bolt();
+	virtual bool ConfigureMissionVariant(const FWSpellVariantDefinition& Definition) override;
+	virtual bool SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const override;
 
 	/** 0이면 기존 볼트처럼 AI 자동 선택에서 제외한다. */
 	virtual float GetAIUseRange() const override { return MaxRange; }
@@ -31,6 +34,13 @@ protected:
 private:
 	FVector ResolveLaunchDirection(const FWAbilityContext& Context, AActor* Caster, const FVector& Origin) const;
 	void Launch(FWAbilityContext Context, FVector Origin, FVector Direction);
+	AActor* FindHomingTarget(const FWAbilityContext& Context, const FVector& Origin, const FVector& Direction) const;
+
+	/** 기본값 false. 명시적인 변주/정의에서만 활성화하며 실행 중 변경하지 않는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Homing")
+	FWBoltHomingSettings Homing;
+
+	FWBoltHomingSettings ExecutionHoming;
 
 	/** 단발 기본값은 유지한다. 보스 변형만 3~5회로 설정하고 한 실행/쿨다운으로 발사한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Burst", meta = (ClampMin = "1", ClampMax = "32"))

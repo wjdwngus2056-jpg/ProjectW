@@ -1,0 +1,183 @@
+// Copyright (C) 2026 TeamW. All Rights Reserved.
+#include "WBasicLoadoutUIBridge.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
+#include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+#include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
+#include "ProjectW/Systems/Progression/WPlayerProgression.h"
+#include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
+#include "ProjectW/UI/Screens/WMenuHost.h"
+
+void UWBasicLoadoutUIBridge::Initialize(APlayerController* Owner, UWMenuHost* Host)
+{
+	Shutdown();
+	if (!Owner || !Owner->IsLocalController() || !Host)
+		return;
+	Controller = Owner;
+	MenuHost = Host;
+	Progression = Owner->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>();
+	Host->OnOpened.AddUObject(this, &ThisClass::Opened);
+	Host->OnClosed.AddUObject(this, &ThisClass::Closed);
+	Owner->OnPossessedPawnChanged.AddDynamic(this, &ThisClass::PawnChanged);
+	if (Progression.IsValid())
+		Progression->OnChanged.AddUObject(this, &ThisClass::Refresh);
+	PawnChanged(nullptr, Owner->GetPawn());
+}
+
+void UWBasicLoadoutUIBridge::PawnChanged(APawn* OldPawn, APawn* NewPawn)
+{
+	if (Screen.IsValid() && MenuHost.IsValid())
+		MenuHost->CloseMenu();
+	if (Skills.IsValid())
+		Skills->OnLoadoutChanged.RemoveAll(this);
+	Skills = NewPawn ? NewPawn->FindComponentByClass<UWSkillComponent>() : nullptr;
+	if (Skills.IsValid())
+		Skills->OnLoadoutChanged.AddUObject(this, &ThisClass::Refresh);
+}
+
+void UWBasicLoadoutUIBridge::ToggleLoadout()
+{
+	if (!MenuHost.IsValid() || !Controller.IsValid() || !Progression.IsValid() || !Progression->IsReady())
+		return;
+	if (MenuHost->IsOpenOrLoading())
+		MenuHost->CloseMenu();
+	else
+		MenuHost->OpenMenu(TEXT("Loadout.Basic"), UWBasicLoadoutWidget::StaticClass());
+}
+
+void UWBasicLoadoutUIBridge::Opened(FName Id, UWMenuWidget* Menu)
+{
+	if (Id != TEXT("Loadout.Basic"))
+		return;
+	Screen = Cast<UWBasicLoadoutWidget>(Menu);
+	if (Screen.IsValid())
+	{
+		Screen->OnSlotRequested.AddUObject(this, &ThisClass::SelectSlot);
+		Screen->OnBasicRequested.AddUObject(this, &ThisClass::Choose);
+		Refresh();
+	}
+}
+
+void UWBasicLoadoutUIBridge::Closed()
+{
+	if (Screen.IsValid())
+	{
+		Screen->OnSlotRequested.RemoveAll(this);
+		Screen->OnBasicRequested.RemoveAll(this);
+	}
+	Screen.Reset();
+	SelectedTarget = NAME_None;
+	Result = FText::GetEmpty();
+}
+
+void UWBasicLoadoutUIBridge::SelectSlot(FName Target)
+{
+	SelectedTarget = Target;
+	Result = FText::GetEmpty();
+	Refresh();
+}
+
+void UWBasicLoadoutUIBridge::Refresh()
+{
+	if (!Screen.IsValid() || !Progression.IsValid() || !Controller.IsValid())
+		return;
+	const auto& Rules = Progression->GetLoadoutRules();
+	const auto& State = Progression->GetState();
+	const auto* Input = Controller->GetPawn() ? Controller->GetPawn()->FindComponentByClass<UWHotbarInputComponent>() : nullptr;
+	const bool bEditable = Progression->CanEditLoadout();
+	FWBasicLoadoutView View;
+	View.TargetId = SelectedTarget;
+	View.bPickerOpen = !SelectedTarget.IsNone();
+	View.Guidance = WEnhancementPresentation::Text(bEditable ? TEXT("Loadout.Guidance") : TEXT("Loadout.Locked"));
+	View.Result = Result;
+	PresentedRevision = Progression->GetRevision();
+	auto KeyText = [&](FName Role)
+	{
+		return Input ? Input->GetKey(Role).GetDisplayName() : Rules.GetHotbar().FindChecked(Role).DefaultKey.GetDisplayName();
+	};
+	auto Fill = [&](FWBasicSlotView& Slot, FName Id)
+	{
+		const auto* Basic = Rules.GetBasicSkills().Find(Id);
+		Slot.Name = Basic ? Basic->DisplayName : WEnhancementPresentation::Text(TEXT("Loadout.Empty"));
+		Slot.Tooltip = Basic ? Basic->Description : FText::GetEmpty();
+		if (Basic)
+		{
+			Slot.Key = KeyText(Basic->HotbarSlotId);
+			Slot.Icon = Basic->Icon;
+		}
+	};
+	for (FName Id : Rules.OrderedCircles())
+	{
+		const auto& Circle = Rules.GetCircles()[Id];
+		FWBasicSlotView Slot;
+		Slot.WidgetName = FName(*FString::Printf(TEXT("Circle%dSlot"), Circle.DisplayOrder));
+		Slot.RequestId = Circle.SkillSlotId;
+		Fill(Slot, State.CircleNodes.FindRef(Id));
+		View.Slots.Add(Slot);
+		if (SelectedTarget == Circle.SkillSlotId)
+			View.PickerTitle = Circle.DisplayName;
+	}
+	FWBasicSlotView Scout;
+	Scout.WidgetName = TEXT("ScoutSlot");
+	Scout.RequestId = TEXT("Hotbar.5");
+	Fill(Scout, State.HotbarNodes.FindRef(Scout.RequestId));
+	View.Slots.Add(Scout);
+	const bool bScout = SelectedTarget == Scout.RequestId;
+	if (bScout)
+		View.PickerTitle = Rules.GetHotbar().FindChecked(Scout.RequestId).DisplayName;
+	for (FName Id : Rules.OrderedBasics())
+	{
+		const auto& Basic = Rules.GetBasicSkills()[Id];
+		if (!Basic.AllowedCharacterTypes.IsEmpty() || Basic.bUsesCircle == bScout)
+			continue;
+		FWBasicSlotView Candidate;
+		Fill(Candidate, Id);
+		Candidate.RequestId = Id;
+		Candidate.bEnabled = bEditable;
+		Candidate.Detail = Basic.Description;
+		View.Candidates.Add(Candidate);
+	}
+	Screen->Apply(View);
+}
+
+void UWBasicLoadoutUIBridge::Choose(FName Target, FName BasicId)
+{
+	if (!Screen.IsValid() || !Progression.IsValid() || !Controller.IsValid() || !Skills.IsValid() ||
+		Controller->GetPawn() != Skills->GetOwner() || Target != SelectedTarget)
+		return;
+	const auto Status = Progression->TryChooseBasic(Progression->GetOwnerId(), PresentedRevision, BasicId, Target);
+	Result = WEnhancementPresentation::Text(TEXT("Loadout.Result.") + StaticEnum<EWProgressionResult>()->GetNameStringByValue(static_cast<int64>(Status)));
+	if (Status == EWProgressionResult::Accepted)
+		SelectedTarget = NAME_None;
+	Refresh();
+}
+
+void UWBasicLoadoutUIBridge::Shutdown()
+{
+	if (Screen.IsValid() && MenuHost.IsValid())
+		MenuHost->CloseMenu();
+	if (MenuHost.IsValid())
+	{
+		MenuHost->OnOpened.RemoveAll(this);
+		MenuHost->OnClosed.RemoveAll(this);
+	}
+	if (Controller.IsValid())
+		Controller->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::PawnChanged);
+	if (Progression.IsValid())
+		Progression->OnChanged.RemoveAll(this);
+	if (Skills.IsValid())
+		Skills->OnLoadoutChanged.RemoveAll(this);
+	Closed();
+	Skills.Reset();
+	Progression.Reset();
+	Controller.Reset();
+	MenuHost.Reset();
+}
+
+void UWBasicLoadoutUIBridge::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Shutdown();
+	Super::EndPlay(Reason);
+}

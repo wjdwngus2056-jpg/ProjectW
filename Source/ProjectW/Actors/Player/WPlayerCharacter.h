@@ -18,6 +18,7 @@ class UWInventoryComponent;
 class UWHotbarInputComponent;
 class UCurveFloat;
 class UWRuneRewardSession;
+class UWMissionVariantComponent;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -42,6 +43,10 @@ public:
 	void SetMovementReferenceYaw(float NewYaw);
 	
 private:
+	/** 미션 한정 변주 선택만 보관한다. 장착 저장과 입력 배정은 기존 소유자를 사용한다. */
+	UPROPERTY(VisibleAnywhere, Category = "Ability")
+	TObjectPtr<UWMissionVariantComponent> MissionVariants;
+
 	/** 보상 선택 요청 연결만 소유하며 강화석 후보는 월드 오브젝트에 남긴다. */
 	UPROPERTY(VisibleAnywhere, Category="Items")
 	TObjectPtr<UWRuneRewardSession> RuneRewardSession;

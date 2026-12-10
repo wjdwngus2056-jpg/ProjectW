@@ -4,6 +4,7 @@
 
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
 
@@ -11,6 +12,17 @@ bool UWAbility::IsDefinitionValid() const
 {
 	return !AbilityId.IsNone() && FMath::IsFinite(BaseCooldownSeconds) && BaseCooldownSeconds >= 0 &&
 		(AllowedSlot == EWAbilitySlot::BasicAttack || AllowedSlot == EWAbilitySlot::SpecialAttack);
+}
+
+bool UWAbility::ConfigureMissionVariant(const FWSpellVariantDefinition& Definition)
+{
+	// 유도를 지원하지 않는 실행에 설정을 조용히 버리지 않고 잘못된 데이터를 거부한다.
+	return State == EWAbilityState::Idle && SupportsMissionVariant(Definition);
+}
+
+bool UWAbility::SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const
+{
+	return !Definition.Homing.bEnabled;
 }
 
 UWorld* UWAbility::GetWorld() const

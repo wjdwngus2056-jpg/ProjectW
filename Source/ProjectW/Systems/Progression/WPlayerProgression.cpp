@@ -3,6 +3,9 @@
 #include "Engine/LocalPlayer.h"
 #include "ProjectW/Mission/Data/WMissionRuntime.h"
 #include "WProgressionSaveStore.h"
+#include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "GameFramework/PlayerController.h"
+#include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 
 DEFINE_LOG_CATEGORY(LogWProgression);
 
@@ -20,8 +23,9 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	for (const auto& Entry : Rules.GetNodes())
 		EffectDefinitions.Add(Entry.Value.Effect.Get());
-	if (!LoadoutRules.Initialize(GetDefault<UWItemSettings>()->CircleTable.LoadSynchronous(),
-		GetDefault<UWLoadoutSettings>()->HotbarTable.LoadSynchronous(), Rules, LastError))
+	BasicTable = GetDefault<UWLoadoutSettings>()->BasicSkillTable.LoadSynchronous();
+	if (!LoadoutRules.InitializeBasics(GetDefault<UWItemSettings>()->CircleTable.LoadSynchronous(),
+		GetDefault<UWLoadoutSettings>()->HotbarTable.LoadSynchronous(), BasicTable, LastError))
 	{
 		UE_LOG(LogWProgression, Error, TEXT("Loadout definitions: %s"), *LastError);
 		return;
@@ -32,17 +36,31 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		UE_LOG(LogWProgression, Error, TEXT("Progression load blocked: %s"), *LastError);
 		return;
 	}
-	// 낙수격의 새 선행은 무료 기본 노드다. 디스크 로드 성공 뒤 사본에만 보강하고 검증한다.
-	// 손상 저장·다른 누락 선행은 복구로 가장하지 않으며 이전 은행과 사용자 선택을 보존한다.
+	// 디스크 로드 성공 뒤 사본에만 기본형 장착을 이행한다. 이전 은행과 유효한 위치는 보존한다.
 	auto Candidate = State;
+	if (Candidate.LoadoutVersion < 0 || Candidate.LoadoutVersion > 2)
+	{
+		LastError = TEXT("Unsupported loadout save version");
+		UE_LOG(LogWProgression, Error, TEXT("Progression load blocked: %s"), *LastError);
+		return;
+	}
+	bool bArchived = false;
+	// 트리 내용은 새로 만들 예정이다. 이전 습득 이력은 삭제 대신 보관하며 현재 효과에서만 제외한다.
+	for (FName Id : State.LearnedNodes)
+		if (!Rules.GetNodes().Contains(Id))
+		{
+			Candidate.ArchivedLearnedNodes.Add(Id);
+			Candidate.LearnedNodes.Remove(Id);
+			bArchived = true;
+		}
 	const bool bAdded = Rules.AddInitialNodes(Candidate);
-	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.Validate(Candidate, Rules, LastError))
+	const bool bMigrated = LoadoutRules.MigrateBasics(Candidate);
+	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.ValidateBasics(Candidate, LastError))
 	{
 		UE_LOG(LogWProgression, Error, TEXT("Progression validation blocked: %s"), *LastError);
 		return;
 	}
-	const bool bMigrated = LoadoutRules.Migrate(Candidate, Rules, Revision > 0);
-	if ((bAdded || bMigrated) && Commit(Candidate) != EWProgressionResult::Accepted)
+	if ((bAdded || bMigrated || bArchived) && Commit(Candidate) != EWProgressionResult::Accepted)
 		return;
 	bReady = true;
 	UE_LOG(LogWProgression, Log, TEXT("Progression ready revision=%lld currency=%lld learned=%d receipts=%d"),
@@ -55,13 +73,14 @@ void UWPlayerProgression::Deinitialize()
 	OnChanged.Clear();
 	EffectDefinitions.Empty();
 	NodeTable = nullptr;
+	BasicTable = nullptr;
 	Super::Deinitialize();
 }
 
 EWProgressionResult UWPlayerProgression::Commit(const FWProgressionState& Candidate)
 {
 	FString Error;
-	if (!Rules.ValidateState(Candidate, Error) || !LoadoutRules.Validate(Candidate, Rules, Error))
+	if (!Rules.ValidateState(Candidate, Error) || !LoadoutRules.ValidateBasics(Candidate, Error))
 	{
 		LastError = Error;
 		return EWProgressionResult::InvalidState;
@@ -98,6 +117,8 @@ EWProgressionResult UWPlayerProgression::TryPurchase(FName NodeId)
 
 EWProgressionResult UWPlayerProgression::TryEquip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot)
 {
+	if (!CanEditLoadout())
+		return EWProgressionResult::Unavailable;
 	// 구형 화면의 요청은 새 저장에 섞지 않는다. 서클·단축바는 별도 안정 ID를 사용한다.
 	if (State.LoadoutVersion != 0)
 		return EWProgressionResult::WrongSlot;
@@ -118,25 +139,57 @@ EWProgressionResult UWPlayerProgression::TryEquip(const FWLearnedSkillDrag& Requ
 
 EWProgressionResult UWPlayerProgression::CanPlaceSkill(const FWLearnedSkillDrag& Request, FName Target, bool bHotbar) const
 {
-	if (!bReady)
+	if (!bReady || !CanEditLoadout())
 		return EWProgressionResult::Unavailable;
+	if (Request.OwnerId != OwnerId || Request.Revision != Revision)
+		return EWProgressionResult::StaleRequest;
 	auto Candidate = State;
-	return LoadoutRules.Place(Candidate, Rules, Request, OwnerId, Revision, Target, bHotbar);
+	return LoadoutRules.PlaceBasic(Candidate, Request.NodeId, Target);
 }
 
 EWProgressionResult UWPlayerProgression::TryPlaceSkill(const FWLearnedSkillDrag& Request, FName Target, bool bHotbar)
 {
-	if (!bReady || bTransaction)
+	if (!bReady || bTransaction || !CanEditLoadout())
 		return bTransaction ? EWProgressionResult::Busy : EWProgressionResult::Unavailable;
 	TGuardValue<bool> Guard(bTransaction, true);
 	auto Candidate = State;
-	const auto Result = LoadoutRules.Place(Candidate, Rules, Request, OwnerId, Revision, Target, bHotbar);
+	if (Request.OwnerId != OwnerId || Request.Revision != Revision)
+		return EWProgressionResult::StaleRequest;
+	const auto Result = LoadoutRules.PlaceBasic(Candidate, Request.NodeId, Target);
 	if (Result != EWProgressionResult::Accepted)
 		return Result;
 	if (State.CircleNodes.OrderIndependentCompareEqual(Candidate.CircleNodes) &&
 		State.HotbarNodes.OrderIndependentCompareEqual(Candidate.HotbarNodes))
 		return EWProgressionResult::Accepted;
 	return Commit(Candidate);
+}
+
+FWSkillTreeBenefits UWPlayerProgression::GetBenefits() const
+{
+	auto Benefits = bReady ? Rules.GetBenefits(State) : FWSkillTreeBenefits();
+	if (bReady)
+		for (const auto& Entry : LoadoutRules.GetBasicSkills())
+			if (Entry.Value.AllowedCharacterTypes.IsEmpty())
+				Benefits.AbilitiesByNode.Add(Entry.Key, Entry.Value.AbilityClass.LoadSynchronous());
+	return Benefits;
+}
+
+bool UWPlayerProgression::CanEditLoadout() const
+{
+	const auto* Player = GetLocalPlayer();
+	const UWorld* World = Player ? Player->GetWorld() : nullptr;
+	const auto* PC = Player && World ? Player->GetPlayerController(const_cast<UWorld*>(World)) : nullptr;
+	// 입력·위젯 상태를 신뢰하지 않는다. 미션 준비/연출/진행/결과 모두 기본형 변경을 거부한다.
+	return bReady && World && World->GetAuthGameMode<AWFireStationGameMode>() && PC && PC->GetPawn();
+}
+
+EWProgressionResult UWPlayerProgression::TryChooseBasic(FGuid RequestOwner, int64 RequestRevision, FName BasicId, FName Target)
+{
+	FWLearnedSkillDrag Request;
+	Request.OwnerId = RequestOwner;
+	Request.Revision = RequestRevision;
+	Request.NodeId = BasicId;
+	return TryPlaceSkill(Request, Target, LoadoutRules.GetHotbar().Contains(Target));
 }
 
 EWProgressionResult UWPlayerProgression::TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount)

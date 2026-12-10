@@ -45,13 +45,14 @@ FWCircleLoadoutView WBuildCircleLoadoutView(APlayerController* Controller)
 		Slot.Drag.OwnerId = Profile->GetOwnerId();
 		Slot.Drag.Revision = Profile->GetRevision();
 		Slot.Drag.NodeId = NodeId;
-		const auto* Node = Profile->GetRules().GetNodes().Find(NodeId);
+		const auto* Node = Profile->GetLoadoutRules().GetBasicSkills().Find(NodeId);
 		const auto* Class = Benefits.AbilitiesByNode.Find(NodeId);
 		const auto* Ability = Class && Skills ? Skills->FindAbility(Class->GetDefaultObject()->GetAbilityId()) : nullptr;
-		Slot.bAvailable = Ability && Ability->GetClass() == *Class;
+		// 미션 변주는 기본형 ID의 실행만 바꾸므로 클래스가 달라도 장착 상태와 입력 배정은 유지된다.
+		Slot.bAvailable = Ability != nullptr;
 		if (Class && Class->GetDefaultObject())
 		{
-			const auto* Definition = Class->GetDefaultObject();
+			const auto* Definition = Ability ? Ability : Class->GetDefaultObject();
 			Slot.AbilityId = Definition->GetAbilityId();
 			Slot.TagText = WEnhancementPresentation::Tags(Definition->GetAbilityTags());
 			Slot.Tooltip = WEnhancementPresentation::SkillTooltip(*Definition, Node ? Node->Description : FText::GetEmpty());

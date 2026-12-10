@@ -9,6 +9,7 @@
 #include "WSkillComponent.generated.h"
 
 class UWAbility;
+struct FWSpellVariantDefinition;
 
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWAbilityEnded, FName, uint64, bool);
 DECLARE_MULTICAST_DELEGATE(FWLoadoutChanged);
@@ -37,7 +38,10 @@ public:
 	bool TryEquipAbility(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass);
 
 	/** 플레이어의 서클 구성 전체를 적용한다. 이동한 인스턴스와 ID별 쿨다운은 유지한다. */
-	bool ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes);
+	bool ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes,
+		const TMap<FName, TSubclassOf<UWAbility>>& Utilities = {});
+	/** 미션 진입의 초기 장착 직후 잠근다. 변주 오버레이에는 영향을 주지 않는다. */
+	void LockLoadout() { bLoadoutLocked = true; }
 	FName FindCircleForAbility(FName AbilityId) const;
 	UWAbility* FindAbility(FName AbilityId) const;
 	/** UI와 강화석은 입력 슬롯과 독립적인 실제 써클의 장착 인스턴스를 조회한다. */
@@ -45,6 +49,11 @@ public:
 	FWAbilityRequestResult TryActivateAbility(FName AbilityId, const FWAbilityContext& Request);
 	void ReleaseAbility(FName AbilityId, uint64 ExecutionId);
 	FWLoadoutChanged OnLoadoutChanged;
+
+	/** 미션 실행만 덧씌운다. 원본 장착·입력·쿨다운을 바꾸지 않으며 초회 선택은 한 번이다. */
+	bool CanApplyMissionVariant(const FWSpellVariantDefinition& Definition) const;
+	bool ApplyMissionVariant(const FWSpellVariantDefinition& Definition);
+	void ClearMissionVariants();
 
 	/** 슬롯 외 AI 구성도 같은 실행·쿨다운·취소 경로를 사용한다. */
 	bool HasActiveAbility() const;
@@ -72,6 +81,9 @@ protected:
 private:
 	friend class UWAbility;
 	void InitializeSlot(EWAbilitySlot Slot, TSubclassOf<UWAbility> AbilityClass);
+	UWAbility* FindBaseAbility(FName AbilityId) const;
+	bool OwnsAbility(const UWAbility& Ability) const;
+	void ReleaseInstance(FName AbilityId, uint64 ExecutionId);
 	FWAbilityRequestResult ActivateInstance(UWAbility* Ability, const FWAbilityContext& Request);
 	EWAbilityRequestStatus CanUseAbility(const UWAbility& Ability) const;
 	void StartAbilityCooldown(const UWAbility& Ability, float Duration);
@@ -105,6 +117,14 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UWAbility>> CircleAbilities;
 
+	/** 써클을 사용하지 않는 기본형도 같은 실행·취소 경로를 사용한다. 강화석 연결은 만들지 않는다. */
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UWAbility>> UtilityAbilities;
+
+	/** 런타임 오버레이만 보유한다. 기본 장착 맵과 영구 진행도에는 기록하지 않는다. */
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UWAbility>> MissionAbilities;
+
 	// 기존 AI 구성도 현재 장착 인스턴스와 서클 관계를 초기화해 사용한다.
 	TMap<FName, FName> LegacyCircles;
 
@@ -115,4 +135,5 @@ private:
 	bool bSkillsEnabled = true;
 	bool bCancelling = false;
 	bool bEndingPlay = false;
+	bool bLoadoutLocked = false;
 };

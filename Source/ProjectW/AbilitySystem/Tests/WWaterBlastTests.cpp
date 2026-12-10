@@ -9,7 +9,6 @@
 #include "Misc/AutomationTest.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
-#include "ProjectW/AbilitySystem/Progression/WSkillTreeRules.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
@@ -27,22 +26,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWWaterBlastTest, "ProjectW.Skills.WaterBlast",
 
 bool FWWaterBlastTest::RunTest(const FString& Parameters)
 {
-	UDataTable* Tree = LoadObject<UDataTable>(nullptr, TEXT("/Game/AbilitySystem/Progression/DT_SkillTree.DT_SkillTree"));
-	FWSkillTreeRules Rules;
-	TArray<FString> Errors;
-	if (!TestTrue(TEXT("The shipped skill tree is valid"), Rules.Initialize(Tree, Errors)))
-	{
-		return false;
-	}
-
-	FWProgressionState Progress;
-	Progress.Currency = 100;
-	const FName BlastNode(TEXT("Fire.WaterBlast"));
-	TestEqual(TEXT("Blast requires the Water Bolt node"), Rules.CanPurchase(Progress, BlastNode), EWProgressionResult::MissingPrerequisite);
-	Progress.LearnedNodes.Add(TEXT("Fire.BasicBolt"));
-	TestEqual(TEXT("Water Bolt unlocks purchase of Blast"), Rules.Purchase(Progress, BlastNode), EWProgressionResult::Accepted);
-	const auto BlastClass = Rules.GetBenefits(Progress).AbilitiesByNode.FindRef(BlastNode);
-	if (!TestTrue(TEXT("Learnable definition uses the common Water Blast class"), BlastClass && BlastClass->IsChildOf(UWAbility_WaterBlast::StaticClass())))
+	// 진압포는 트리 습득 대신 미션 변주가 참조하는 실행 에셋으로 유지한다.
+	const auto BlastClass = LoadClass<UWAbility>(nullptr, TEXT("/Game/AbilitySystem/Prototype/AS_PrototypeWaterBlast.AS_PrototypeWaterBlast_C"));
+	if (!TestTrue(TEXT("Variant execution uses the common Water Blast class"), BlastClass && BlastClass->IsChildOf(UWAbility_WaterBlast::StaticClass())))
 	{
 		return false;
 	}

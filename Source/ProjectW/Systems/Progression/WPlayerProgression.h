@@ -39,7 +39,11 @@ public:
 	const FWCircleLoadoutRules& GetLoadoutRules() const { return LoadoutRules; }
 	const FGuid& GetOwnerId() const { return OwnerId; }
 	int64 GetRevision() const { return Revision; }
-	FWSkillTreeBenefits GetBenefits() const { return bReady ? Rules.GetBenefits(State) : FWSkillTreeBenefits(); }
+	FWSkillTreeBenefits GetBenefits() const;
+
+	/** 화면 표시와 독립적으로 현재 플레이어가 거점에 있을 때만 장착 요청을 허용한다. */
+	bool CanEditLoadout() const;
+	EWProgressionResult TryChooseBasic(FGuid RequestOwner, int64 RequestRevision, FName BasicId, FName Target);
 
 	/** UI는 ID만 전달한다. 잔액·선행·중복을 재검사하고 저장 성공 뒤 한 번 게시한다. */
 	EWProgressionResult TryPurchase(FName NodeId);
@@ -65,6 +69,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> NodeTable;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDataTable> BasicTable;
 
 	// 규칙이 참조하는 효과 에셋을 로컬 플레이어 수명 동안 유지한다.
 	UPROPERTY(Transient)
