@@ -35,7 +35,8 @@ void AWMissionLoopHUD::BeginPlay()
 	if (PlayerOwner && PlayerOwner->IsLocalController())
 	{
 		EnableInput(PlayerOwner);
-		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ThisClass::RequestReturn);
+		// F는 공통 상호작용에도 전달한다. 복귀는 결과 상태에서만 기존 승인 경로가 수락한다.
+		InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ThisClass::RequestReturn).bConsumeInput = false;
 		InputComponent->BindKey(EKeys::I, IE_Pressed, this, &ThisClass::ToggleInventory);
 		InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ThisClass::ToggleSkillTree);
 	}
@@ -102,7 +103,7 @@ void AWMissionLoopHUD::DrawHUD()
 				if (Value.bCanReturn)
 				{
 					DrawRect(FLinearColor(0.08f, 0.28f, 0.4f), 30, Y, 400, 42);
-					Line(TEXT("소방군 거점로 복귀 / 이동 재시도 [R] (클릭)"));
+					Line(TEXT("소방군 거점로 복귀 / 이동 재시도 [F] (클릭)"));
 					AddHitBox(FVector2D(30, Y - 28), FVector2D(400, 42), TEXT("ReturnToStation"), true);
 				}
 			}

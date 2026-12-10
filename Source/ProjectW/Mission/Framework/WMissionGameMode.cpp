@@ -684,7 +684,7 @@ void AWMissionGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::Type 
 	if (!State || State->Phase != EWMissionPhase::Returning) return;
 	// 확정 결과는 바꾸지 않고 이동 잠금과 전달 대기만 복구하여 같은 시도로 복귀를 재시도한다.
 	State->Phase = State->Result.bSucceeded ? EWMissionPhase::Succeeded : EWMissionPhase::Failed;
-	State->TravelError = FText::FromString(FString::Printf(TEXT("복귀 실패: %s. R로 다시 시도하세요."), *Error));
+	State->TravelError = FText::FromString(FString::Printf(TEXT("복귀 실패: %s. F로 다시 시도하세요."), *Error));
 	if (UGameInstance* Instance = GetGameInstance()) Instance->GetSubsystem<UWMissionResultTransfer>()->Clear();
 	State->NotifyStateChanged();
 }

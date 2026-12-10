@@ -100,7 +100,7 @@ void UWMissionResultWidget::NativeOnInitialized()
 		ReturnButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("ReturnButton"));
 		auto* Label = WidgetTree->ConstructWidget<UTextBlock>();
 		Label->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", 22));
-		Label->SetText(FText::FromString(TEXT("소방군 거점로 복귀 / 이동 재시도 [R]")));
+		Label->SetText(FText::FromString(TEXT("소방군 거점로 복귀 / 이동 재시도 [F]")));
 		ReturnButton->SetContent(Label);
 		Lines->AddChildToVerticalBox(ReturnButton)->SetPadding(FMargin(0, 20, 0, 0));
 	}
