@@ -1,0 +1,58 @@
+[
+  {
+    "Name": "Skill.Element.Water",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Element.Water_DisplayName\", \"물\")"
+  },
+  {
+    "Name": "Skill.Element.Fire",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Element.Fire_DisplayName\", \"불\")"
+  },
+  {
+    "Name": "Skill.Type.Projectile",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Projectile_DisplayName\", \"투사체\")"
+  },
+  {
+    "Name": "Skill.Type.Beam",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Beam_DisplayName\", \"빔\")"
+  },
+  {
+    "Name": "Skill.Cast.Channeling",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Cast.Channeling_DisplayName\", \"지속 분사\")"
+  },
+  {
+    "Name": "Skill.Type.Area",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Area_DisplayName\", \"범위\")"
+  },
+  {
+    "Name": "Skill.Type.Healing",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Healing_DisplayName\", \"회복\")"
+  },
+  {
+    "Name": "Skill.Type.Melee",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Melee_DisplayName\", \"근접\")"
+  },
+  {
+    "Name": "Skill.Type.Support",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Support_DisplayName\", \"지원\")"
+  },
+  {
+    "Name": "Skill.Type.Recon",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type.Recon_DisplayName\", \"탐색\")"
+  },
+  {
+    "Name": "Skill.Element",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Element_DisplayName\", \"속성\")"
+  },
+  {
+    "Name": "Skill.Type",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Type_DisplayName\", \"술법 방식\")"
+  },
+  {
+    "Name": "Skill.Cast",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Cast_DisplayName\", \"시전 방식\")"
+  },
+  {
+    "Name": "Skill.Feature.Suppression",
+    "DisplayName": "NSLOCTEXT(\"DT_GameplayTagDisplay [9A24F3A7D5DDF3E20A90C9534D1DC3F6]\", \"Skill.Feature.Suppression_DisplayName\", \"진압 지원\")"
+  }
+]

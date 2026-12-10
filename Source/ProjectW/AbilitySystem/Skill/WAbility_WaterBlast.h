@@ -14,6 +14,7 @@ class PROJECTW_API UWAbility_WaterBlast : public UWAbility
 	GENERATED_BODY()
 
 public:
+	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression }; }
 	UWAbility_WaterBlast();
 	virtual float GetAIUseRange() const override { return MaxRange; }
 

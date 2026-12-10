@@ -1,0 +1,36 @@
+[
+  {
+    "Name": "Rune.WaterPressure",
+    "DisplayName": "NSLOCTEXT(\"DT_Runes_Common [ECFB27D9429E9222CA6CECD0948B7751]\", \"Rune.WaterPressure_DisplayName\", \"수압 강화석\")",
+    "Description": "NSLOCTEXT(\"DT_Runes_Common [ECFB27D9429E9222CA6CECD0948B7751]\", \"Rune.WaterPressure_Description\", \"같은 써클의 물 투사체: 한 발의 진압량 +25. 진압 가산 합계 ±100 상한(임시).\")",
+    "Icon": "/Game/Items/Icons/T_RunePressure.T_RunePressure",
+    "TargetQuery": {
+      "TokenStreamVersion": 0,
+      "TagDictionary": [
+        {
+          "TagName": "Skill.Element.Water"
+        },
+        {
+          "TagName": "Skill.Type.Projectile"
+        }
+      ],
+      "QueryTokenStream": [
+        0,
+        1,
+        2,
+        2,
+        0,
+        1
+      ],
+      "UserDescription": "",
+      "AutoDescription": ""
+    },
+    "Modifiers": [
+      {
+        "Stat": "Suppression",
+        "Operation": "Add",
+        "Value": 25
+      }
+    ]
+  }
+]

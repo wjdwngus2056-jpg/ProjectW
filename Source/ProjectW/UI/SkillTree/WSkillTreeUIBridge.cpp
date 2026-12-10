@@ -12,6 +12,7 @@
 #include "GameFramework/Pawn.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+#include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
 
 namespace
 {
@@ -178,7 +179,11 @@ void UWSkillTreeUIBridge::Refresh()
 			Node.Drag.Revision = Progression->GetRevision();
 			Node.Drag.NodeId = Entry.Key;
 			if (const auto* Unlock = Cast<UWLearnAbilityEffect>(Entry.Value.Effect.Get()); Unlock && Unlock->AbilityClass)
+			{
 				Node.AllowedSlot = Unlock->AbilityClass.GetDefaultObject()->GetAllowedSlot();
+				Node.TagText = WEnhancementPresentation::Tags(Unlock->AbilityClass.GetDefaultObject()->GetAbilityTags());
+				Node.Description = WEnhancementPresentation::SkillTooltip(*Unlock->AbilityClass.GetDefaultObject(), Node.Description);
+			}
 			Node.bEquipped = Progression->GetState().CircleNodes.FindKey(Entry.Key) != nullptr;
 			Node.EligibleTargets = WSkillDropTargets(Controller.Get(), Node.Drag);
 			const auto Status = Progression->GetRules().CanPurchase(Progression->GetState(), Entry.Key);

@@ -47,6 +47,8 @@ void UWAbility_WaterBlast::OnActivate(const FWAbilityContext& Context)
 	UWorld* World = GetWorld();
 	LastSampleTime = World->GetTimeSeconds();
 	Training = UWLearnedSkillsComponent::ReadBenefits(GetAbilityOwner());
+	UE_LOG(LogWSkills, Log, TEXT("WaterBlast suppression snapshot Base=%.2f Final=%.2f per-second"),
+		SuppressionPerSecond, GetExecutionStat(EWAbilityStat::Suppression, SuppressionPerSecond));
 	StopTime = Context.MaxHoldSeconds > 0.0f ? LastSampleTime + Context.MaxHoldSeconds : TNumericLimits<double>::Max();
 	UpdateChannel(Context.ExecutionId, false);
 	if (IsCommittedExecution(Context.ExecutionId))
@@ -175,7 +177,8 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 		FocusedFire = Fire;
 		FocusSeconds += Seconds;
 		const float Multiplier = 1 + FMath::Min(Training.FocusMaximumBonus, FocusSeconds * Training.FocusGainPerSecond);
-		const float Rate = (SuppressionPerSecond + GetExecutionSuppressionBonus()) * Multiplier;
+		// 강화석의 초당값은 활성화 스냅샷, 물길 집중은 기존 접촉 수명으로 누적한다.
+		const float Rate = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPerSecond) * Multiplier;
 		Fire->TryApplySkillSuppression(AbilityTags, Rate * Seconds);
 	}
 	else

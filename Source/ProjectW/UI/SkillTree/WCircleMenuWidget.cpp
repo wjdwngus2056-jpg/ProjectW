@@ -2,6 +2,7 @@
 #include "WCircleMenuWidget.h"
 #include "WSkillTreeDragWidgets.h"
 #include "ProjectW/UI/Inventory/WInventoryWidget.h"
+#include "ProjectW/UI/Inventory/WRuneLinkWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -37,20 +38,20 @@ namespace
 void UWCircleSkillSlotWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	Frame = WidgetTree->ConstructWidget<UBorder>();
-	Frame->SetPadding(FMargin(5));
-	Label = ::Label(WidgetTree, TEXT(""), 15);
-	Label->SetJustification(ETextJustify::Center);
-	Frame->SetContent(Label);
-	WidgetTree->RootWidget = Frame;
+	// 술법 이름과 태그도 저장된 Designer 항목의 연결점에만 전달한다.
 }
 
 void UWCircleSkillSlotWidget::Apply(const FWCircleSkillView& Value, bool bEditable)
 {
 	Snapshot = Value;
 	bInteractive = bEditable;
-	Label->SetText(Value.Label);
-	Frame->SetBrushColor(Value.bAvailable ? FLinearColor(0.08f, 0.29f, 0.26f) : FLinearColor(0.10f, 0.13f, 0.14f));
+	if (Label)
+		Label->SetText(Value.Label);
+	if (TagLabel)
+		TagLabel->SetText(Value.TagText);
+	if (Frame)
+		Frame->SetBrushColor(Value.bAvailable ? FLinearColor(0.08f, 0.29f, 0.26f) : FLinearColor(0.10f, 0.13f, 0.14f));
+	SetToolTipText(Value.Tooltip);
 }
 
 FReply UWCircleSkillSlotWidget::NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
@@ -67,7 +68,7 @@ void UWCircleSkillSlotWidget::NativeOnDragDetected(const FGeometry& Geometry, co
 	auto* Drag = NewObject<UWSkillDragOperation>(this);
 	Drag->Request = Snapshot.Drag;
 	Drag->EligibleTargets = Snapshot.EligibleTargets;
-	auto* Visual = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer());
+	auto* Visual = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer(), GetClass());
 	Visual->Apply(Snapshot, false);
 	Visual->SetDesiredSizeInViewport({150, 76});
 	Visual->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -166,6 +167,45 @@ void UWCircleMenuWidget::ForwardMove(const FWItemMoveRequest& Request)
 	OnRuneMove.Broadcast(Request);
 }
 
+UWItemSlotWidget* UWCircleMenuWidget::CreateItemSlot(bool bSocket)
+{
+	// 누락된 표시 에셋을 네이티브 임시 항목으로 대체하지 않는다.
+	const auto Class = bSocket ? RuneSocketClass : ItemSlotClass;
+	return Class ? CreateWidget<UWItemSlotWidget>(GetOwningPlayer(), Class) : nullptr;
+}
+
+void UWCircleMenuWidget::AddRuneLink(FVector2D SkillCenter, FVector2D SocketCenter, bool bActive)
+{
+	if (!RuneLinkClass || !CirclePanel)
+		return;
+	TArray<FVector2D> Points;
+	const double Offset = SocketCenter.X - SkillCenter.X;
+	// 다른 써클의 술법 카드를 관통해 잘못 연결된 것처럼 보이지 않도록 카드 옆으로 우회한다.
+	if (FMath::Abs(Offset) > 90)
+	{
+		Points = { SkillCenter + FVector2D(Offset > 0 ? 90 : -90, 0),
+			FVector2D(SocketCenter.X, SkillCenter.Y), SocketCenter - FVector2D(0, 36) };
+	}
+	else
+	{
+		// 아래쪽 소켓은 다른 소켓의 몸체도 가로지르지 않도록 공통 패널의 오른쪽 여백을 사용한다.
+		Points = { SkillCenter + FVector2D(90, 0), FVector2D(540, SkillCenter.Y),
+			FVector2D(540, SocketCenter.Y), SocketCenter + FVector2D(53, 0) };
+	}
+	for (int32 Index = 1; Index < Points.Num(); ++Index)
+	{
+		const FVector2D Delta = Points[Index] - Points[Index - 1];
+		if (Delta.Size() < 1)
+			continue;
+		auto* Line = CreateWidget<UWRuneLinkWidget>(GetOwningPlayer(), RuneLinkClass);
+		Line->ApplyState(bActive);
+		const FVector2D Size(Delta.Size(), 16);
+		Place(CirclePanel, Line, (Points[Index] + Points[Index - 1]) * 0.5 - Size * 0.5, Size, -1);
+		Line->SetRenderTransformPivot({0.5, 0.5});
+		Line->SetRenderTransformAngle(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)));
+	}
+}
+
 void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSkillMode)
 {
 	EndHighlight(ActiveDrag);
@@ -186,31 +226,39 @@ void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSk
 		const auto& Circle = Value.Inventory.Circles[Index];
 		const auto* Skill = Value.Skills.FindByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId; });
 		const float Radius = Value.Inventory.Circles.Num() == 1 ? 120 : 120 + Index * 90.0f / FMath::Max(1, Value.Inventory.Circles.Num() - 1);
-		if (Skill)
+		if (Skill && CircleSkillSlotClass)
 		{
-			auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer());
+			auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer(), CircleSkillSlotClass);
 			Widget->Apply(*Skill, bSkillMode && Circle.bUnlocked);
 			Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
 			Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
-			Place(CirclePanel, Widget, {185, 260 - Radius - 34}, {150, 68});
+			Place(CirclePanel, Widget, {170, 260 - Radius - 40}, {180, 80});
 			RegisterTarget(Skill->TargetId, Widget, Skill->Label);
 		}
 		const auto Sockets = Value.Inventory.Slots.FilterByPredicate([&Circle](const auto& S) { return S.CircleId == Circle.CircleId && !S.bStorage; });
 		for (int32 Socket = 0; Socket < Sockets.Num(); ++Socket)
 		{
 			const float Angle = -PI / 2 + 2 * PI * (Socket + 1) / (Sockets.Num() + 1);
-			auto* Widget = CreateWidget<UWItemSlotWidget>(GetOwningPlayer());
+			const FVector2D Center(260 + FMath::Cos(Angle) * Radius, 260 + FMath::Sin(Angle) * Radius);
+			if (Skill && Skill->bAvailable && Sockets[Socket].Drag.ItemId.IsValid())
+				AddRuneLink({260, 260 - Radius}, Center, Sockets[Socket].EffectState == EWRuneEffectState::Active &&
+					Sockets[Socket].LinkedAbilityId == Skill->AbilityId);
+			auto* Widget = CreateItemSlot(true);
+			if (!Widget)
+				continue;
 			Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
 			Widget->ApplySnapshot(Sockets[Socket]);
-			Place(CirclePanel, Widget, {260 + FMath::Cos(Angle) * Radius - 53, 260 + FMath::Sin(Angle) * Radius - 36}, {106, 72});
+			Place(CirclePanel, Widget, Center - FVector2D(53, 36), {106, 72});
 			RegisterItemSlot(Widget, Sockets[Socket]);
 		}
 	}
 	Place(BarPanel, Label(WidgetTree, TEXT("단축바 · 장착한 술법을 끌어 배정 / 키 버튼을 눌러 변경"), 17), {0, 0}, {1200, 28});
 	for (int32 Index = 0; Index < Value.Hotbar.Num(); ++Index)
 	{
+		if (!CircleSkillSlotClass)
+			continue;
 		const auto& BarSlot = Value.Hotbar[Index];
-		auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer());
+		auto* Widget = CreateWidget<UWCircleSkillSlotWidget>(GetOwningPlayer(), CircleSkillSlotClass);
 		Widget->Apply(BarSlot, bSkillMode);
 		Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
 		Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);

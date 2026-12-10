@@ -98,9 +98,11 @@ __pycache__/
 /Docs/*
 !/Docs/FirstMissionBlockout/
 !/Docs/SkillTreeRework/
+!/Docs/RuneDefinitions/
 /Scripts/*
 !/Scripts/FirstMissionBlockout/
 !/Scripts/SkillTreeRework/
+!/Scripts/RuneDefinitions/
 
 #Content Asset
 Content/Assets/*

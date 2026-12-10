@@ -1,0 +1,41 @@
+[
+  {
+    "Name": "Rune.WaterPressureMastery",
+    "DisplayName": "NSLOCTEXT(\"DT_Runes_Epic [8A39EDF389F34E46FE5DCDA1A38D5FD9]\", \"Rune.WaterPressureMastery_DisplayName\", \"숙련 수압 강화석\")",
+    "Description": "NSLOCTEXT(\"DT_Runes_Epic [8A39EDF389F34E46FE5DCDA1A38D5FD9]\", \"Rune.WaterPressureMastery_Description\", \"같은 써클의 물 투사체: 한 발의 진압량 +40, 쿨다운 -20%. 검증용 수치.\")",
+    "Icon": "/Game/Items/Icons/T_RunePressure.T_RunePressure",
+    "TargetQuery": {
+      "TokenStreamVersion": 0,
+      "TagDictionary": [
+        {
+          "TagName": "Skill.Element.Water"
+        },
+        {
+          "TagName": "Skill.Type.Projectile"
+        }
+      ],
+      "QueryTokenStream": [
+        0,
+        1,
+        2,
+        2,
+        0,
+        1
+      ],
+      "UserDescription": "",
+      "AutoDescription": ""
+    },
+    "Modifiers": [
+      {
+        "Stat": "Suppression",
+        "Operation": "Add",
+        "Value": 40
+      },
+      {
+        "Stat": "CooldownSeconds",
+        "Operation": "Ratio",
+        "Value": -0.2
+      }
+    ]
+  }
+]

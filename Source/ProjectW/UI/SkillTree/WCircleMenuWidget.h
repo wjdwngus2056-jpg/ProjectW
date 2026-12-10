@@ -34,6 +34,15 @@ struct PROJECTW_API FWCircleSkillView
 	FText Label;
 
 	UPROPERTY(BlueprintReadOnly)
+	FName AbilityId;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText TagText;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Tooltip;
+
+	UPROPERTY(BlueprintReadOnly)
 	FWLearnedSkillDrag Drag;
 
 	UPROPERTY(BlueprintReadOnly)
@@ -89,11 +98,14 @@ private:
 	FWCircleSkillView Snapshot;
 	bool bInteractive = false;
 
-	UPROPERTY(Transient)
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> Label;
 
-	UPROPERTY(Transient)
+	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UBorder> Frame;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> TagLabel;
 };
 
 UCLASS()
@@ -131,6 +143,21 @@ protected:
 	virtual void NativeDestruct() override;
 	void SetHeader(const FString& Title);
 	void RegisterItemSlot(class UWItemSlotWidget* Widget, const FWItemSlotView& Value);
+	/** 보관칸·써클 소켓·드래그가 같은 Designer 항목 클래스를 쓴다. */
+	class UWItemSlotWidget* CreateItemSlot(bool bSocket = false);
+
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<class UWItemSlotWidget> ItemSlotClass;
+
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<class UWItemSlotWidget> RuneSocketClass;
+
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<UWCircleSkillSlotWidget> CircleSkillSlotClass;
+
+	/** 선의 색·두께·광륜은 저장된 Designer 템플릿이 정한다. */
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<class UWRuneLinkWidget> RuneLinkClass;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UCanvasPanel> RightPanel;
@@ -141,6 +168,7 @@ private:
 
 	UFUNCTION()
 	void ForwardMove(const FWItemMoveRequest& Request);
+	void AddRuneLink(FVector2D SkillCenter, FVector2D SocketCenter, bool bActive);
 
 	struct FTarget { TWeakObjectPtr<UWidget> Widget; FText Label; };
 	TMap<FName, FTarget> Targets;

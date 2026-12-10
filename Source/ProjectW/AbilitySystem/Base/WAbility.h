@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "WAbilityContext.h"
+#include "ProjectW/AbilitySystem/Modifiers/WAbilityStats.h"
 #include "UObject/Object.h"
 #include "ProjectW/AbilitySystem/Presentation/WAttackTelegraph.h"
 #include "WAbility.generated.h"
@@ -35,6 +36,9 @@ public:
 	// 해금·장착 정의 검사도 실행 컴포넌트와 같은 기준을 사용한다.
 	EWAbilitySlot GetAllowedSlot() const { return AllowedSlot; }
 	bool IsDefinitionValid() const;
+	/** 태그와 별개인 실제 수신점 계약. 자식은 사용하는 스탯만 추가한다. */
+	virtual TArray<EWAbilityStat> GetSupportedStats() const { return { EWAbilityStat::CooldownSeconds }; }
+	const FGameplayTagContainer& GetSupportedModifierFeatures() const { return SupportedModifierFeatures; }
 
 	// AI가 사용할 접근 거리 힌트다. 최종 사거리 승인은 자식 Ability가 다시 수행한다.
 	virtual float GetAIUseRange() const { return 0; }
@@ -47,7 +51,7 @@ protected:
 
 	AActor* GetAbilityOwner() const;
 	/** 활성화 때 고정한 보정이다. 장착 변경은 다음 실행부터 반영된다. */
-	float GetExecutionSuppressionBonus() const { return ExecutionSuppressionBonus; }
+	float GetExecutionStat(EWAbilityStat Stat, float Base) const { return WAbilityStats::Resolve(Stat, Base, ExecutionModifiers); }
 	bool CommitAbility(uint64 ExecutionId);
 	void EndAbility(uint64 ExecutionId);
 	void CancelAbility(uint64 ExecutionId);
@@ -87,5 +91,5 @@ private:
 	EWAbilityState State = EWAbilityState::Idle;
 	FWAbilityContext ActiveContext;
 	float ExecutionCooldownSeconds = 0.0f;
-	float ExecutionSuppressionBonus = 0.0f;
+	TArray<FWAbilityStatModifier> ExecutionModifiers;
 };

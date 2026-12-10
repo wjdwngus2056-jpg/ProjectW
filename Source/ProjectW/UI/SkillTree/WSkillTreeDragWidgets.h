@@ -56,6 +56,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTextBlock> Label;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> TagLabel;
 };
 
 /** 기본/특수 슬롯은 대상 슬롯만 붙여 요청한다. 잘못된 드롭도 최종 판정·사유는 도메인에서 받는다. */

@@ -29,6 +29,7 @@ void UWSkillTreeNodeCard::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	// 노드 카드도 에디터에서 글꼴·색·패딩을 조정하는 같은 WBP 템플릿을 사용한다.
 	Label = Cast<UTextBlock>(GetWidgetFromName(TEXT("NodeLabel")));
+	TagLabel = Cast<UTextBlock>(GetWidgetFromName(TEXT("NodeTags")));
 	Frame = Cast<UBorder>(GetWidgetFromName(TEXT("NodeFrame")));
 }
 
@@ -38,6 +39,7 @@ void UWSkillTreeNodeCard::ApplySnapshot(const FWSkillTreeNodeView& Value)
 	// 값 전달은 Slate 생성보다 먼저 올 수 있으므로 저장된 Designer 연결점을 재확인한다.
 	Frame = Cast<UBorder>(GetWidgetFromName(TEXT("NodeFrame")));
 	Label = Cast<UTextBlock>(GetWidgetFromName(TEXT("NodeLabel")));
+	TagLabel = Cast<UTextBlock>(GetWidgetFromName(TEXT("NodeTags")));
 	if (!Frame || !Label)
 		return;
 	const TCHAR* State = TEXT("잠김");
@@ -62,6 +64,11 @@ void UWSkillTreeNodeCard::ApplySnapshot(const FWSkillTreeNodeView& Value)
 	Label->SetText(FText::FromString(FString::Printf(TEXT("%s\n%s · %s\n비용 %lld%s"), *Value.DisplayName.ToString(),
 		Value.bActive ? TEXT("액티브") : TEXT("패시브"), State, Value.Cost, Value.bEquipped ? TEXT(" · 장착 중") : TEXT(""))));
 	SetToolTipText(Value.Description);
+	if (TagLabel)
+	{
+		TagLabel->SetText(Value.TagText);
+		TagLabel->SetVisibility(Value.TagText.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
 }
 
 FReply UWSkillTreeNodeCard::NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)

@@ -1,0 +1,226 @@
+{
+  "tables": {
+    "DT_Items": [
+      {
+        "Name": "Development.WeaponContract",
+        "DisplayName": "NSLOCTEXT(\"DT_Items [89EDD00A52EB3C590BCF1FAA4F35381B]\", \"Development.WeaponContract_DisplayName\", \"장비 계약 예시\")",
+        "Description": "NSLOCTEXT(\"DT_Items [89EDD00A52EB3C590BCF1FAA4F35381B]\", \"Development.WeaponContract_Description\", \"미지급 개발 정의. Owner 수명·무기 슬롯 호환성의 확장 계약이며 저장 기능이 아니다.\")",
+        "Color": {
+          "R": 1,
+          "G": 1,
+          "B": 1,
+          "A": 1
+        },
+        "Icon": "None",
+        "Lifetime": "Owner",
+        "ItemTags": {
+          "GameplayTags": [
+            {
+              "TagName": "Item.Type.Weapon"
+            }
+          ],
+          "ParentTags": [
+            {
+              "TagName": "Item.Type"
+            },
+            {
+              "TagName": "Item"
+            }
+          ]
+        },
+        "CompatibleSlotTypes": {
+          "GameplayTags": [
+            {
+              "TagName": "Slot.Type.Weapon"
+            }
+          ],
+          "ParentTags": [
+            {
+              "TagName": "Slot.Type"
+            },
+            {
+              "TagName": "Slot"
+            }
+          ]
+        },
+        "RequiredAbilityTags": {
+          "GameplayTags": [],
+          "ParentTags": []
+        },
+        "RequiredFeature": {
+          "TagName": "None"
+        },
+        "SuppressionBonus": 0
+      }
+    ],
+    "DT_Runes_Common": [
+      {
+        "Name": "Rune.WaterPressure",
+        "DisplayName": "NSLOCTEXT(\"DT_Runes_Common [ECFB27D9429E9222CA6CECD0948B7751]\", \"Rune.WaterPressure_DisplayName\", \"수압 강화석\")",
+        "Description": "NSLOCTEXT(\"DT_Runes_Common [ECFB27D9429E9222CA6CECD0948B7751]\", \"Rune.WaterPressure_Description\", \"같은 써클의 물 투사체: 한 발의 진압량 +25. 진압 가산 합계 ±100 상한(임시).\")",
+        "Icon": "/Game/Items/Icons/T_RunePressure.T_RunePressure",
+        "TargetQuery": {
+          "TokenStreamVersion": 0,
+          "TagDictionary": [
+            {
+              "TagName": "Skill.Element.Water"
+            },
+            {
+              "TagName": "Skill.Type.Projectile"
+            }
+          ],
+          "QueryTokenStream": [
+            0,
+            1,
+            2,
+            2,
+            0,
+            1
+          ],
+          "UserDescription": "",
+          "AutoDescription": ""
+        },
+        "Modifiers": [
+          {
+            "Stat": "Suppression",
+            "Operation": "Add",
+            "Value": 25
+          }
+        ]
+      }
+    ],
+    "DT_Runes_Rare": [
+      {
+        "Name": "Rune.WaterJet",
+        "DisplayName": "NSLOCTEXT(\"DT_Runes_Rare [D6871652742C3F80A0D16149603AC76A]\", \"Rune.WaterJet_DisplayName\", \"분사 강화석\")",
+        "Description": "NSLOCTEXT(\"DT_Runes_Rare [D6871652742C3F80A0D16149603AC76A]\", \"Rune.WaterJet_Description\", \"같은 써클의 물 빔·지속 분사: 초당 진압량 +50%. 진행 중 실행에는 소급 적용하지 않음.\")",
+        "Icon": "/Game/Items/Icons/T_RuneJet.T_RuneJet",
+        "TargetQuery": {
+          "TokenStreamVersion": 0,
+          "TagDictionary": [
+            {
+              "TagName": "Skill.Element.Water"
+            },
+            {
+              "TagName": "Skill.Type.Beam"
+            },
+            {
+              "TagName": "Skill.Cast.Channeling"
+            }
+          ],
+          "QueryTokenStream": [
+            0,
+            1,
+            2,
+            3,
+            0,
+            1,
+            2
+          ],
+          "UserDescription": "",
+          "AutoDescription": ""
+        },
+        "Modifiers": [
+          {
+            "Stat": "Suppression",
+            "Operation": "Ratio",
+            "Value": 0.5
+          }
+        ]
+      }
+    ],
+    "DT_Runes_Epic": [
+      {
+        "Name": "Rune.WaterPressureMastery",
+        "DisplayName": "NSLOCTEXT(\"DT_Runes_Epic [8A39EDF389F34E46FE5DCDA1A38D5FD9]\", \"Rune.WaterPressureMastery_DisplayName\", \"숙련 수압 강화석\")",
+        "Description": "NSLOCTEXT(\"DT_Runes_Epic [8A39EDF389F34E46FE5DCDA1A38D5FD9]\", \"Rune.WaterPressureMastery_Description\", \"같은 써클의 물 투사체: 한 발의 진압량 +40, 쿨다운 -20%. 검증용 수치.\")",
+        "Icon": "/Game/Items/Icons/T_RunePressure.T_RunePressure",
+        "TargetQuery": {
+          "TokenStreamVersion": 0,
+          "TagDictionary": [
+            {
+              "TagName": "Skill.Element.Water"
+            },
+            {
+              "TagName": "Skill.Type.Projectile"
+            }
+          ],
+          "QueryTokenStream": [
+            0,
+            1,
+            2,
+            2,
+            0,
+            1
+          ],
+          "UserDescription": "",
+          "AutoDescription": ""
+        },
+        "Modifiers": [
+          {
+            "Stat": "Suppression",
+            "Operation": "Add",
+            "Value": 40
+          },
+          {
+            "Stat": "CooldownSeconds",
+            "Operation": "Ratio",
+            "Value": -0.2
+          }
+        ]
+      }
+    ],
+    "DT_Runes_Legendary": [
+      {
+        "Name": "Rune.FirstAidMastery",
+        "DisplayName": "NSLOCTEXT(\"DT_Runes_Legendary [05B09F3ED41D74D0BD0F4AEC8776105D]\", \"Rune.FirstAidMastery_DisplayName\", \"구호 강화석\")",
+        "Description": "NSLOCTEXT(\"DT_Runes_Legendary [05B09F3ED41D74D0BD0F4AEC8776105D]\", \"Rune.FirstAidMastery_Description\", \"같은 써클의 회복 술법: 회복량 +50%, 쿨다운 -25%. 해당 스탯을 모두 지원하는 경우 적용.\")",
+        "Icon": "/Game/Items/Icons/T_RuneJet.T_RuneJet",
+        "TargetQuery": {
+          "TokenStreamVersion": 0,
+          "TagDictionary": [
+            {
+              "TagName": "Skill.Type.Healing"
+            }
+          ],
+          "QueryTokenStream": [
+            0,
+            1,
+            2,
+            1,
+            0
+          ],
+          "UserDescription": "",
+          "AutoDescription": ""
+        },
+        "Modifiers": [
+          {
+            "Stat": "Healing",
+            "Operation": "Ratio",
+            "Value": 0.5
+          },
+          {
+            "Stat": "CooldownSeconds",
+            "Operation": "Ratio",
+            "Value": -0.25
+          }
+        ]
+      }
+    ]
+  },
+  "designer": [
+    "Frame|Border|",
+    "ScaleBox_0|ScaleBox|",
+    "SizeBox_0|SizeBox|",
+    "VerticalBox_0|VerticalBox|",
+    "Label|TextBlock|보관|Font=/Engine/EngineFonts/Roboto.Roboto",
+    "HorizontalBox_0|HorizontalBox|",
+    "SizeBox_1|SizeBox|",
+    "ItemIcon|Image|",
+    "ItemName|TextBlock|강화석|Font=/Engine/EngineFonts/Roboto.Roboto",
+    "RarityLabel|TextBlock|등급|Font=/Engine/EngineFonts/Roboto.Roboto",
+    "EmptyLabel|TextBlock|비어 있음|Font=/Engine/EngineFonts/Roboto.Roboto",
+    "LockedLabel|TextBlock|잠김|Font=/Engine/EngineFonts/Roboto.Roboto"
+  ],
+  "scope": "stored assets; focused runtime test and user play are separate"
+}

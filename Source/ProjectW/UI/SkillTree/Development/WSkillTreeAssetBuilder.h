@@ -3,7 +3,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "WSkillTreeAssetBuilder.generated.h"
 
-/** 기존 스킬트리 WBP에 편집 가능한 Designer 계층을 최초 저장하는 에디터 보조 도구다. */
+/** 기존 스킬트리와 공용 아이템 WBP에 편집 가능한 Designer 계층을 최초 저장한다. */
 UCLASS()
 class PROJECTW_API UWSkillTreeAssetBuilder : public UBlueprintFunctionLibrary
 {
@@ -25,4 +25,15 @@ public:
 	/** 사용자 진행을 건드리지 않는 임시 월드에서 저장 위젯의 네 계열 표시를 확인한다. */
 	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
 	static TArray<FString> ValidateRuntimeDisplay(UObject* Blueprint, class UDataTable* NodeTable);
+
+	/** 기존 항목의 Designer 배치를 보존하며 태그 표시 연결점만 한 번 추가한다. */
+	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
+	static bool UpgradeRunePresentation(UObject* Blueprint, FName Kind);
+
+	/** 플레이어용 정적 문구는 추적 CSV와 StringTable 에셋으로 관리한다. */
+	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
+	static bool ImportDisplayText(UObject* Table, const FString& SourceFile);
+
+	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
+	static FString ExportDisplayText(UObject* Table);
 };

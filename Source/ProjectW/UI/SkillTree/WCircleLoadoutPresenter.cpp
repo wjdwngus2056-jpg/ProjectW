@@ -8,6 +8,7 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
 
 TArray<FName> WSkillDropTargets(APlayerController* Controller, const FWLearnedSkillDrag& Drag)
 {
@@ -48,6 +49,13 @@ FWCircleLoadoutView WBuildCircleLoadoutView(APlayerController* Controller)
 		const auto* Class = Benefits.AbilitiesByNode.Find(NodeId);
 		const auto* Ability = Class && Skills ? Skills->FindAbility(Class->GetDefaultObject()->GetAbilityId()) : nullptr;
 		Slot.bAvailable = Ability && Ability->GetClass() == *Class;
+		if (Class && Class->GetDefaultObject())
+		{
+			const auto* Definition = Class->GetDefaultObject();
+			Slot.AbilityId = Definition->GetAbilityId();
+			Slot.TagText = WEnhancementPresentation::Tags(Definition->GetAbilityTags());
+			Slot.Tooltip = WEnhancementPresentation::SkillTooltip(*Definition, Node ? Node->Description : FText::GetEmpty());
+		}
 		const FString Name = Node ? Node->DisplayName.ToString() : TEXT("비어 있음");
 		Slot.Label = FText::FromString(Slot.Label.ToString() + TEXT("\n") + Name +
 			(Slot.bHotbar && Node && !Slot.bAvailable ? TEXT(" · 미장착") : TEXT("")));

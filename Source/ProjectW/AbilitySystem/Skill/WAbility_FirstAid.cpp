@@ -19,7 +19,8 @@ float UWAbility_FirstAid::GetHealingAmount() const
 {
 	const AActor* Owner = GetAbilityOwner();
 	const auto* Learned = Owner ? Owner->FindComponentByClass<UWLearnedSkillsComponent>() : nullptr;
-	return HealingAmount + (Learned ? Learned->GetFirstAidBonus() : 0);
+	// 영구 패시브는 기존 진행도 소유자에서 읽고 미션 강화석은 이번 실행의 복사본만 합성한다.
+	return GetExecutionStat(EWAbilityStat::Healing, HealingAmount + (Learned ? Learned->GetFirstAidBonus() : 0));
 }
 
 bool UWAbility_FirstAid::CanActivateCustom(const FWAbilityContext& Context) const

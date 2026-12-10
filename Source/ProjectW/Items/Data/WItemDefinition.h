@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
 #include "GameplayTagContainer.h"
+#include "WRuneDefinition.h"
 #include "WItemDefinition.generated.h"
 
 UENUM(BlueprintType)
@@ -29,6 +30,9 @@ struct PROJECTW_API FWItemDefinition : public FTableRowBase
 	FLinearColor Color = FLinearColor::White;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TSoftObjectPtr<UTexture2D> Icon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EWItemLifetime Lifetime = EWItemLifetime::Mission;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
@@ -43,7 +47,7 @@ struct PROJECTW_API FWItemDefinition : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	FGameplayTag RequiredFeature;
 
-	/** 작은 검증 예시: 지원 기능이 있는 물 투사체의 진압량 가산. */
+	/** 구형 DT_Items 호환 전용. 신규 강화석은 FWRuneDefinition의 보정 목록을 쓴다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	float SuppressionBonus = 0;
 };
@@ -116,6 +120,18 @@ class PROJECTW_API UWItemSettings : public UObject
 public:
 	UPROPERTY(Config, EditAnywhere)
 	TSoftObjectPtr<UDataTable> ItemTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> CommonRuneTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> RareRuneTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> EpicRuneTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> LegendaryRuneTable;
 
 	UPROPERTY(Config, EditAnywhere)
 	TSoftObjectPtr<UDataTable> SlotTable;
