@@ -7,6 +7,7 @@
 struct PROJECTW_API FWResolvedItemDefinition
 {
 	FWItemDefinition Item;
+	bool bMaterial = false;
 	EWRuneRarity Rarity = EWRuneRarity::None;
 	FGameplayTagQuery TargetQuery;
 	FGameplayTag LegacyFeature;

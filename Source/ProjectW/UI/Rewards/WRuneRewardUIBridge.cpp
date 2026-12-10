@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WRuneRewardUIBridge.h"
+#include "ProjectW/UI/Inventory/WRuneCraftingWidget.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -29,6 +30,15 @@ TArray<FWRuneRewardCardView> WBuildRuneRewardCards(APawn* Player, const AWRuneRe
 		View.Name = Definition->Item.DisplayName;
 		View.Description = Definition->Item.Description;
 		View.Icon = Definition->Item.Icon;
+		if (Definition->bMaterial)
+		{
+			View.Rarity = WRuneCraftingText(TEXT("Material.Label"));
+			View.Effects = WRuneCraftingText(TEXT("Material.Reward"));
+			View.Conditions = WRuneCraftingText(TEXT("Material.Condition"));
+			View.CompatibleSkills = WRuneCraftingText(TEXT("Material.Crafting"));
+			Cards.Add(MoveTemp(View));
+			continue;
+		}
 		View.Rarity = StaticEnum<EWRuneRarity>()->GetDisplayNameTextByValue(static_cast<int64>(Definition->Rarity));
 		View.Conditions = WEnhancementPresentation::Query(Definition->TargetQuery);
 		View.Effects = WEnhancementPresentation::Modifiers(Definition->Modifiers);
@@ -114,7 +124,8 @@ void UWRuneRewardUIBridge::SelectionChanged()
 		TGuardValue<bool> OpeningGuard(bOpening, true);
 		PresentedReward = Reward->GetRewardId();
 		bOwnsMenu = true;
-		MenuHost->OpenMenu(TEXT("Items.RuneReward"), UWRuneRewardWidget::StaticClass());
+		const auto* First = Reward->GetCandidates().IsEmpty() ? nullptr : Reward->FindDefinition(Reward->GetCandidates()[0]);
+		MenuHost->OpenMenu(First && First->bMaterial ? TEXT("Items.RawRuneReward") : TEXT("Items.RuneReward"), UWRuneRewardWidget::StaticClass());
 	}
 	if (!MenuHost->IsOpenOrLoading())
 		Closed();
@@ -122,7 +133,7 @@ void UWRuneRewardUIBridge::SelectionChanged()
 
 void UWRuneRewardUIBridge::Opened(FName ScreenId, UWMenuWidget* Menu)
 {
-	if (ScreenId != TEXT("Items.RuneReward"))
+	if (ScreenId != TEXT("Items.RuneReward") && ScreenId != TEXT("Items.RawRuneReward"))
 		return;
 	auto* Reward = Session.IsValid() ? Session->GetReward() : nullptr;
 	if (!Reward || !Controller.IsValid() || Reward->GetRewardId() != PresentedReward || !Reward->CanInteract(Controller->GetPawn()))

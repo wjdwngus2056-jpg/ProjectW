@@ -28,12 +28,41 @@ bool FWItemCatalog::Load(const UWItemSettings& Settings, FString& Error)
 		Candidate.Add(Id, MoveTemp(Definition));
 	}
 
+	if (!Settings.MaterialTable.IsNull())
+	{
+		const auto* Table = Settings.MaterialTable.LoadSynchronous();
+		if (!Table || Table->GetRowStruct() != FWItemDefinition::StaticStruct())
+			return Fail(TEXT("Material table missing or wrong row type"));
+		for (FName Id : Table->GetRowNames())
+		{
+			const auto& Row = *Table->FindRow<FWItemDefinition>(Id, TEXT("Materials"));
+			if (Id.IsNone() || Candidate.Contains(Id) || Row.DisplayName.IsEmpty() || Row.Description.IsEmpty() ||
+				Row.Icon.IsNull() || Row.Lifetime != EWItemLifetime::Mission || !Row.CompatibleSlotTypes.IsEmpty() || Row.SuppressionBonus != 0)
+				return Fail(TEXT("Invalid/duplicate material: ") + Id.ToString());
+			FWResolvedItemDefinition Definition;
+			Definition.Item = Row;
+			Definition.bMaterial = true;
+			Candidate.Add(Id, MoveTemp(Definition));
+		}
+	}
 	const TSoftObjectPtr<UDataTable> Tables[] = { Settings.CommonRuneTable, Settings.RareRuneTable, Settings.EpicRuneTable, Settings.LegendaryRuneTable };
+	TArray<FWRuneTableSource> Sources;
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Tables); ++Index)
 	{
-		const UDataTable* Table = Tables[Index].LoadSynchronous();
+		FWRuneTableSource Source;
+		Source.Table = Tables[Index];
+		Source.Rarity = static_cast<EWRuneRarity>(Index + 1);
+		Source.Lifetime = EWItemLifetime::Mission;
+		Sources.Add(Source);
+	}
+	Sources.Append(Settings.AdditionalRuneTables);
+	for (const auto& Source : Sources)
+	{
+		if (Source.Rarity < EWRuneRarity::Common || Source.Rarity > EWRuneRarity::Legendary)
+			return Fail(TEXT("Invalid rune tier"));
+		const UDataTable* Table = Source.Table.LoadSynchronous();
 		if (!Table || Table->GetRowStruct() != FWRuneDefinition::StaticStruct())
-			return Fail(FString::Printf(TEXT("강화석 테이블 누락/행 형식 오류: %s"), *Tables[Index].ToString()));
+			return Fail(FString::Printf(TEXT("강화석 테이블 누락/행 형식 오류: %s"), *Source.Table.ToString()));
 		for (FName Id : Table->GetRowNames())
 		{
 			const auto& Row = *Table->FindRow<FWRuneDefinition>(Id, TEXT("RuneCatalog"));
@@ -47,10 +76,10 @@ bool FWItemCatalog::Load(const UWItemSettings& Settings, FString& Error)
 			Definition.Item.DisplayName = Row.DisplayName;
 			Definition.Item.Description = Row.Description;
 			Definition.Item.Icon = Row.Icon;
-			Definition.Item.Lifetime = EWItemLifetime::Mission;
+			Definition.Item.Lifetime = Source.Lifetime;
 			Definition.Item.ItemTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Item.Type.Rune")));
 			Definition.Item.CompatibleSlotTypes.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Slot.Type.Rune")));
-			Definition.Rarity = static_cast<EWRuneRarity>(Index + 1);
+			Definition.Rarity = Source.Rarity;
 			Definition.TargetQuery = Row.TargetQuery;
 			Definition.Modifiers = Row.Modifiers;
 			Candidate.Add(Id, MoveTemp(Definition));

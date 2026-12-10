@@ -64,40 +64,78 @@ bool FWMissionVariantContractTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Base identity stays unchanged"), Original->GetAbilityId(), BaseId);
 	ClearBolts();
 	World.Advance(BeforeSelection + 0.02f);
-	TestTrue(TEXT("Homing without target still fires"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, Aim).IsAccepted());
+	FWAbilityContext SurfaceAim = Aim;
+	SurfaceAim.bHasAimLocation = true;
+	SurfaceAim.AimLocation = FVector(200, 0, -200);
+	SurfaceAim.AimSurfaceNormal = FVector::UpVector;
+	TestTrue(TEXT("Homing without target still fires"), Skills->TryActivateSlot(EWAbilitySlot::BasicAttack, SurfaceAim).IsAccepted());
 	AWBoltProjectile* Miss = LastBolt();
 	if (!TestNotNull(TEXT("No-target projectile"), Miss))
 		return false;
 	const auto* MissMove = Miss->FindComponentByClass<UProjectileMovementComponent>();
 	TestFalse(TEXT("No target uses straight movement"), MissMove->bIsHomingProjectile);
-	TestTrue(TEXT("Original aim remains forward"), MissMove->Velocity.GetSafeNormal().Equals(FVector::ForwardVector, 0.001f));
+	TestTrue(TEXT("No target preserves downward cursor surface aim for fire suppression"),
+		MissMove->Velocity.GetSafeNormal().Z < -0.5 && MissMove->Velocity.X > 0);
 	ClearBolts();
 	World.Advance(Skills->GetCooldownRemaining(BaseId) + 0.02f);
-	APawn* Target = World.World->SpawnActor<APawn>();
-	auto* Body = NewObject<USphereComponent>(Target);
-	Target->AddInstanceComponent(Body);
-	Target->SetRootComponent(Body);
-	Body->InitSphereRadius(30);
-	Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
-	Body->RegisterComponent();
-	Target->SetActorLocation(FVector(650, 200, 100));
-	auto* EnemyTeam = NewObject<UWCombatTeamComponent>(Target);
-	EnemyTeam->TeamId = 2;
-	EnemyTeam->HostileTeamIds = { 1 };
-	Target->AddInstanceComponent(EnemyTeam);
-	EnemyTeam->RegisterComponent();
-	auto* Health = NewObject<UWHealthComponent>(Target);
-	Target->AddInstanceComponent(Health);
-	Health->RegisterComponent();
-	TestTrue(TEXT("Homing shot accepts common request"), Skills->TryActivateAbility(BaseId, Aim).IsAccepted());
+	// 바닥 조준과 몸 회전 지연이 있어도 수평 조준 전방의 가장 가까운 적을 선택해야 한다.
+	auto SpawnCandidate = [&](FVector Location, uint8 TeamId = 2)
+	{
+		auto* Candidate = World.World->SpawnActor<APawn>();
+		auto* Body = NewObject<USphereComponent>(Candidate);
+		Candidate->AddInstanceComponent(Body);
+		Candidate->SetRootComponent(Body);
+		Body->InitSphereRadius(25);
+		Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+		Body->RegisterComponent();
+		Candidate->SetActorLocation(Location);
+		auto* CandidateTeam = NewObject<UWCombatTeamComponent>(Candidate);
+		CandidateTeam->TeamId = TeamId;
+		CandidateTeam->HostileTeamIds = { 1 };
+		Candidate->AddInstanceComponent(CandidateTeam);
+		CandidateTeam->RegisterComponent();
+		auto* Health = NewObject<UWHealthComponent>(Candidate);
+		Candidate->AddInstanceComponent(Health);
+		Health->RegisterComponent();
+		return Candidate;
+	};
+	APawn* Target = SpawnCandidate(FVector(420, 480, 100));
+	APawn* FarCentered = SpawnCandidate(FVector(900, 0, 100));
+	SpawnCandidate(FVector(-90, 0, 100));
+	SpawnCandidate(FVector(100, -300, 100));
+	SpawnCandidate(FVector(100, 0, 100), 1);
+	SpawnCandidate(FVector(1500, 0, 100));
+	SpawnCandidate(FVector(230, -92, 100));
+	auto* Wall = World.World->SpawnActor<AActor>();
+	auto* WallBody = NewObject<USphereComponent>(Wall);
+	Wall->AddInstanceComponent(WallBody);
+	Wall->SetRootComponent(WallBody);
+	WallBody->InitSphereRadius(30);
+	WallBody->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+	WallBody->RegisterComponent();
+	Wall->SetActorLocation(FVector(150, -60, 100));
+	Skills->GetOwner()->SetActorRotation(FRotator(0, 180, 0));
+	FWAbilityContext HomingAim = Aim;
+	HomingAim.bHasAimLocation = true;
+	HomingAim.AimLocation = FVector(150, 0, -300);
+	HomingAim.AimSurfaceNormal = FVector::UpVector;
+	HomingAim.TargetActor = FarCentered;
+	TestTrue(TEXT("Homing shot accepts common request"), Skills->TryActivateAbility(BaseId, HomingAim).IsAccepted());
 	AWBoltProjectile* Tracked = LastBolt();
 	if (!TestNotNull(TEXT("Tracked projectile"), Tracked))
 		return false;
 	const auto* Move = Tracked->FindComponentByClass<UProjectileMovementComponent>();
 	TestTrue(TEXT("Eligible hostile acquires tracking"), Move->bIsHomingProjectile);
-	TestEqual(TEXT("Homing points at target scene component"), Move->HomingTargetComponent.Get(), Target->GetRootComponent());
-	World.Advance(0.08f);
-	TestTrue(TEXT("Projectile actually turns toward target"), Move->Velocity.Y > 0);
+	TestEqual(TEXT("Nearest clear forward hostile wins over centered explicit target, ally, rear and covered candidates"),
+		Move->HomingTargetComponent.Get(), Target->GetRootComponent());
+	TestTrue(TEXT("Tracked shot starts exactly along horizontal mouse forward, not ground or target direction"),
+		Move->Velocity.GetSafeNormal().Equals(FVector::ForwardVector, 0.001f));
+	FarCentered->SetActorLocation(FVector(130, -200, 100));
+	World.Advance(0.12f);
+	const float TurnDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(
+		FVector::DotProduct(Move->Velocity.GetSafeNormal2D(), FVector::ForwardVector), -1.0, 1.0)));
+	TestTrue(TEXT("Actual projectile visibly bends at least 15 degrees within 0.12 seconds"), TurnDegrees >= 15 && Tracked->GetActorLocation().Y > 10);
+	TestEqual(TEXT("A closer new candidate does not steal the airborne projectile"), Move->HomingTargetComponent.Get(), Target->GetRootComponent());
 	const float Acceleration = Move->HomingAccelerationMagnitude;
 	Skills->ClearMissionVariants();
 	TestEqual(TEXT("Existing homing projectile retains snapshot"), Move->HomingAccelerationMagnitude, Acceleration);

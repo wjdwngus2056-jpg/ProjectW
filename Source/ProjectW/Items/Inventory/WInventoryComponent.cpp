@@ -2,6 +2,10 @@
 #include "WInventoryComponent.h"
 
 #include "GameFramework/Actor.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/LocalPlayer.h"
+#include "ProjectW/Systems/Progression/WPlayerProgression.h"
+#include "ProjectW/Items/Crafting/WRuneCrafting.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
@@ -88,6 +92,8 @@ void UWInventoryComponent::EndMission()
 	Items.RemoveAll([](const FWOwnedItem& Item) { return Item.MissionId.IsValid(); });
 	UE_LOG(LogWItems, Log, TEXT("Mission items cleared Owner=%s Attempt=%s Remaining=%d"),
 		*OwnerId.ToString(), *ActiveAttempt.ToString(), Items.Num());
+	RecoveredMaterials.Empty();
+	RecoveryReceipts.Empty();
 	ActiveAttempt.Invalidate();
 	bMissionClosed = true;
 	NotifyChanged();
@@ -120,7 +126,7 @@ bool UWInventoryComponent::IsCompatible(const FWItemDefinition& Item, const FWIt
 bool UWInventoryComponent::TryGrantItem(FName DefinitionId)
 {
 	const auto* Definition = Catalog.Find(DefinitionId);
-	if (!CanInteract() || !Definition || (Definition->Item.Lifetime == EWItemLifetime::Mission && !ActiveAttempt.IsValid()))
+	if (!CanInteract() || !Definition || Definition->bMaterial || (Progression.IsValid() && Definition->Item.Lifetime == EWItemLifetime::Owner) || (Definition->Item.Lifetime == EWItemLifetime::Mission && !ActiveAttempt.IsValid()))
 		return false;
 	// 결정적인 보관칸 순서. UI의 배열 인덱스와 실제 위치 ID를 섞지 않는다.
 	TArray<FName> Candidates;
@@ -150,6 +156,11 @@ bool UWInventoryComponent::CanMoveItem(const FWItemMoveRequest& Request, FText& 
 	if (!Item || !Request.ItemId.IsValid() || Item->SlotId != Request.SourceSlotId ||
 		(Item->MissionId.IsValid() && Item->MissionId != ActiveAttempt))
 		return Reject(TEXT("현재 보유 아이템과 출발 위치가 일치하지 않습니다."));
+	if (Item->bPermanent && (!Progression.IsValid() || !Progression->CanEditLoadout()))
+	{
+		OutReason = WRuneCraftingText(TEXT("Permanent.StationOnly"));
+		return false;
+	}
 	const auto* Definition = Catalog.Find(Item->DefinitionId);
 	const auto* Target = Slots.Find(Request.TargetSlotId);
 	if (!Definition || !Target || Request.SourceSlotId == Request.TargetSlotId || IsLocked(Request.SourceSlotId) || IsLocked(Request.TargetSlotId))
@@ -165,11 +176,21 @@ bool UWInventoryComponent::CanMoveItem(const FWItemMoveRequest& Request, FText& 
 
 bool UWInventoryComponent::TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason)
 {
-	if (!CanMoveItem(Request, OutReason))
+	if (bMoving || !CanMoveItem(Request, OutReason))
 		return false;
+	TGuardValue<bool> Guard(bMoving, true);
 	auto* Item = Items.FindByPredicate([&Request](const FWOwnedItem& Value) { return Value.Id == Request.ItemId; });
 	const auto* Target = Slots.Find(Request.TargetSlotId);
 
+	if (Item->bPermanent)
+	{
+		// 영구 이동은 진행 거래가 저장하고 알림에서 복원한다. 저장 실패 때 슬롯/효과를 먼저 바꾸지 않는다.
+		const auto Result = Progression->TryMovePermanentRune(Progression->GetOwnerId(), Progression->GetRevision(),
+			Item->Id, Item->SlotId, Request.TargetSlotId);
+		OutReason = Result == EWProgressionResult::Accepted ? FText::GetEmpty() :
+			WRuneCraftingText(TEXT("Permanent.SaveFailed"));
+		return Result == EWProgressionResult::Accepted;
+	}
 	UE_LOG(LogWItems, Log, TEXT("Move Owner=%s Item=%s Definition=%s From=%s To=%s Revision=%lld"),
 		*OwnerId.ToString(), *Item->Id.ToString(), *Item->DefinitionId.ToString(),
 		*Item->SlotId.ToString(), *Request.TargetSlotId.ToString(), Revision);
@@ -288,7 +309,7 @@ EWRuneEffectState UWInventoryComponent::EvaluateRune(const FWOwnedItem& Item, FN
 	const auto* Definition = Catalog.Find(Item.DefinitionId);
 	if (!Definition || Definition->Modifiers.IsEmpty())
 		return EWRuneEffectState::None;
-	if (!CanInteract() || !ActiveAttempt.IsValid() || (Item.MissionId.IsValid() && Item.MissionId != ActiveAttempt))
+	if (!CanInteract() || (!Item.bPermanent && !ActiveAttempt.IsValid()) || (Item.MissionId.IsValid() && Item.MissionId != ActiveAttempt))
 		return EWRuneEffectState::Unavailable;
 	const auto* Slot = Slots.Find(Item.SlotId);
 	if (Slot && Slot->bStorage)
@@ -318,9 +339,78 @@ void UWInventoryComponent::NotifyChanged()
 void UWInventoryComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
 	bEnding = true;
+	UnbindProgression();
 	EndMission();
 	Items.Empty();
 	Equipment.Empty();
 	OnChanged.Clear();
 	Super::EndPlay(Reason);
+}
+
+void UWInventoryComponent::BindProgression(AController* Controller)
+{
+	UnbindProgression();
+	const auto* PC = Cast<APlayerController>(Controller);
+	if (!bReady || !PC || PC->GetPawn() != GetOwner() || !PC->GetLocalPlayer())
+		return;
+	Progression = PC->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>();
+	if (Progression.IsValid())
+	{
+		Progression->OnChanged.AddUObject(this, &ThisClass::SyncPermanentRunes);
+		SyncPermanentRunes();
+		// 거점의 첫 Pawn 연결 시에도 재시작 이전의 미정산 성공 영수증을 처리한다.
+		if (Progression->CanEditLoadout())
+			Progression->TrySettleMaterials();
+	}
+}
+
+void UWInventoryComponent::UnbindProgression()
+{
+	if (Progression.IsValid())
+		Progression->OnChanged.RemoveAll(this);
+	Progression.Reset();
+	// 다른 소유자에게 이전 플레이어의 영구 보유/효과가 넘어가지 않게 한다.
+	for (const auto& Item : Items)
+		if (Item.bPermanent)
+			Equipment.Remove(Item.Id);
+	Items.RemoveAll([](const auto& Item) { return Item.bPermanent; });
+}
+
+void UWInventoryComponent::SyncPermanentRunes()
+{
+	if (!bReady || !Progression.IsValid() || !Progression->IsReady())
+		return;
+	TMap<FGuid, FWEquippedItem> Previous = Equipment;
+	for (const auto& Item : Items)
+		if (Item.bPermanent)
+			Equipment.Remove(Item.Id);
+	Items.RemoveAll([](const auto& Item) { return Item.bPermanent; });
+	for (const auto& Entry : Progression->GetState().PermanentRunes)
+	{
+		Items.Add({ Entry.Key, Entry.Value.DefinitionId, Entry.Value.SlotId, FGuid(), true });
+		if (const auto* Slot = Slots.Find(Entry.Value.SlotId); Slot && !Slot->bStorage)
+		{
+			const auto* Old = Previous.Find(Entry.Key);
+			Equipment.Add(Entry.Key, Old && Old->SlotId == Entry.Value.SlotId ? *Old :
+				FWEquippedItem{ FGuid::NewGuid(), Entry.Key, Entry.Value.SlotId });
+		}
+	}
+	NotifyChanged();
+}
+
+bool UWInventoryComponent::TryRecoverMaterial(FName DefinitionId, FGuid AttemptId, FGuid RewardId)
+{
+	const auto* Definition = Catalog.Find(DefinitionId);
+	if (!CanInteract() || !Definition || !Definition->bMaterial || !ActiveAttempt.IsValid() ||
+		AttemptId != ActiveAttempt || !RewardId.IsValid() || RecoveryReceipts.Contains(RewardId))
+		return false;
+	auto& Count = RecoveredMaterials.FindOrAdd(DefinitionId);
+	if (Count == MAX_int64)
+		return false;
+	++Count;
+	RecoveryReceipts.Add(RewardId);
+	UE_LOG(LogWItems, Log, TEXT("Material recovered Definition=%s Attempt=%s Reward=%s Count=%lld"),
+		*DefinitionId.ToString(), *AttemptId.ToString(), *RewardId.ToString(), Count);
+	NotifyChanged();
+	return true;
 }

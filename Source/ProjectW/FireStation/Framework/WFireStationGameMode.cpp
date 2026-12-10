@@ -1,10 +1,12 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 
 #include "WFireStationGameMode.h"
 
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
+#include "ProjectW/Systems/Progression/WPlayerProgression.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/RandomStream.h"
@@ -25,6 +27,9 @@ void AWFireStationGameMode::BeginPlay()
 	GenerateMissionOffers();
 	TravelFailureHandle = GEngine->OnTravelFailure().AddUObject(this, &ThisClass::HandleTravelFailure);
 	if (UGameInstance* Instance = GetGameInstance()) bHasLastResult = Instance->GetSubsystem<UWMissionResultTransfer>()->Consume(LastResult);
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		if (auto* PC = It->Get(); PC && PC->GetLocalPlayer())
+			PC->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>()->TrySettleMaterials();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Station Ready PreviousResult=%d Attempt=%s"), bHasLastResult, *LastResult.AttemptId.ToString());
 }
 
@@ -125,13 +130,23 @@ bool AWFireStationGameMode::SelectMission(FName MissionId)
 bool AWFireStationGameMode::CanStartSelectedMission() const
 {
 	const FWMissionDefinition* Mission = GetSelectedMissionDefinition();
-	return !bMissionTravelRequested && Mission && !Mission->MissionLevel.IsNull();
+	if (bMissionTravelRequested || !Mission || Mission->MissionLevel.IsNull())
+		return false;
+	// 정산 저장을 재시도할 수 있도록 거점에 남긴다. UI 상태와 무관하게 출동 경계에서 검사한다.
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		if (const auto* PC = It->Get(); PC && PC->GetLocalPlayer())
+		{
+			const auto* Profile = PC->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>();
+			if (!Profile->IsReady() || Profile->HasPendingMaterials())
+				return false;
+		}
+	return true;
 }
 
 bool AWFireStationGameMode::TryStartSelectedMission()
 {
 	const FWMissionDefinition* Mission = GetSelectedMissionDefinition();
-	if (bMissionTravelRequested || !Mission || Mission->MissionLevel.IsNull())
+	if (!CanStartSelectedMission())
 	{
 		return false;
 	}

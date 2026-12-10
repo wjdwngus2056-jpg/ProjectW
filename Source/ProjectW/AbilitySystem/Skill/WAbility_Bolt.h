@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #pragma once
 
@@ -33,8 +33,10 @@ protected:
 
 private:
 	FVector ResolveLaunchDirection(const FWAbilityContext& Context, AActor* Caster, const FVector& Origin) const;
+	/** 유도형은 마우스 조준의 수평 방향을 사용하고 목표가 없을 때 기존 표면 조준으로 돌아간다. */
+	FVector ResolveHomingForward(const FWAbilityContext& Context) const;
 	void Launch(FWAbilityContext Context, FVector Origin, FVector Direction);
-	AActor* FindHomingTarget(const FWAbilityContext& Context, const FVector& Origin, const FVector& Direction) const;
+	AActor* FindHomingTarget(const FVector& Origin, const FVector& Forward) const;
 
 	/** 기본값 false. 명시적인 변주/정의에서만 활성화하며 실행 중 변경하지 않는다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Homing")

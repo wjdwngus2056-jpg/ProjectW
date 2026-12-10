@@ -111,6 +111,22 @@ struct PROJECTW_API FWCircleDefinition : public FTableRowBase
 	int32 DisplayOrder = 0;
 };
 
+/** 추가 강화석 테이블도 기존 네 등급과 같은 검증/조회 공간을 사용한다. */
+USTRUCT()
+struct PROJECTW_API FWRuneTableSource
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere)
+	TSoftObjectPtr<UDataTable> Table;
+
+	UPROPERTY(EditAnywhere)
+	EWRuneRarity Rarity = EWRuneRarity::Common;
+
+	UPROPERTY(EditAnywhere)
+	EWItemLifetime Lifetime = EWItemLifetime::Owner;
+};
+
 /** 콘텐츠 위치와 명시적인 개발 지급 목록만 설정한다. 저장/진행도 소유자가 아니다. */
 UCLASS(Config=Game, DefaultConfig)
 class PROJECTW_API UWItemSettings : public UObject
@@ -120,6 +136,13 @@ class PROJECTW_API UWItemSettings : public UObject
 public:
 	UPROPERTY(Config, EditAnywhere)
 	TSoftObjectPtr<UDataTable> ItemTable;
+
+	/** 미가공 재료는 장착 기능이 없는 별도 정의다. */
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<UDataTable> MaterialTable;
+
+	UPROPERTY(Config, EditAnywhere)
+	TArray<FWRuneTableSource> AdditionalRuneTables;
 
 	UPROPERTY(Config, EditAnywhere)
 	TSoftObjectPtr<UDataTable> CommonRuneTable;

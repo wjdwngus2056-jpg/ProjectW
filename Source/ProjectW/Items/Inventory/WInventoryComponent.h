@@ -18,6 +18,7 @@ struct FWOwnedItem
 	FName DefinitionId;
 	FName SlotId;
 	FGuid MissionId;
+	bool bPermanent = false;
 };
 
 /** 장착할 때 새 ID를 만들고 해제할 때 제거한다. 보유 개체 ID와 수명을 공유하지 않는다. */
@@ -43,6 +44,12 @@ public:
 
 	/** 신뢰된 획득 경로용. UI는 지급 API 대신 이동 요청만 보낸다. */
 	bool TryGrantItem(FName DefinitionId);
+	/** 로컬 플레이어 영구 상태를 Pawn의 보유/효과 개체로 복원한다. AI는 바인딩하지 않는다. */
+	void BindProgression(AController* Controller);
+	void UnbindProgression();
+	/** 현재 보상·시도별 한 번만 회수하며 실패/중단에서 정리한다. */
+	bool TryRecoverMaterial(FName DefinitionId, FGuid AttemptId, FGuid RewardId);
+	const TMap<FName, int64>& GetRecoveredMaterials() const { return RecoveredMaterials; }
 	FGuid GetActiveAttempt() const { return ActiveAttempt; }
 	bool CanMoveItem(const FWItemMoveRequest& Request, FText& OutReason) const;
 	bool TryMoveItem(const FWItemMoveRequest& Request, FText& OutReason);
@@ -64,6 +71,7 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+	void SyncPermanentRunes();
 	bool LoadDefinitions();
 	bool CanInteract() const;
 	bool IsLocked(FName SlotId) const;
@@ -84,6 +92,10 @@ private:
 	FGuid OwnerId;
 	FGuid ActiveAttempt;
 	int64 Revision = 0;
+	TWeakObjectPtr<class UWPlayerProgression> Progression;
+	TMap<FName, int64> RecoveredMaterials;
+	TSet<FGuid> RecoveryReceipts;
+	bool bMoving = false;
 	bool bReady = false;
 	bool bEnding = false;
 	bool bMissionClosed = false;

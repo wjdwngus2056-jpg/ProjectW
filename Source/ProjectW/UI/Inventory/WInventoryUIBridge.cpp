@@ -2,6 +2,7 @@
 #include "WInventoryUIBridge.h"
 
 #include "WInventoryWidget.h"
+#include "WRuneCraftingWidget.h"
 #include "Engine/LocalPlayer.h"
 #include "ProjectW/Systems/Progression/WPlayerProgression.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
@@ -64,6 +65,11 @@ void UWInventoryUIBridge::HandleOpened(FName ScreenId, UWMenuWidget* Menu)
 	if (Screen.IsValid())
 	{
 		Screen->OnMoveRequested.AddDynamic(this, &ThisClass::RequestMove);
+		if (auto* Panel = Screen->GetCraftingPanel())
+		{
+			Panel->OnCraftRequested.AddUObject(this, &ThisClass::RequestCraft);
+			Panel->OnSettleRequested.AddUObject(this, &ThisClass::RequestSettle);
+		}
 		Progression = Controller->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>();
 		Skills = Controller->GetPawn() ? Controller->GetPawn()->FindComponentByClass<UWSkillComponent>() : nullptr;
 		if (Progression.IsValid())
@@ -77,7 +83,14 @@ void UWInventoryUIBridge::HandleOpened(FName ScreenId, UWMenuWidget* Menu)
 void UWInventoryUIBridge::HandleClosed()
 {
 	if (Screen.IsValid())
+	{
 		Screen->OnMoveRequested.RemoveAll(this);
+		if (auto* Panel = Screen->GetCraftingPanel())
+		{
+			Panel->OnCraftRequested.RemoveAll(this);
+			Panel->OnSettleRequested.RemoveAll(this);
+		}
+	}
 	if (Progression.IsValid())
 		Progression->OnChanged.RemoveAll(this);
 	if (Skills.IsValid())
@@ -93,6 +106,8 @@ void UWInventoryUIBridge::RefreshSnapshot()
 	{
 		Screen->ApplyLoadout(WBuildCircleLoadoutView(Controller.Get()), false);
 		Screen->ApplySnapshot(Source->GetSnapshot());
+		if (auto* Panel = Screen->GetCraftingPanel())
+			Panel->Apply(WBuildRuneCraftingView(Controller.Get()));
 	}
 }
 
@@ -130,4 +145,26 @@ void UWInventoryUIBridge::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Shutdown();
 	Super::EndPlay(Reason);
+}
+
+void UWInventoryUIBridge::RequestCraft(const FWRuneCraftingRequest& Request)
+{
+	if (!Progression.IsValid() || !Screen.IsValid() || !Source.IsValid() || !Controller.IsValid() ||
+		Controller->GetPawn() != Source->GetOwner())
+		return;
+	const auto Result = Progression->TryCraftRune(Request.OwnerId, Request.Revision, Request.RecipeId);
+	if (Screen.IsValid())
+		if (auto* Panel = Screen->GetCraftingPanel())
+			Panel->ShowResult(WRuneCraftingText(TEXT("Result.") + StaticEnum<EWProgressionResult>()->GetNameStringByValue(static_cast<int64>(Result))));
+}
+
+void UWInventoryUIBridge::RequestSettle()
+{
+	if (!Progression.IsValid() || !Screen.IsValid())
+		return;
+	const auto Result = Progression->TrySettleMaterials();
+	RefreshSnapshot();
+	if (Screen.IsValid())
+		if (auto* Panel = Screen->GetCraftingPanel())
+			Panel->ShowResult(WRuneCraftingText(TEXT("Result.") + StaticEnum<EWProgressionResult>()->GetNameStringByValue(static_cast<int64>(Result))));
 }

@@ -33,6 +33,8 @@ private:
 	void HandleOpened(FName ScreenId, UWMenuWidget* Menu);
 	void HandleClosed();
 	void RefreshSnapshot();
+	void RequestCraft(const struct FWRuneCraftingRequest& Request);
+	void RequestSettle();
 
 	UFUNCTION()
 	void RequestMove(const FWItemMoveRequest& Request);

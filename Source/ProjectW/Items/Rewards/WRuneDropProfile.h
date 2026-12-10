@@ -41,6 +41,10 @@ struct PROJECTW_API FWRuneDropProfile : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="3", ClampMax="5"))
 	int32 CandidateCount = 3;
 
+	/** 미가공 재료 선택 출처. 지정하면 기존 등급 추첨 대신 이 고정 후보만 사용한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TArray<FName> MaterialCandidates;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TArray<FWRuneRarityChance> RarityChances;
 
