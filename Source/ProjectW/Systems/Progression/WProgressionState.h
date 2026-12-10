@@ -34,17 +34,21 @@ struct PROJECTW_API FWProgressionState
 	UPROPERTY(SaveGame)
 	TSet<FName> LearnedNodes;
 
+	/** 폐기한 트리의 습득 이력은 보관만 한다. 새 패시브 효과·기본형 자격에는 적용하지 않는다. */
+	UPROPERTY(SaveGame)
+	TSet<FName> ArchivedLearnedNodes;
+
 	UPROPERTY(SaveGame)
 	TMap<EWAbilitySlot, FName> EquippedNodes;
 
-	/** 0은 구형 기본/특수 슬롯 저장이다. 한 번의 저장 거래로만 이행한다. */
+	/** 0은 구형 입력 슬롯, 1은 트리 기반 써클, 2는 독립 기본형이다. 한 번의 거래로 이행한다. */
 	UPROPERTY(SaveGame)
 	int32 LoadoutVersion = 0;
 
 	UPROPERTY(SaveGame)
 	TMap<FName, FName> CircleNodes;
 
-	/** 서클 이동에도 보존하는 노드 참조. 미장착 노드는 단축바에서 비활성 상태로 남는다. */
+	/** 써클 이동에도 보존하는 기본형 참조. 입력 역할과 실제 써클 위치를 분리한다. */
 	UPROPERTY(SaveGame)
 	TMap<FName, FName> HotbarNodes;
 

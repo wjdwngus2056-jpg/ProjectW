@@ -19,6 +19,189 @@ namespace
 TArray<FName> FWCircleLoadoutRules::OrderedCircles() const { return Ordered(Circles); }
 TArray<FName> FWCircleLoadoutRules::OrderedHotbar() const { return Ordered(Hotbar); }
 
+TArray<FName> FWCircleLoadoutRules::OrderedBasics() const { return Ordered(Basics); }
+
+bool FWCircleLoadoutRules::InitializeBasics(const UDataTable* CircleTable, const UDataTable* HotbarTable,
+	const UDataTable* BasicTable, FString& Error)
+{
+	Circles.Empty();
+	Hotbar.Empty();
+	Basics.Empty();
+	if (!CircleTable || CircleTable->GetRowStruct() != FWCircleDefinition::StaticStruct() ||
+		!HotbarTable || HotbarTable->GetRowStruct() != FWHotbarDefinition::StaticStruct() ||
+		!BasicTable || BasicTable->GetRowStruct() != FWBasicSkillDefinition::StaticStruct())
+	{
+		Error = TEXT("Basic/circle/hotbar definitions missing or incompatible");
+		return false;
+	}
+	TSet<FName> SlotIds;
+	for (FName Id : CircleTable->GetRowNames())
+	{
+		const auto Row = *CircleTable->FindRow<FWCircleDefinition>(Id, TEXT("BasicLoadout"));
+		if (Id.IsNone() || Row.SkillSlotId.IsNone() || SlotIds.Contains(Row.SkillSlotId))
+			return false;
+		Circles.Add(Id, Row);
+		SlotIds.Add(Row.SkillSlotId);
+	}
+	TSet<FKey> Keys;
+	for (FName Id : HotbarTable->GetRowNames())
+	{
+		const auto Row = *HotbarTable->FindRow<FWHotbarDefinition>(Id, TEXT("BasicLoadout"));
+		if (SlotIds.Contains(Id) || !Row.DefaultKey.IsValid() || Keys.Contains(Row.DefaultKey))
+			return false;
+		Hotbar.Add(Id, Row);
+		Keys.Add(Row.DefaultKey);
+	}
+	TSet<FName> AbilityIds;
+	TSet<FName> InitialRoles;
+	for (FName Id : BasicTable->GetRowNames())
+	{
+		auto Row = *BasicTable->FindRow<FWBasicSkillDefinition>(Id, TEXT("BasicLoadout"));
+		UClass* Class = Row.AbilityClass.LoadSynchronous();
+		const auto* Ability = Class ? Class->GetDefaultObject<UWAbility>() : nullptr;
+		if (!Ability || Class->HasAnyClassFlags(CLASS_Abstract) || !Ability->IsDefinitionValid() ||
+			AbilityIds.Contains(Ability->GetAbilityId()) || !Hotbar.Contains(Row.HotbarSlotId) || Row.DisplayName.IsEmpty() ||
+			(!Row.InitialCircleId.IsNone() && (!Row.bUsesCircle || !Circles.Contains(Row.InitialCircleId))) ||
+			(Row.bInitiallySelected && InitialRoles.Contains(Row.HotbarSlotId)))
+		{
+			Error = TEXT("Invalid basic definition: ") + Id.ToString();
+			return false;
+		}
+		if (Row.bInitiallySelected)
+			InitialRoles.Add(Row.HotbarSlotId);
+		AbilityIds.Add(Ability->GetAbilityId());
+		Basics.Add(Id, Row);
+	}
+	return !Basics.IsEmpty() && Circles.Num() >= 4;
+}
+
+bool FWCircleLoadoutRules::ValidateBasics(const FWProgressionState& State, FString& Error) const
+{
+	if (State.LoadoutVersion != 2 || !State.EquippedNodes.IsEmpty())
+	{
+		Error = TEXT("Unsupported basic loadout version");
+		return false;
+	}
+	TSet<FName> Roles;
+	for (const auto& Entry : State.CircleNodes)
+	{
+		const auto* Circle = Circles.Find(Entry.Key);
+		const auto* Basic = Basics.Find(Entry.Value);
+		if (!Circle || !Circle->bInitiallyUnlocked || !Basic || !Basic->bUsesCircle ||
+			Roles.Contains(Basic->HotbarSlotId) || State.HotbarNodes.FindRef(Basic->HotbarSlotId) != Entry.Value)
+		{
+			Error = TEXT("Invalid basic circle placement: ") + Entry.Value.ToString();
+			return false;
+		}
+		Roles.Add(Basic->HotbarSlotId);
+	}
+	for (const auto& Entry : State.HotbarNodes)
+	{
+		const auto* Basic = Basics.Find(Entry.Value);
+		if (!Basic || Basic->HotbarSlotId != Entry.Key ||
+			(Basic->bUsesCircle && !State.CircleNodes.FindKey(Entry.Value)) ||
+			(!Basic->bUsesCircle && State.CircleNodes.FindKey(Entry.Value)))
+		{
+			Error = TEXT("Invalid basic input role: ") + Entry.Value.ToString();
+			return false;
+		}
+	}
+	return true;
+}
+
+bool FWCircleLoadoutRules::MigrateBasics(FWProgressionState& State) const
+{
+	if (State.LoadoutVersion == 2)
+		return false;
+	// 옛 액티브 트리의 유효한 기본형 위치만 보존한다. 진압포와 역할 중복은 새 장착에 넘기지 않는다.
+	TMap<FName, FName> Preserved;
+	TSet<FName> Roles;
+	for (FName CircleId : OrderedCircles())
+	{
+		const FName Id = State.CircleNodes.FindRef(CircleId);
+		const auto* Basic = Basics.Find(Id);
+		if (Basic && Basic->bUsesCircle && !Roles.Contains(Basic->HotbarSlotId))
+		{
+			Preserved.Add(CircleId, Id);
+			Roles.Add(Basic->HotbarSlotId);
+		}
+	}
+	State.CircleNodes = MoveTemp(Preserved);
+	State.HotbarNodes.Empty();
+	State.EquippedNodes.Empty();
+	for (const auto& Entry : State.CircleNodes)
+		State.HotbarNodes.Add(Basics[Entry.Value].HotbarSlotId, Entry.Value);
+	for (FName Id : OrderedBasics())
+	{
+		const auto& Basic = Basics[Id];
+		if (!Basic.bInitiallySelected || State.HotbarNodes.Contains(Basic.HotbarSlotId))
+			continue;
+		if (!Basic.bUsesCircle)
+			State.HotbarNodes.Add(Basic.HotbarSlotId, Id);
+		else
+		{
+			FName Circle = Basic.InitialCircleId;
+			if (Circle.IsNone() || State.CircleNodes.Contains(Circle) || !Circles[Circle].bInitiallyUnlocked)
+			{
+				Circle = NAME_None;
+				for (FName Candidate : OrderedCircles())
+					if (Circles[Candidate].bInitiallyUnlocked && !State.CircleNodes.Contains(Candidate))
+					{
+						Circle = Candidate;
+						break;
+					}
+			}
+			if (!Circle.IsNone())
+			{
+				State.CircleNodes.Add(Circle, Id);
+				State.HotbarNodes.Add(Basic.HotbarSlotId, Id);
+			}
+		}
+	}
+	State.LoadoutVersion = 2;
+	return true;
+}
+
+EWProgressionResult FWCircleLoadoutRules::PlaceBasic(FWProgressionState& Candidate, FName BasicId, FName Target) const
+{
+	const auto* Basic = Basics.Find(BasicId);
+	if (!Basic || !Basic->AllowedCharacterTypes.IsEmpty())
+		return EWProgressionResult::Unavailable;
+	FName CircleId;
+	for (const auto& Entry : Circles)
+		if (Entry.Value.SkillSlotId == Target && Entry.Value.bInitiallyUnlocked)
+			CircleId = Entry.Key;
+	if ((Basic->bUsesCircle && CircleId.IsNone()) || (!Basic->bUsesCircle && Target != Basic->HotbarSlotId))
+		return EWProgressionResult::WrongSlot;
+	auto Copy = Candidate;
+	const FName PreviousRoleSkill = Copy.HotbarNodes.FindRef(Basic->HotbarSlotId);
+	FName Source;
+	if (const FName* Found = Copy.CircleNodes.FindKey(PreviousRoleSkill))
+		Source = *Found;
+	if (Basic->bUsesCircle)
+	{
+		const FName Displaced = Copy.CircleNodes.FindRef(CircleId);
+		if (!Source.IsNone())
+			Copy.CircleNodes.Remove(Source);
+		Copy.CircleNodes.Remove(CircleId);
+		// 이동할 원래 자리가 있으면 맞바꾼다. 새 역할로 덮어쓰면 밀린 입력도 함께 해제한다.
+		if (!Displaced.IsNone() && Displaced != PreviousRoleSkill)
+		{
+			if (!Source.IsNone())
+				Copy.CircleNodes.Add(Source, Displaced);
+			else
+				Copy.HotbarNodes.Remove(Basics[Displaced].HotbarSlotId);
+		}
+		Copy.CircleNodes.Add(CircleId, BasicId);
+	}
+	Copy.HotbarNodes.Add(Basic->HotbarSlotId, BasicId);
+	FString Error;
+	if (!ValidateBasics(Copy, Error))
+		return EWProgressionResult::InvalidState;
+	Candidate = MoveTemp(Copy);
+	return EWProgressionResult::Accepted;
+}
+
 bool FWCircleLoadoutRules::Initialize(const UDataTable* CircleTable, const UDataTable* HotbarTable,
 	const FWSkillTreeRules& Tree, FString& Error)
 {

@@ -177,7 +177,9 @@ void UWHotbarInputComponent::Press(FName Slot)
 	const FName Node = Progress->GetState().HotbarNodes.FindRef(Slot);
 	const auto Benefits = Progress->GetBenefits();
 	const auto* Class = Benefits.AbilitiesByNode.Find(Node);
-	if (!Class || !Progress->GetState().CircleNodes.FindKey(Node))
+	const auto* Basic = Progress->GetLoadoutRules().GetBasicSkills().Find(Node);
+	if (!Class || !Basic || Basic->HotbarSlotId != Slot ||
+		(Basic->bUsesCircle && !Progress->GetState().CircleNodes.FindKey(Node)))
 		return;
 
 	FWAbilityContext Request;

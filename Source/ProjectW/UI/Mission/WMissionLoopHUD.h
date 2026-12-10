@@ -7,8 +7,9 @@
 class UWMissionUIBridge;
 class UWMenuHost;
 class UWInventoryUIBridge;
-class UWSkillTreeUIBridge;
+class UWBasicLoadoutUIBridge;
 class UWRuneRewardUIBridge;
+class UWSpellVariantUIBridge;
 
 /**
  * 등록 UMG 화면의 진입점. 소방군 거점 정보·화염 진단만 테스트용 임시 UI로 유지한다.
@@ -33,6 +34,10 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+	/** 변주 선택도 기존 메뉴 입력 모드와 Designer 카드 화면을 사용한다. */
+	UPROPERTY(VisibleAnywhere, Category = "UI")
+	TObjectPtr<UWSpellVariantUIBridge> SpellVariantUI;
+
 	/** 엘리트 보상도 공용 메뉴 등록·입력 모드를 사용한다. */
 	UPROPERTY(VisibleAnywhere, Category="UI")
 	TObjectPtr<UWRuneRewardUIBridge> RuneRewardUI;
@@ -40,7 +45,7 @@ private:
 	/** 결과·요청자·중복 판정과 실제 이동은 GameMode에 맡긴다. */
 	void RequestReturn();
 	void ToggleInventory();
-	void ToggleSkillTree();
+	void ToggleLoadout();
 
 	/** 다음 스킬트리 화면도 같은 등록/메뉴 수명을 사용한다. */
 	UPROPERTY(VisibleAnywhere, Category="UI")
@@ -50,7 +55,7 @@ private:
 	TObjectPtr<UWInventoryUIBridge> InventoryUI;
 
 	UPROPERTY(VisibleAnywhere, Category="UI")
-	TObjectPtr<UWSkillTreeUIBridge> SkillTreeUI;
+	TObjectPtr<UWBasicLoadoutUIBridge> BasicLoadoutUI;
 
 	/** 월드/HUD와 같은 수명으로 구독과 화면을 정리한다. */
 	UPROPERTY(VisibleAnywhere, Category="UI")

@@ -3,6 +3,7 @@
 
 #include "WMissionGameMode.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
+#include "ProjectW/AbilitySystem/Variants/WMissionVariantComponent.h"
 
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
@@ -73,6 +74,9 @@ void AWMissionGameMode::StartPlay()
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Player = It->Get() ? It->Get()->GetPawn() : nullptr;
+		// 초기 장착을 읽은 뒤 연출·보상 선택 전부터 기본형과 써클 구성을 고정한다.
+		if (auto* Skills = Player ? Player->FindComponentByClass<UWSkillComponent>() : nullptr)
+			Skills->LockLoadout();
 		if (auto* Health = Player ? Player->FindComponentByClass<UWHealthComponent>() : nullptr)
 		{
 			const TWeakObjectPtr<APawn> WeakPlayer(Player);
@@ -427,7 +431,12 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 	{
 		APlayerController* PC = It->Get();
 		if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+		{
 			Pawn->EnableInput(PC);
+			// 출동 장착 적용과 플레이 개방 후 초회 변주 기회를 만든다. 상태는 각 Pawn에 귀속한다.
+			if (auto* Variants = Pawn->FindComponentByClass<UWMissionVariantComponent>())
+				Variants->BeginMission(AttemptId, State->MissionId);
+		}
 	}
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Started Attempt=%s"), *AttemptId.ToString());
 }
@@ -554,6 +563,8 @@ bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, AP
 	{
 		if (auto* Inventory = It->FindComponentByClass<UWInventoryComponent>())
 			Inventory->EndMission();
+		if (auto* Variants = It->FindComponentByClass<UWMissionVariantComponent>())
+			Variants->EndMission();
 	}
 	State->NotifyStateChanged();
 	StopMissionGameplay();

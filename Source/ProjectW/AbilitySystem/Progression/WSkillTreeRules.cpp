@@ -10,9 +10,9 @@ bool FWSkillTreeRules::Initialize(const UDataTable* Table, TArray<FString>& Erro
 	bValid = false;
 	Errors.Empty();
 	if (!Table || Table->GetRowStruct() != FWSkillTreeNode::StaticStruct() ||
-		Table->GetRowMap().IsEmpty() || Table->GetRowMap().Num() > 1024)
+		Table->GetRowMap().Num() > 1024)
 	{
-		Errors.Add(TEXT("스킬트리 테이블에는 올바른 행 타입과 1~1024개 노드가 필요합니다."));
+		Errors.Add(TEXT("스킬트리 테이블에는 올바른 행 타입과 최대 1024개 노드가 필요합니다."));
 		return false;
 	}
 

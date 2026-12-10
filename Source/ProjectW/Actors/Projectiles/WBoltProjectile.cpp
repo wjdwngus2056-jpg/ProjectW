@@ -17,6 +17,8 @@
 
 AWBoltProjectile::AWBoltProjectile()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	InitialLifeSpan = 2.0f;
 
 	Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
@@ -55,6 +57,33 @@ float AWBoltProjectile::GetCollisionRadius() const
 void AWBoltProjectile::SetDamage(float InDamage)
 {
 	Damage = InDamage;
+}
+
+void AWBoltProjectile::SetHomingTarget(AActor* Target, float Acceleration)
+{
+	// 설정과 대상은 이 탄의 스냅샷이다. 없는 대상은 엔진 기본 직진 동작을 유지한다.
+	Movement->HomingTargetComponent = IsValid(Target) ? Target->GetRootComponent() : nullptr;
+	Movement->bIsHomingProjectile = Movement->HomingTargetComponent.IsValid();
+	Movement->HomingAccelerationMagnitude = Acceleration;
+	if (Movement->bIsHomingProjectile)
+	{
+		if (Movement->MaxSpeed <= 0)
+			Movement->MaxSpeed = Movement->InitialSpeed;
+		SetActorTickEnabled(true);
+	}
+}
+
+void AWBoltProjectile::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const auto* Component = Movement->HomingTargetComponent.Get();
+	if (!Component || !WCombatQueries::IsLivingHostile(GetOwner(), Component->GetOwner()))
+	{
+		// 사망/제거 후에는 재탐색하지 않고 마지막 진행 방향으로 날아간다.
+		Movement->bIsHomingProjectile = false;
+		Movement->HomingTargetComponent.Reset();
+		SetActorTickEnabled(false);
+	}
 }
 
 void AWBoltProjectile::SetImpactCue(const FDataTableRowHandle& InCue)
