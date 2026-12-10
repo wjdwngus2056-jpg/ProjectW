@@ -38,6 +38,7 @@ public:
 	bool IsDefinitionValid() const;
 	/** 태그와 별개인 실제 수신점 계약. 자식은 사용하는 스탯만 추가한다. */
 	virtual TArray<EWAbilityStat> GetSupportedStats() const { return { EWAbilityStat::CooldownSeconds }; }
+	const FGameplayTagContainer& GetSupportedModifierFeatures() const { return SupportedModifierFeatures; }
 
 	// AI가 사용할 접근 거리 힌트다. 최종 사거리 승인은 자식 Ability가 다시 수행한다.
 	virtual float GetAIUseRange() const { return 0; }

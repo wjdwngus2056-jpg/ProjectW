@@ -40,6 +40,8 @@ public:
 	bool ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes);
 	FName FindCircleForAbility(FName AbilityId) const;
 	UWAbility* FindAbility(FName AbilityId) const;
+	/** UI와 강화석은 입력 슬롯과 독립적인 실제 써클의 장착 인스턴스를 조회한다. */
+	UWAbility* FindAbilityInCircle(FName CircleId) const;
 	FWAbilityRequestResult TryActivateAbility(FName AbilityId, const FWAbilityContext& Request);
 	void ReleaseAbility(FName AbilityId, uint64 ExecutionId);
 	FWLoadoutChanged OnLoadoutChanged;

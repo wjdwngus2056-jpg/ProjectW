@@ -374,6 +374,17 @@ void UWSkillComponent::ReleaseAbility(FName AbilityId, uint64 ExecutionId)
 		Ability->ReleaseAbility(ExecutionId);
 }
 
+UWAbility* UWSkillComponent::FindAbilityInCircle(FName CircleId) const
+{
+	if (const auto* Ability = CircleAbilities.Find(CircleId))
+		return Ability->Get();
+	// 이전 AI 슬롯 구성도 현재 런타임 관계를 사용한다. 정의의 고정 AbilityIds로 추정하지 않는다.
+	for (const auto& Entry : EquippedAbilities)
+		if (Entry.Value && FindCircleForAbility(Entry.Value->GetAbilityId()) == CircleId)
+			return Entry.Value;
+	return nullptr;
+}
+
 bool UWSkillComponent::ApplyCircleLoadout(const TMap<FName, TSubclassOf<UWAbility>>& Classes)
 {
 	if (!HasBegunPlay() || bEndingPlay || bCancelling)

@@ -5,6 +5,20 @@
 #include "ProjectW/Items/Data/WRuneDefinition.h"
 #include "WInventoryTypes.generated.h"
 
+/** 실행과 표시가 공유하는 실제 강화석 판정이다. 색이나 연결선에서 규칙을 다시 계산하지 않는다. */
+UENUM(BlueprintType)
+enum class EWRuneEffectState : uint8
+{
+	None,
+	Stored,
+	NoAbility,
+	OtherCircle,
+	TagMismatch,
+	UnsupportedStat,
+	Unavailable,
+	Active
+};
+
 /** 드래그에는 소유자·개체·출발 위치·현재 시도의 값만 담고 판정자에게 전달한다. */
 USTRUCT(BlueprintType)
 struct PROJECTW_API FWItemMoveRequest
@@ -71,6 +85,18 @@ struct PROJECTW_API FWItemSlotView
 
 	UPROPERTY(BlueprintReadOnly)
 	FText RarityText;
+
+	UPROPERTY(BlueprintReadOnly)
+	FGameplayTagQuery TargetQuery;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FWAbilityStatModifier> Modifiers;
+
+	UPROPERTY(BlueprintReadOnly)
+	EWRuneEffectState EffectState = EWRuneEffectState::None;
+
+	UPROPERTY(BlueprintReadOnly)
+	FName LinkedAbilityId;
 
 	UPROPERTY(BlueprintReadOnly)
 	FLinearColor Color = FLinearColor::White;

@@ -54,6 +54,8 @@ public:
 		const TArray<EWAbilityStat>& SupportedStats, const FGameplayTagContainer& Features) const;
 	/** 향후 선택 보상도 지급/화면과 동일한 ID 조회를 사용한다. 상태 변경 권한은 없다. */
 	const FWResolvedItemDefinition* FindDefinition(FName Id) const { return Catalog.Find(Id); }
+	/** 현재 장착 구성에 대한 읽기 판정이다. 진행 중 실행의 확정 수치는 바꾸지 않는다. */
+	EWRuneEffectState GetRuneEffectState(FGuid ItemId, FName AbilityId) const;
 	FWInventoryChanged OnChanged;
 
 protected:
@@ -67,6 +69,8 @@ private:
 	bool IsCompatible(const FWItemDefinition& Item, const FWItemSlotDefinition& Slot) const;
 	const FWOwnedItem* FindAt(FName SlotId) const;
 	void NotifyChanged();
+	EWRuneEffectState EvaluateRune(const FWOwnedItem& Item, FName AbilityId, const FGameplayTagContainer& Tags,
+		const TArray<EWAbilityStat>& SupportedStats, const FGameplayTagContainer& Features) const;
 
 	// 복사한 정의와 초기 해금은 캐릭터 수명이다. 미션 종료로 써클 해금까지 지우지 않는다.
 	FWItemCatalog Catalog;

@@ -3,6 +3,7 @@
 
 #include "GameFramework/Actor.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
+#include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 
 DEFINE_LOG_CATEGORY(LogWItems);
@@ -217,6 +218,13 @@ FWInventoryView UWInventoryComponent::GetSnapshot() const
 				Value.Rarity = Definition->Rarity;
 				Value.RarityText = Definition->Rarity == EWRuneRarity::None ? FText::GetEmpty() :
 					StaticEnum<EWRuneRarity>()->GetDisplayNameTextByValue(static_cast<int64>(Definition->Rarity));
+				Value.TargetQuery = Definition->TargetQuery;
+				Value.Modifiers = Definition->Modifiers;
+				const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
+				const auto* Ability = Skills ? Skills->FindAbilityInCircle(Slot.CircleId) : nullptr;
+				Value.EffectState = GetRuneEffectState(Item->Id, Ability ? Ability->GetAbilityId() : NAME_None);
+				if (Value.EffectState == EWRuneEffectState::Active)
+					Value.LinkedAbilityId = Ability->GetAbilityId();
 			}
 		}
 		for (FName Target : Ids)
@@ -253,33 +261,53 @@ TArray<FWAbilityStatModifier> UWInventoryComponent::GetStatModifiers(FName Abili
 	const TArray<EWAbilityStat>& SupportedStats, const FGameplayTagContainer& Features) const
 {
 	TArray<FWAbilityStatModifier> Modifiers;
-	if (!CanInteract() || !ActiveAttempt.IsValid())
-		return Modifiers;
-	// 효과는 실제 장착 인스턴스의 서클을 조회한다. 입력 키와 이전 고정 ID 목록은 판정에 쓰지 않는다.
-	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
-	const FName CircleId = Skills ? Skills->FindCircleForAbility(AbilityId) : NAME_None;
-	if (CircleId.IsNone())
-		return Modifiers;
 	for (const auto& Item : Items)
 	{
-		const auto* Slot = Slots.Find(Item.SlotId);
-		const auto* Definition = Catalog.Find(Item.DefinitionId);
-		const auto* Equipped = Equipment.Find(Item.Id);
-		if (Equipped && Equipped->SlotId == Item.SlotId && Slot && !Slot->bStorage && Slot->CircleId == CircleId && !IsLocked(Item.SlotId) && Definition &&
-			IsCompatible(Definition->Item, *Slot) && !Definition->TargetQuery.IsEmpty() && Definition->TargetQuery.Matches(Tags) &&
-			(!Definition->LegacyFeature.IsValid() || Features.HasTagExact(Definition->LegacyFeature)) &&
-			(!Item.MissionId.IsValid() || Item.MissionId == ActiveAttempt))
-		{
-			// 일부 스탯만 조용히 적용하지 않는다. 전부 지원하는 술법에만 강화석 전체를 적용한다.
-			if (Definition->Modifiers.ContainsByPredicate([&SupportedStats](const auto& M) { return !SupportedStats.Contains(M.Stat); }))
-			{
-				UE_LOG(LogWItems, Verbose, TEXT("Rune unsupported stat Ability=%s Rune=%s"), *AbilityId.ToString(), *Item.DefinitionId.ToString());
-				continue;
-			}
-			Modifiers.Append(Definition->Modifiers);
-		}
+		// UI가 선을 켜는 판정과 실제 다음 실행에 복사하는 판정은 같은 함수다.
+		if (EvaluateRune(Item, AbilityId, Tags, SupportedStats, Features) == EWRuneEffectState::Active)
+			Modifiers.Append(Catalog.Find(Item.DefinitionId)->Modifiers);
 	}
 	return Modifiers;
+}
+
+EWRuneEffectState UWInventoryComponent::GetRuneEffectState(FGuid ItemId, FName AbilityId) const
+{
+	const auto* Item = Items.FindByPredicate([ItemId](const auto& Value) { return Value.Id == ItemId; });
+	if (!Item)
+		return EWRuneEffectState::None;
+	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
+	const auto* Ability = Skills ? Skills->FindAbility(AbilityId) : nullptr;
+	return EvaluateRune(*Item, AbilityId, Ability ? Ability->GetAbilityTags() : FGameplayTagContainer(),
+		Ability ? Ability->GetSupportedStats() : TArray<EWAbilityStat>(),
+		Ability ? Ability->GetSupportedModifierFeatures() : FGameplayTagContainer());
+}
+
+EWRuneEffectState UWInventoryComponent::EvaluateRune(const FWOwnedItem& Item, FName AbilityId, const FGameplayTagContainer& Tags,
+	const TArray<EWAbilityStat>& SupportedStats, const FGameplayTagContainer& Features) const
+{
+	const auto* Definition = Catalog.Find(Item.DefinitionId);
+	if (!Definition || Definition->Modifiers.IsEmpty())
+		return EWRuneEffectState::None;
+	if (!CanInteract() || !ActiveAttempt.IsValid() || (Item.MissionId.IsValid() && Item.MissionId != ActiveAttempt))
+		return EWRuneEffectState::Unavailable;
+	const auto* Slot = Slots.Find(Item.SlotId);
+	if (Slot && Slot->bStorage)
+		return EWRuneEffectState::Stored;
+	const auto* Equipped = Equipment.Find(Item.Id);
+	if (!Slot || !Equipped || Equipped->SlotId != Item.SlotId || IsLocked(Item.SlotId) || !IsCompatible(Definition->Item, *Slot))
+		return EWRuneEffectState::Unavailable;
+	if (AbilityId.IsNone())
+		return EWRuneEffectState::NoAbility;
+	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
+	const FName AbilityCircle = Skills ? Skills->FindCircleForAbility(AbilityId) : NAME_None;
+	if (AbilityCircle.IsNone() || Slot->CircleId.IsNone() || AbilityCircle != Slot->CircleId)
+		return EWRuneEffectState::OtherCircle;
+	if (Definition->TargetQuery.IsEmpty() || !Definition->TargetQuery.Matches(Tags))
+		return EWRuneEffectState::TagMismatch;
+	if ((Definition->LegacyFeature.IsValid() && !Features.HasTagExact(Definition->LegacyFeature)) ||
+		Definition->Modifiers.ContainsByPredicate([&SupportedStats](const auto& M) { return !SupportedStats.Contains(M.Stat); }))
+		return EWRuneEffectState::UnsupportedStat;
+	return EWRuneEffectState::Active;
 }
 
 void UWInventoryComponent::NotifyChanged()
