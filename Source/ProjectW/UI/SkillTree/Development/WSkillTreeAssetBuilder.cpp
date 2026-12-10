@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WSkillTreeAssetBuilder.h"
 
 #if WITH_EDITOR
@@ -44,7 +44,7 @@ namespace
 				BP->OnVariableAdded(Widget->GetFName());
 	}
 
-	void Place(UCanvasPanel* Panel, UWidget* Child, FVector2D Position, FVector2D Size, int32 Z = 0)
+	void PlaceDesignerWidget(UCanvasPanel* Panel, UWidget* Child, FVector2D Position, FVector2D Size, int32 Z = 0)
 	{
 		auto* Slot = Panel->AddChildToCanvas(Child);
 		Slot->SetPosition(Position);
@@ -216,28 +216,28 @@ bool UWSkillTreeAssetBuilder::BuildDesigner(UObject* Blueprint, FName Kind, TSub
 		Scale->SetContent(Size);
 		auto* Layout = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("Layout"));
 		Size->SetContent(Layout);
-		Place(Layout, Label(Tree, TEXT("Header"), TEXT("소방군 · 술법과 수련 [K]"), 26), {26, 18}, {1300, 44});
-		Place(Layout, Label(Tree, TEXT("LoadoutHelp"), TEXT("써클에 술법을 장착하고 단축바에 배정해 사용합니다."), 17), {26, 65}, {1300, 30});
+		PlaceDesignerWidget(Layout, Label(Tree, TEXT("Header"), TEXT("소방군 · 술법과 수련 [K]"), 26), {26, 18}, {1300, 44});
+		PlaceDesignerWidget(Layout, Label(Tree, TEXT("LoadoutHelp"), TEXT("써클에 술법을 장착하고 단축바에 배정해 사용합니다."), 17), {26, 65}, {1300, 30});
 		auto* Circles = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("CirclePanel"));
-		Place(Layout, Circles, {16, 106}, {550, 530});
+		PlaceDesignerWidget(Layout, Circles, {16, 106}, {550, 530});
 		auto* Right = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("RightPanel"));
-		Place(Layout, Right, {590, 108}, {800, 570});
+		PlaceDesignerWidget(Layout, Right, {590, 108}, {800, 570});
 		auto* Bar = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("BarPanel"));
-		Place(Layout, Bar, {26, 680}, {1360, 126});
+		PlaceDesignerWidget(Layout, Bar, {26, 680}, {1360, 126});
 		auto* Highlight = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("Highlight"));
-		Place(Layout, Highlight, {0, 0}, {1420, 840}, 10000);
+		PlaceDesignerWidget(Layout, Highlight, {0, 0}, {1420, 840}, 10000);
 		Highlight->SetVisibility(ESlateVisibility::HitTestInvisible);
-		Place(Layout, Label(Tree, TEXT("PrototypeHelp"), TEXT("테스트용 임시 UI · 수치와 비용은 조정 가능한 초안 · [I/K] 또는 [Esc] 닫기"), 14), {26, 812}, {1360, 26});
-		Place(Right, Label(Tree, TEXT("CurrencyText"), TEXT("임무 보상 재화 · 영구 진행"), 20), {0, 0}, {790, 38});
+		PlaceDesignerWidget(Layout, Label(Tree, TEXT("PrototypeHelp"), TEXT("테스트용 임시 UI · 수치와 비용은 조정 가능한 초안 · [I/K] 또는 [Esc] 닫기"), 14), {26, 812}, {1360, 26});
+		PlaceDesignerWidget(Right, Label(Tree, TEXT("CurrencyText"), TEXT("임무 보상 재화 · 영구 진행"), 20), {0, 0}, {790, 38});
 		const TCHAR* Names[] = { TEXT("멸화"), TEXT("구명"), TEXT("무예"), TEXT("병법") };
 		for (int32 Index = 0; Index < 4; ++Index)
-			Place(Right, Button(Tree, FName(*FString::Printf(TEXT("Branch%d"), Index)), Names[Index]), {Index * 112.0, 44}, {100, 38});
+			PlaceDesignerWidget(Right, Button(Tree, FName(*FString::Printf(TEXT("Branch%d"), Index)), Names[Index]), {Index * 112.0, 44}, {100, 38});
 		auto* Graph = Tree->ConstructWidget<UWSkillTreeGraphWidget>(ChildTemplate.Get(), TEXT("SkillGraph"));
-		Place(Right, Graph, {0, 98}, {470, 370});
-		Place(Right, Label(Tree, TEXT("DetailText"), TEXT("노드를 선택하면 효과와 선행 조건을 확인합니다."), 17), {490, 98}, {300, 370});
-		Place(Right, Label(Tree, TEXT("StatusText"), TEXT(""), 15), {0, 472}, {790, 52});
-		Place(Right, Button(Tree, TEXT("PurchaseButton"), TEXT("배우기 / 강화")), {0, 532}, {190, 38});
-		Place(Right, Button(Tree, TEXT("CloseButton"), TEXT("닫기")), {210, 532}, {100, 38});
+		PlaceDesignerWidget(Right, Graph, {0, 98}, {470, 370});
+		PlaceDesignerWidget(Right, Label(Tree, TEXT("DetailText"), TEXT("노드를 선택하면 효과와 선행 조건을 확인합니다."), 17), {490, 98}, {300, 370});
+		PlaceDesignerWidget(Right, Label(Tree, TEXT("StatusText"), TEXT(""), 15), {0, 472}, {790, 52});
+		PlaceDesignerWidget(Right, Button(Tree, TEXT("PurchaseButton"), TEXT("배우기 / 강화")), {0, 532}, {190, 38});
+		PlaceDesignerWidget(Right, Button(Tree, TEXT("CloseButton"), TEXT("닫기")), {210, 532}, {100, 38});
 	}
 	else
 		return false;
