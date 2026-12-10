@@ -1,0 +1,43 @@
+[
+  {
+    "Name": "Elite.Validation",
+    "CandidateCount": 3,
+    "RarityChances": [
+      {
+        "Rarity": "Common",
+        "Chance": 60
+      },
+      {
+        "Rarity": "Rare",
+        "Chance": 25
+      },
+      {
+        "Rarity": "Epic",
+        "Chance": 12
+      },
+      {
+        "Rarity": "Legendary",
+        "Chance": 3
+      }
+    ],
+    "Entries": [
+      {
+        "RuneId": "Rune.WaterPressure",
+        "Weight": 100
+      },
+      {
+        "RuneId": "Rune.WaterJet",
+        "Weight": 100
+      },
+      {
+        "RuneId": "Rune.WaterPressureMastery",
+        "Weight": 100
+      },
+      {
+        "RuneId": "Rune.FirstAidMastery",
+        "Weight": 100
+      }
+    ],
+    "PickupClass": "/Script/Engine.BlueprintGeneratedClass'/Game/Items/Rewards/BP_EliteRuneReward.BP_EliteRuneReward_C'"
+  }
+]

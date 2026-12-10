@@ -94,11 +94,21 @@ FText WEnhancementPresentation::RuneTooltip(const FWItemSlotView& Item)
 {
 	if (Item.Modifiers.IsEmpty())
 		return Item.Description;
+	FFormatNamedArguments Args;
+	Args.Add(TEXT("Description"), Item.Description);
+	Args.Add(TEXT("Conditions"), Query(Item.TargetQuery));
+	Args.Add(TEXT("Modifiers"), Modifiers(Item.Modifiers));
+	Args.Add(TEXT("State"), State(Item.EffectState));
+	return FText::Format(Text(TEXT("RuneTooltip")), Args);
+}
+
+FText WEnhancementPresentation::Modifiers(const TArray<FWAbilityStatModifier>& Values)
+{
 	TArray<FText> Effects;
 	FNumberFormattingOptions Numbers;
 	Numbers.SetAlwaysSign(true);
 	Numbers.SetMaximumFractionalDigits(2);
-	for (const auto& Modifier : Item.Modifiers)
+	for (const auto& Modifier : Values)
 	{
 		FFormatNamedArguments Args;
 		Args.Add(TEXT("Stat"), StatName(Modifier.Stat));
@@ -106,12 +116,7 @@ FText WEnhancementPresentation::RuneTooltip(const FWItemSlotView& Item)
 			FText::AsPercent(Modifier.Value, &Numbers) : FText::AsNumber(Modifier.Value, &Numbers));
 		Effects.Add(FText::Format(Text(TEXT("Modifier")), Args));
 	}
-	FFormatNamedArguments Args;
-	Args.Add(TEXT("Description"), Item.Description);
-	Args.Add(TEXT("Conditions"), Query(Item.TargetQuery));
-	Args.Add(TEXT("Modifiers"), FText::Join(FText::FromString(TEXT("\n")), Effects));
-	Args.Add(TEXT("State"), State(Item.EffectState));
-	return FText::Format(Text(TEXT("RuneTooltip")), Args);
+	return FText::Join(FText::FromString(TEXT("\n")), Effects);
 }
 
 FText WEnhancementPresentation::SkillTooltip(const UWAbility& Ability, const FText& Description)

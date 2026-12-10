@@ -53,6 +53,56 @@ void UWHotbarInputComponent::BindInput(UEnhancedInputComponent* Input)
 		Shutdown();
 		return;
 	}
+	// 새 공통 상호작용 키와 충돌하는 구형 저장만 보정한다. 유효한 사용자 재지정은 먼저 보존한다.
+	TSet<FKey> UsedKeys;
+	TArray<FName> RepairSlots;
+	for (FName Slot : Progress->GetLoadoutRules().OrderedHotbar())
+	{
+		const FKey Current = GetKey(Slot);
+		if (IsReserved(Current) || UsedKeys.Contains(Current))
+			RepairSlots.Add(Slot);
+		else
+			UsedKeys.Add(Current);
+	}
+	for (FName Slot : RepairSlots)
+	{
+		FKey Replacement = Progress->GetLoadoutRules().GetHotbar()[Slot].DefaultKey;
+		if (IsReserved(Replacement) || UsedKeys.Contains(Replacement))
+		{
+			Replacement = FKey();
+			for (FName Candidate : Progress->GetLoadoutRules().OrderedHotbar())
+			{
+				const FKey Key = Progress->GetLoadoutRules().GetHotbar()[Candidate].DefaultKey;
+				if (!IsReserved(Key) && !UsedKeys.Contains(Key))
+				{
+					Replacement = Key;
+					break;
+				}
+			}
+		}
+		if (!Replacement.IsValid())
+		{
+			UE_LOG(LogWSkills, Error, TEXT("Hotbar has no unreserved default key Slot=%s"), *Slot.ToString());
+			Shutdown();
+			return;
+		}
+		FMapPlayerKeyArgs Args;
+		Args.MappingName = Slot;
+		Args.Slot = EPlayerMappableKeySlot::First;
+		Args.NewKey = Replacement;
+		FGameplayTagContainer Failures;
+		Settings->MapPlayerKey(Args, Failures);
+		if (!Failures.IsEmpty())
+		{
+			UE_LOG(LogWSkills, Error, TEXT("Hotbar key repair failed Slot=%s"), *Slot.ToString());
+			Shutdown();
+			return;
+		}
+		UsedKeys.Add(Replacement);
+		UE_LOG(LogWSkills, Log, TEXT("Hotbar repaired reserved/duplicate key Slot=%s Key=%s"), *Slot.ToString(), *Replacement.ToString());
+	}
+	if (!RepairSlots.IsEmpty())
+		Settings->SaveSettings();
 	Subsystem->AddMappingContext(Context, 100);
 	UE_LOG(LogWSkills, Log, TEXT("Hotbar input ready mappings=%d"), Actions.Num());
 	OnChanged.Broadcast();
@@ -69,7 +119,7 @@ bool UWHotbarInputComponent::IsReserved(FKey Key) const
 {
 	if (!Key.IsValid() || Key.IsGamepadKey() || Key.IsAxis1D() || Key.IsAxis2D() || Key.IsAxis3D() || Key.IsModifierKey())
 		return true;
-	if (Key == EKeys::I || Key == EKeys::K || Key == EKeys::R || Key == EKeys::Escape || Key == EKeys::Tilde)
+	if (Key == EKeys::I || Key == EKeys::K || Key == EKeys::Escape || Key == EKeys::Tilde)
 		return true;
 	const auto* Pawn = Cast<APawn>(GetOwner());
 	const auto* PC = Pawn ? Cast<AWPlayerController>(Pawn->GetController()) : nullptr;

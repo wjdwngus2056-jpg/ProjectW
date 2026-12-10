@@ -17,6 +17,7 @@ class UWLearnedSkillsComponent;
 class UWInventoryComponent;
 class UWHotbarInputComponent;
 class UCurveFloat;
+class UWRuneRewardSession;
 
 /** 플레이어 캐릭터 */
 UCLASS()
@@ -41,6 +42,10 @@ public:
 	void SetMovementReferenceYaw(float NewYaw);
 	
 private:
+	/** 보상 선택 요청 연결만 소유하며 강화석 후보는 월드 오브젝트에 남긴다. */
+	UPROPERTY(VisibleAnywhere, Category="Items")
+	TObjectPtr<UWRuneRewardSession> RuneRewardSession;
+
 	/** 미션 강화석과 장비 개체는 Items 컴포넌트가 소유한다. */
 	UPROPERTY(VisibleAnywhere, Category = "Items")
 	TObjectPtr<UWInventoryComponent> Inventory;

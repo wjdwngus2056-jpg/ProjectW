@@ -8,6 +8,7 @@ class UWMissionUIBridge;
 class UWMenuHost;
 class UWInventoryUIBridge;
 class UWSkillTreeUIBridge;
+class UWRuneRewardUIBridge;
 
 /**
  * 등록 UMG 화면의 진입점. 소방군 거점 정보·화염 진단만 테스트용 임시 UI로 유지한다.
@@ -32,6 +33,10 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+	/** 엘리트 보상도 공용 메뉴 등록·입력 모드를 사용한다. */
+	UPROPERTY(VisibleAnywhere, Category="UI")
+	TObjectPtr<UWRuneRewardUIBridge> RuneRewardUI;
+
 	/** 결과·요청자·중복 판정과 실제 이동은 GameMode에 맡긴다. */
 	void RequestReturn();
 	void ToggleInventory();

@@ -253,6 +253,12 @@ void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSk
 		}
 	}
 	Place(BarPanel, Label(WidgetTree, TEXT("단축바 · 장착한 술법을 끌어 배정 / 키 버튼을 눌러 변경"), 17), {0, 0}, {1200, 28});
+	// Designer의 단축바 패널 폭을 나누어 다섯 번째 항목도 화면 안에 배치한다.
+	const auto* BarLayout = Cast<UCanvasPanelSlot>(BarPanel->Slot);
+	const float BarWidth = BarLayout ? FMath::Max(1.0, BarLayout->GetSize().X) : 1360.0;
+	const float EntryWidth = BarWidth / FMath::Max(1, Value.Hotbar.Num());
+	const float KeyWidth = FMath::Min(96.0f, EntryWidth * 0.3f);
+	const float SkillWidth = FMath::Max(1.0f, EntryWidth - KeyWidth - 14.0f);
 	for (int32 Index = 0; Index < Value.Hotbar.Num(); ++Index)
 	{
 		if (!CircleSkillSlotClass)
@@ -262,13 +268,13 @@ void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSk
 		Widget->Apply(BarSlot, bSkillMode);
 		Widget->OnPlaceRequested.AddWeakLambda(this, [this](const auto& R, FName T, bool B) { OnPlaceRequested.Broadcast(R, T, B); });
 		Widget->OnDragStarted.AddUObject(this, &ThisClass::BeginHighlight);
-		Place(BarPanel, Widget, {Index * 305.0f, 32}, {195, 76});
+		Place(BarPanel, Widget, {Index * EntryWidth, 32}, {SkillWidth, 76});
 		RegisterTarget(BarSlot.TargetId, Widget, BarSlot.Label);
 		auto* Selector = WidgetTree->ConstructWidget<UWHotbarKeySelector>();
 		Selector->InitializeKey(BarSlot.TargetId, BarSlot.Key);
 		Selector->OnRequested.AddWeakLambda(this, [this](FName Id, FKey Key) { OnKeyRequested.Broadcast(Id, Key); });
 		Selector->SetIsEnabled(bSkillMode && BarSlot.Key.IsValid());
-		Place(BarPanel, Selector, {Index * 305.0f + 200, 32}, {96, 76});
+		Place(BarPanel, Selector, {Index * EntryWidth + SkillWidth + 4, 32}, {KeyWidth, 76});
 	}
 }
 

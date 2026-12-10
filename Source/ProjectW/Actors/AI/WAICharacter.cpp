@@ -9,6 +9,7 @@
 #include "ProjectW/AI/Data/WAIAgentProfile.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Actors/Components/WEliteRuneRewardComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "UObject/ConstructorHelpers.h"
@@ -34,6 +35,7 @@ AWAICharacter::AWAICharacter()
 	ProjectileHitCapsule->SetCanEverAffectNavigation(false);
 
 	Health = CreateDefaultSubobject<UWHealthComponent>(TEXT("Health"));
+	EliteReward = CreateDefaultSubobject<UWEliteRuneRewardComponent>(TEXT("EliteReward"));
 	Team = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("Team"));
 	Skills = CreateDefaultSubobject<UWSkillComponent>(TEXT("Skills"));
 	// 현재 박스는 정식 모델로 교체할 임시 외형이다.
