@@ -48,3 +48,21 @@
 거점 플레이 창 하나에서 K로 수뢰탄과 진압포를 서로 다른 써클에 장착하고 단축바에 배정한다(진압포가 미습득이면 기존 화재진압 계열 구매 규칙을 따른다). 미션에 출동한 뒤 I에서 수압(일반)을 수뢰탄 써클에, 분사(희귀)를 진압포 써클에 넣는다. 서로 바꾸거나 다른 써클로 옮기면 해당 효과가 사라져야 한다. 실행 중 변경은 다음 실행부터 반영된다. 성공 탈출/실패 후 다음 출동에서는 이전 장착이 사라지고 보관함에 새 샘플 둘이 지급되어야 한다. 아이템 툴팁은 행 설명을 그대로 표시한다.
 
 사용자용 플레이 창 **하나**를 실행했다(PID 11456, 1440×900 창 모드). 응답하는 실제 창 핸들과 거점 월드 시작, 정의 카탈로그 5개 로드, 단축바 입력 4개 및 기존 진행 준비 로그를 확인했다. 창에서 자동 조작/추가 플레이 검증을 수행하지 않았으며 사용자 결과를 기다린다. `Saved/Logs/RuneDefinitionsUserPlay.log`.
+
+
+## 2026-12-10 후속 — 태그 정보와 실제 강화 연결
+
+사용자가 술법과 강화석의 대응 태그를 직접 비교하고, 효과가 연결된 상태를 빛나는 선으로 확인할 수 있어야 한다고 요청했다. 기존 이름/설명만으로 호환성을 추정해야 했던 화면을 보완한다.
+
+- 술법 자리·단축바·스킬트리 액티브 노드에 실제 AbilityTags를 공용 한글 이름으로 표시한다. 예: 수뢰탄 `[물] [투사체]`, 진압포 `[빔] [지속 분사] [물]`. 상세/툴팁에는 실제 GetSupportedStats도 전달한다.
+- 강화석 보관함에는 TargetQuery의 조건과 현재 상태를 표시한다. 작은 써클 소켓은 이름/등급/아이콘·활성 표식을 사용하며 조건·보정·적용 불가 사유는 툴팁에서 읽는다. All/Any/None 및 중첩/정확 일치 조건을 구분해서 표시한다.
+- 실행의 GetStatModifiers와 UI 스냅샷은 Items의 같은 EvaluateRune 판정을 사용한다. 보관 중, 술법 없음, 다른 써클, 태그 불일치, 미지원 스탯, 사용 불가와 활성 상태를 구분한다. 활성 상태만 LinkedAbilityId를 게시한다. UI에서 태그만 보고 활성 여부를 따로 추정하지 않는다.
+- I/K 공통 써클에서 활성 연결은 광륜과 밝은 중심선, 비활성 연결은 흐린 선으로 표시한다. 작은 소켓에도 활성 표식을 표시한다. 선은 다른 써클의 술법 카드를 관통하지 않게 우회하며 히트 테스트를 받지 않는다. 색·두께·광륜과 항목 글꼴/배치는 WBP_RuneLink, WBP_RuneSocket, WBP_CircleSkillSlot 및 기존 항목 Designer에서 편집한다. **테스트용 임시 UI**다.
+- 표시 태그의 이름은 DT_GameplayTagDisplay와 JSON, 조건/상태/스탯/설명 문구는 ST_Enhancement와 CSV에서 관리한다. 새 강화석마다 UI 태그나 문구 분기를 추가하지 않는다. 새 태그를 도입할 때 사전에 표시 이름을 한 번 등록한다. SyncSources.py는 이 두 표시 원본도 내보낸다.
+- 연결은 **현재 장착 구성**에 대한 표시다. 이미 시작한 술법/발사된 투사체의 확정 수치는 기존처럼 유지하며 툴팁에도 이 경계를 설명한다.
+
+표준 대조: [Epic FGameplayTagQuery 5.8](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/GameplayTags/FGameplayTagQuery?application_version=5.8)의 GetQueryExpr/Matches와 설치 GameplayTagContainer.h를 확인했다. 표현식을 표시할 때도 논리 구조를 보존한다. 설치 Internationalization/StringTable.h·StringTableCore.h/cpp의 StringTable 등록 및 5.8 ImportStringsFromCSVFile/ExportStringsToCSVString을 사용한다. 기존 Designer에 항목을 추가할 때는 WidgetBlueprint.h/cpp와 WidgetBlueprintCompiler.cpp의 요구에 따라 OnVariableAdded로 새 위젯 GUID만 등록하고 기존 GUID를 보존한다. 최초 구성에서 이 누락을 엔진 ensure로 발견해 도구를 보완했으며 최종 재구성은 오류/경고 0이다. CSV 원본은 엔진이 사용하는 줄바꿈 이스케이프 형식으로 대조한다.
+
+검증: UE 5.8.3 Editor 최종 빌드 성공. 별도 프로세스의 태그 UI/기존 강화석 저장본·원본/재임포트 검증 오류·경고 0. 집중 검사와 기존 CircleLoadout 2/2 통과, 경고 0. 실제 수치 50/초당90 및 회복/쿨다운은 유지하면서, 같은 태그라도 지원 스탯이 없는 경우 비활성 상태, 저장 WBP의 한글 조건/상태 값과 광륜 켜짐/꺼짐을 확인했다. 사용자 진행 저장은 수정하지 않았다. 로그는 Saved/Logs/RuneTagUIBuild.log, RuneTagUIConfigure.log, RuneTagUIAssetAudit.log, RuneTagUITests.log이며 [저장본 기록](TagUIAssetAudit.json)과 Validation.json의 tag_ui에 요약한다. 실제 마우스 조작·선의 시인성은 사용자 확인 대기다.
+
+새 UI 확인용 플레이 창 하나(PID 20796)가 응답하는 것을 확인했다. 거점에서 첫 미션으로 출동하고 기존 두 강화석이 지급되는 실제 로그까지 관찰했다. 창에서 자동 조작은 하지 않았고, 태그 가독성·빛나는 선의 실제 시인성 및 마우스 조작 결과는 사용자 피드백 대기다. Saved/Logs/RuneTagUIUserPlay.log.

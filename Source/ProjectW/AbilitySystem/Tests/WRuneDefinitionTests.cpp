@@ -9,6 +9,8 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "ProjectW/UI/Inventory/WInventoryWidget.h"
+#include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
+#include "ProjectW/UI/Inventory/WRuneLinkWidget.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_Bolt.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_WaterBlast.h"
@@ -52,6 +54,14 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Original settings restored"), Catalog.Load(*Settings, Error));
 	TestEqual(TEXT("Add and ratio composition"), WAbilityStats::Resolve(EWAbilityStat::Healing, 20,
 		{ { EWAbilityStat::Healing, EWStatOperation::Ratio, 0.5f }, { EWAbilityStat::Healing, EWStatOperation::Add, 10 } }), 45.0f);
+	// 표시용으로 쿼리를 펼쳐도 Any/None의 의미와 공용 한글 태그 이름이 보존돼야 한다.
+	FGameplayTagQueryExpression Any, None, Both;
+	Any.AnyTagsMatch().AddTag(TEXT("Skill.Element.Water")).AddTag(TEXT("Skill.Element.Fire"));
+	None.NoTagsMatch().AddTag(TEXT("Skill.Type.Melee"));
+	Both.AllExprMatch().AddExpr(Any).AddExpr(None);
+	const FString Condition = WEnhancementPresentation::Query(FGameplayTagQuery::BuildQuery(Both)).ToString();
+	TestTrue(TEXT("Query display preserves nested any and none"), Condition.Contains(TEXT("하나 이상")) && Condition.Contains(TEXT("제외")) &&
+		Condition.Contains(TEXT("[물]")) && Condition.Contains(TEXT("[불]")) && Condition.Contains(TEXT("[근접]")));
 
 	FWSkillTestWorld Scene;
 	UClass* BoltClass = LoadClass<UWAbility>(nullptr, TEXT("/Game/AbilitySystem/Bolts/AS_Test_Bolt.AS_Test_Bolt_C"));
@@ -86,6 +96,19 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	const auto* Icon = Cast<UImage>(ItemWidget->GetWidgetFromName(TEXT("ItemIcon")));
 	TestTrue(TEXT("Runtime Designer receives name rarity and texture"), ItemName && ItemName->GetText().EqualTo(Filled->ItemName) &&
 		Rarity && Rarity->GetText().EqualTo(Filled->RarityText) && Icon && Icon->GetBrush().GetResourceObject() == Filled->Icon.Get());
+	const auto* TargetTags = Cast<UTextBlock>(ItemWidget->GetWidgetFromName(TEXT("TagLabel")));
+	const auto* EffectStatus = Cast<UTextBlock>(ItemWidget->GetWidgetFromName(TEXT("EffectStateLabel")));
+	TestTrue(TEXT("Stored rune shows real requirements and stored state"), TargetTags && TargetTags->GetText().ToString().Contains(TEXT("[투사체]")) &&
+		EffectStatus && Filled->EffectState == EWRuneEffectState::Stored && EffectStatus->GetText().EqualTo(WEnhancementPresentation::State(Filled->EffectState)));
+	UClass* LinkClass = LoadClass<UWRuneLinkWidget>(nullptr, TEXT("/Game/UI/Inventory/WBP_RuneLink.WBP_RuneLink_C"));
+	auto* Link = LinkClass ? CreateWidget<UWRuneLinkWidget>(Controller, LinkClass) : nullptr;
+	if (!TestNotNull(TEXT("Stored Designer glow creates"), Link))
+		return false;
+	Link->ApplyState(true);
+	const auto* Glow = Link->GetWidgetFromName(TEXT("ActiveGlow"));
+	TestTrue(TEXT("Accepted state illuminates glow"), Link->IsActive() && Glow && Glow->GetVisibility() == ESlateVisibility::HitTestInvisible);
+	Link->ApplyState(false);
+	TestTrue(TEXT("Rejected state clears glow"), !Link->IsActive() && Glow && Glow->GetVisibility() == ESlateVisibility::Collapsed);
 	ItemWidget->ApplySnapshot(FWItemSlotView());
 	TestTrue(TEXT("Empty snapshot clears previous icon"), Icon && !Icon->GetBrush().GetResourceObject());
 	auto Move = [&](FName Source, FName Target)
@@ -101,6 +124,17 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	};
 	TestTrue(TEXT("Bolt rune equips through existing move API"), Move(TEXT("Bag.01"), TEXT("Circle.1.Socket.1")));
 	TestTrue(TEXT("Beam rune in same circle for tag mismatch check"), Move(TEXT("Bag.02"), TEXT("Circle.1.Socket.2")));
+	auto CheckSlotState = [&](FName SlotId, EWRuneEffectState Expected)
+	{
+		const auto View = Inventory->GetSnapshot();
+		const auto* Slot = View.Slots.FindByPredicate([SlotId](const auto& S) { return S.SlotId == SlotId; });
+		TestTrue(TEXT("Snapshot state uses the execution evaluator"), Slot && Slot->EffectState == Expected);
+		if (Slot)
+			TestEqual(TEXT("Only active links publish a target ability"), !Slot->LinkedAbilityId.IsNone(), Expected == EWRuneEffectState::Active);
+	};
+	CheckSlotState(TEXT("Circle.1.Socket.1"), EWRuneEffectState::Active);
+	CheckSlotState(TEXT("Circle.1.Socket.2"), EWRuneEffectState::TagMismatch);
+	TestEqual(TEXT("Other circle is explicitly diagnosed"), Inventory->GetRuneEffectState(Filled->Drag.ItemId, TEXT("WaterBlast")), EWRuneEffectState::OtherCircle);
 	const UWAbility* Bolt = Skills->FindAbility(TEXT("Test_Bolt"));
 	const UWAbility* Beam = Skills->FindAbility(TEXT("WaterBlast"));
 	auto Read = [&](const UWAbility* Ability, FName Id, const TArray<EWAbilityStat>& Supported)
@@ -114,6 +148,7 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Unsupported stat rejects entire rune"), Read(Bolt, TEXT("Test_Bolt"), { EWAbilityStat::CooldownSeconds }).IsEmpty());
 	TestTrue(TEXT("Other circle beam receives no modifiers"), Read(Beam, TEXT("WaterBlast"), Beam->GetSupportedStats()).IsEmpty());
 	TestTrue(TEXT("Beam rune moves to its actual circle"), Move(TEXT("Circle.1.Socket.2"), TEXT("Circle.2.Socket.1")));
+	CheckSlotState(TEXT("Circle.2.Socket.1"), EWRuneEffectState::Active);
 	TestEqual(TEXT("Beam ratio uses per-second base"),
 		WAbilityStats::Resolve(EWAbilityStat::Suppression, 60, Read(Beam, TEXT("WaterBlast"), Beam->GetSupportedStats())), 90.0f);
 
@@ -160,6 +195,13 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	// 새 스탯도 선언만 하지 않고 실제 회복 수신점과 커밋 쿨다운에 연결한다.
 	Loadout[TEXT("Circle.2")] = UWAbility_FirstAid::StaticClass();
 	TestTrue(TEXT("Healing ability uses existing circle path"), Skills->ApplyCircleLoadout(Loadout));
+	// 태그가 같아도 진압 수신점이 없는 술법은 연결을 켜지 않는다. 이번 임시 인스턴스만 조정한다.
+	auto* HealingAbility = Skills->FindAbility(TEXT("PrototypeFirstAid"));
+	FindFProperty<FStructProperty>(HealingAbility->GetClass(), TEXT("AbilityTags"))
+		->ContainerPtrToValuePtr<FGameplayTagContainer>(HealingAbility)->AppendTags(Beam->GetAbilityTags());
+	TestTrue(TEXT("Matching-tag unsupported rune equips"), Move(TEXT("Bag.02"), TEXT("Circle.2.Socket.1")));
+	CheckSlotState(TEXT("Circle.2.Socket.1"), EWRuneEffectState::UnsupportedStat);
+	TestTrue(TEXT("Unsupported rune returns to storage"), Move(TEXT("Circle.2.Socket.1"), TEXT("Bag.02")));
 	auto* Health = NewObject<UWHealthComponent>(Skills->GetOwner());
 	Skills->GetOwner()->AddInstanceComponent(Health);
 	Health->RegisterComponent();

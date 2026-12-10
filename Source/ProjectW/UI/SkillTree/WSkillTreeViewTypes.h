@@ -35,6 +35,9 @@ struct PROJECTW_API FWSkillTreeNodeView
 	FText Description;
 
 	UPROPERTY(BlueprintReadOnly)
+	FText TagText;
+
+	UPROPERTY(BlueprintReadOnly)
 	TArray<FName> Prerequisites;
 
 	UPROPERTY(BlueprintReadOnly)

@@ -14,6 +14,7 @@
 #include "Engine/Texture2D.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
+#include "WEnhancementPresentation.h"
 
 namespace
 {
@@ -66,7 +67,13 @@ void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 	if (Frame)
 		Frame->SetBrushColor(Value.bLocked ? FLinearColor(0.09f, 0.09f, 0.11f) :
 			Value.Drag.ItemId.IsValid() ? Value.Color * FLinearColor(0.3f, 0.3f, 0.3f, 1) : FLinearColor(0.06f, 0.14f, 0.18f));
-	SetToolTipText(Value.Description);
+	if (TagLabel)
+		TagLabel->SetText(WEnhancementPresentation::Query(Value.TargetQuery));
+	if (EffectStateLabel)
+		EffectStateLabel->SetText(WEnhancementPresentation::State(Value.EffectState));
+	if (ActiveMark)
+		ActiveMark->SetVisibility(Value.EffectState == EWRuneEffectState::Active ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	SetToolTipText(WEnhancementPresentation::RuneTooltip(Value));
 	OnSnapshotChanged(Snapshot);
 }
 

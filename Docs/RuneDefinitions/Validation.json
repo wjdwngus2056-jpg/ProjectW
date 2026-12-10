@@ -75,5 +75,53 @@
     "prototype icons and balance",
     "no drop table or reward selection",
     "no packaging"
-  ]
+  ],
+  "tag_ui": {
+    "date": "2026-12-10",
+    "base": "4341b27",
+    "build": "Succeeded",
+    "saved_assets": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "tests": {
+      "succeeded": 2,
+      "failed": 0,
+      "warnings": 0,
+      "names": [
+        "ProjectW.Runes.DefinitionsAndExecution",
+        "ProjectW.SkillTree.CircleLoadout"
+      ]
+    },
+    "checks": [
+      "shared gameplay/UI compatibility verdict",
+      "nested all/any/none Korean query display",
+      "stored item requirements and status bindings",
+      "active glow enabled/disabled",
+      "tag match without supported suppression stays inactive",
+      "original suppression/healing/cooldown and mission lifetime preserved"
+    ],
+    "data": [
+      "DT_GameplayTagDisplay + JSON",
+      "ST_Enhancement + CSV"
+    ],
+    "logs": [
+      "Saved/Logs/RuneTagUIBuild.log",
+      "Saved/Logs/RuneTagUIConfigure.log",
+      "Saved/Logs/RuneTagUIAssetAudit.log",
+      "Saved/Logs/RuneTagUITests.log"
+    ],
+    "user_play": {
+      "status": "ready and responding",
+      "windows": 1,
+      "manual_mouse_and_line_visibility": "pending user feedback",
+      "process_id": 20796,
+      "log": "Saved/Logs/RuneTagUIUserPlay.log",
+      "observed": [
+        "FireStation world ready",
+        "entered FirstMission blockout",
+        "development grant: Rune.WaterPressure and Rune.WaterJet"
+      ]
+    }
+  }
 }

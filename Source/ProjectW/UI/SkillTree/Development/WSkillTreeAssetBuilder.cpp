@@ -14,6 +14,11 @@
 #include "Components/VerticalBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Engine/Texture2D.h"
+#include "Internationalization/StringTable.h"
+#include "Internationalization/StringTableCore.h"
 #include "Engine/Font.h"
 #include "Engine/Engine.h"
 #include "Engine/DataTable.h"
@@ -29,6 +34,16 @@
 
 namespace
 {
+	void RegisterNewDesignerWidgets(UWidgetBlueprint* BP)
+	{
+		// UE 5.8은 기존 BP에 추가한 위젯도 변수 GUID 등록을 요구한다. 기존 식별자는 보존한다.
+		TArray<UWidget*> Widgets;
+		BP->WidgetTree->GetAllWidgets(Widgets);
+		for (const UWidget* Widget : Widgets)
+			if (!BP->WidgetVariableNameToGuidMap.Contains(Widget->GetFName()))
+				BP->OnVariableAdded(Widget->GetFName());
+	}
+
 	void Place(UCanvasPanel* Panel, UWidget* Child, FVector2D Position, FVector2D Size, int32 Z = 0)
 	{
 		auto* Slot = Panel->AddChildToCanvas(Child);
@@ -68,7 +83,83 @@ bool UWSkillTreeAssetBuilder::BuildDesigner(UObject* Blueprint, FName Kind, TSub
 	BP->Modify();
 	UWidgetTree* Tree = BP->WidgetTree.Get();
 	Tree->Modify();
-	if (Kind == TEXT("ItemSlot"))
+	if (Kind == TEXT("RuneLink"))
+	{
+		// 광륜·중심선의 계층을 에셋에 저장한다. 런타임은 활성 여부와 끝점만 전달한다.
+		auto* Root = Tree->ConstructWidget<UOverlay>();
+		Tree->RootWidget = Root;
+		auto AddLine = [Tree](UOverlay* Panel, FName Name, float Thickness, FLinearColor Color)
+		{
+			auto* Box = Tree->ConstructWidget<USizeBox>();
+			Box->SetHeightOverride(Thickness);
+			auto* Slot = Panel->AddChildToOverlay(Box);
+			Slot->SetHorizontalAlignment(HAlign_Fill);
+			Slot->SetVerticalAlignment(VAlign_Center);
+			auto* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), Name);
+			FSlateBrush Brush;
+			Brush.DrawAs = ESlateBrushDrawType::Box;
+			Brush.TintColor = Color;
+			Image->SetBrush(Brush);
+			Box->SetContent(Image);
+		};
+		AddLine(Root, TEXT("InactiveLine"), 2, FLinearColor(0.2f, 0.3f, 0.31f, 0.6f));
+		auto* Glow = Tree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("ActiveGlow"));
+		Root->AddChildToOverlay(Glow);
+		AddLine(Glow, TEXT("OuterGlow"), 16, FLinearColor(0.1f, 0.95f, 0.85f, 0.12f));
+		AddLine(Glow, TEXT("InnerGlow"), 7, FLinearColor(0.18f, 1, 0.9f, 0.45f));
+		AddLine(Glow, TEXT("Core"), 2, FLinearColor(0.85f, 1, 0.8f, 1));
+	}
+	else if (Kind == TEXT("CircleSkill") || Kind == TEXT("RuneSocket"))
+	{
+		const bool bSkill = Kind == TEXT("CircleSkill");
+		auto* Frame = Tree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Frame"));
+		Frame->SetPadding(FMargin(4));
+		Tree->RootWidget = Frame;
+		auto* Scale = Tree->ConstructWidget<UScaleBox>();
+		Frame->SetContent(Scale);
+		auto* Size = Tree->ConstructWidget<USizeBox>();
+		Size->SetWidthOverride(bSkill ? 180 : 106);
+		Size->SetHeightOverride(bSkill ? 80 : 72);
+		Scale->SetContent(Size);
+		auto* Overlay = Tree->ConstructWidget<UOverlay>();
+		Size->SetContent(Overlay);
+		auto* Rows = Tree->ConstructWidget<UVerticalBox>();
+		Overlay->AddChildToOverlay(Rows);
+		Rows->AddChildToVerticalBox(Label(Tree, TEXT("Label"), TEXT(""), bSkill ? 14 : 10));
+		if (bSkill)
+		{
+			auto* Tags = Label(Tree, TEXT("TagLabel"), TEXT(""), 12);
+			Tags->SetColorAndOpacity(FLinearColor(0.4f, 0.94f, 0.9f));
+			Rows->AddChildToVerticalBox(Tags);
+		}
+		else
+		{
+			auto* Content = Tree->ConstructWidget<UHorizontalBox>();
+			Rows->AddChildToVerticalBox(Content);
+			auto* IconSize = Tree->ConstructWidget<USizeBox>();
+			IconSize->SetWidthOverride(22);
+			IconSize->SetHeightOverride(22);
+			Content->AddChildToHorizontalBox(IconSize);
+			IconSize->SetContent(Tree->ConstructWidget<UImage>(UImage::StaticClass(), TEXT("ItemIcon")));
+			Content->AddChildToHorizontalBox(Label(Tree, TEXT("ItemName"), TEXT(""), 12));
+			Rows->AddChildToVerticalBox(Label(Tree, TEXT("RarityLabel"), TEXT(""), 10));
+			Rows->AddChildToVerticalBox(Label(Tree, TEXT("EmptyLabel"), TEXT("비어 있음"), 12));
+			Rows->AddChildToVerticalBox(Label(Tree, TEXT("LockedLabel"), TEXT("잠김"), 12));
+			auto* Mark = Tree->ConstructWidget<UImage>(UImage::StaticClass(), TEXT("ActiveMark"));
+			FSlateBrush Brush;
+			Brush.DrawAs = ESlateBrushDrawType::Box;
+			Brush.TintColor = FLinearColor(0.2f, 1, 0.8f);
+			Mark->SetBrush(Brush);
+			auto* MarkSize = Tree->ConstructWidget<USizeBox>();
+			MarkSize->SetWidthOverride(6);
+			MarkSize->SetHeightOverride(6);
+			MarkSize->SetContent(Mark);
+			auto* MarkSlot = Overlay->AddChildToOverlay(MarkSize);
+			MarkSlot->SetHorizontalAlignment(HAlign_Right);
+			MarkSlot->SetVerticalAlignment(VAlign_Top);
+		}
+	}
+	else if (Kind == TEXT("ItemSlot"))
 	{
 		// 테스트용 임시 아이템 항목. 최초 저장 뒤 크기·문구·글꼴·색은 Designer에서 편집한다.
 		auto* Frame = Tree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("Frame"));
@@ -150,6 +241,7 @@ bool UWSkillTreeAssetBuilder::BuildDesigner(UObject* Blueprint, FName Kind, TSub
 	}
 	else
 		return false;
+	RegisterNewDesignerWidgets(BP);
 	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
 	return true;
 #else
@@ -180,6 +272,80 @@ TArray<FString> UWSkillTreeAssetBuilder::DescribeDesigner(UObject* Blueprint)
 	}
 #endif
 	return Result;
+}
+
+bool UWSkillTreeAssetBuilder::UpgradeRunePresentation(UObject* Blueprint, FName Kind)
+{
+#if WITH_EDITOR
+	auto* BP = Cast<UWidgetBlueprint>(Blueprint);
+	if (!BP || !BP->WidgetTree)
+		return false;
+	UWidgetTree* Tree = BP->WidgetTree;
+	if (Kind == TEXT("Item"))
+	{
+		if (Tree->FindWidget(TEXT("TagLabel")))
+			return true;
+		auto* Frame = Cast<UBorder>(Tree->FindWidget(TEXT("Frame")));
+		auto* Scale = Frame ? Cast<UScaleBox>(Frame->GetContent()) : nullptr;
+		auto* Size = Scale ? Cast<USizeBox>(Scale->GetContent()) : nullptr;
+		auto* Rows = Size ? Cast<UVerticalBox>(Size->GetContent()) : nullptr;
+		if (!Rows)
+			return false;
+		BP->Modify();
+		Size->SetWidthOverride(232);
+		Size->SetHeightOverride(104);
+		auto* Tags = Label(Tree, TEXT("TagLabel"), TEXT(""), 12);
+		Tags->SetColorAndOpacity(FLinearColor(0.4f, 0.94f, 0.9f));
+		Rows->AddChildToVerticalBox(Tags);
+		Rows->AddChildToVerticalBox(Label(Tree, TEXT("EffectStateLabel"), TEXT(""), 12));
+	}
+	else if (Kind == TEXT("Node"))
+	{
+		if (Tree->FindWidget(TEXT("NodeTags")))
+			return true;
+		auto* Frame = Cast<UBorder>(Tree->FindWidget(TEXT("NodeFrame")));
+		auto* Existing = Frame ? Cast<UTextBlock>(Frame->GetContent()) : nullptr;
+		if (!Existing)
+			return false;
+		BP->Modify();
+		Existing->RemoveFromParent();
+		auto* Rows = Tree->ConstructWidget<UVerticalBox>();
+		Frame->SetContent(Rows);
+		Rows->AddChildToVerticalBox(Existing);
+		auto* Tags = Label(Tree, TEXT("NodeTags"), TEXT(""), 12);
+		Tags->SetColorAndOpacity(FLinearColor(0.4f, 0.94f, 0.9f));
+		Rows->AddChildToVerticalBox(Tags);
+	}
+	else
+		return false;
+	RegisterNewDesignerWidgets(BP);
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+	return true;
+#else
+	return false;
+#endif
+}
+
+bool UWSkillTreeAssetBuilder::ImportDisplayText(UObject* Table, const FString& SourceFile)
+{
+#if WITH_EDITOR
+	if (auto* Strings = Cast<UStringTable>(Table))
+	{
+		Strings->Modify();
+		Strings->GetMutableStringTable()->SetNamespace(TEXT("ProjectW.EnhancementUI"));
+		return Strings->GetMutableStringTable()->ImportStringsFromCSVFile(SourceFile);
+	}
+#endif
+	return false;
+}
+
+FString UWSkillTreeAssetBuilder::ExportDisplayText(UObject* Table)
+{
+#if WITH_EDITOR
+	if (const auto* Strings = Cast<UStringTable>(Table))
+		return Strings->GetStringTable()->ExportStringsToCSVString();
+#endif
+	return FString();
 }
 
 bool UWSkillTreeAssetBuilder::RepairDesignerReferences(UObject* Blueprint, TSubclassOf<UUserWidget> NodeTemplate)

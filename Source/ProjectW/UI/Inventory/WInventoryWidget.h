@@ -76,6 +76,15 @@ protected:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> LockedLabel;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> TagLabel;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> EffectStateLabel;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UImage> ActiveMark;
 };
 
 /** 반지름은 표시만 담당한다. 써클 판정은 안정적인 ID와 도메인 관계를 사용한다. */
