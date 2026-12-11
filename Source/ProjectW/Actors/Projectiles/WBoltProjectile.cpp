@@ -13,6 +13,7 @@
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 AWBoltProjectile::AWBoltProjectile()
@@ -131,6 +132,8 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	}
 	bHasImpacted = true;
 	AActor* HitActor = Hit.GetActor();
+	const auto* HitHealth = IsValid(HitActor) ? HitActor->FindComponentByClass<UWHealthComponent>() : nullptr;
+	const bool bEnemyHit = WCombatQueries::IsLivingHostile(GetOwner(), HitActor) && HitHealth->CanReceiveSupport();
 	// 발사 섬광과 실제 첫 차단 충돌을 구분할 수 있도록 맞은 Actor·컴포넌트를 남긴다.
 	UE_LOG(LogWSkills, Verbose, TEXT("Bolt impact projectile=%s caster=%s actor=%s component=%s self=%d penetrating=%d"),
 		*GetName(), *GetNameSafe(GetOwner()), *GetNameSafe(HitActor), *GetNameSafe(Hit.GetComponent()),
@@ -149,6 +152,14 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	{
 		UGameplayStatics::ApplyPointDamage(
 			HitActor, Damage, GetActorForwardVector(), Hit, GetInstigatorController(), this, nullptr);
+	}
+
+	// 범위 진압은 환경 명중에도 전달한다. 직접 부위의 진압은 위 경로에서 한 번만 처리한다.
+	if (Hit.bBlockingHit && !IsActorBeingDestroyed())
+	{
+		const WAbilityHitEffects::FImpactContext Impact { SkillTags, SuppressionPower, bEnemyHit };
+		for (const auto& Effect : HitEffects)
+			WAbilityHitEffects::Apply(GetOwner(), Hit, Effect, Impact);
 	}
 
 	if (Hit.bBlockingHit)

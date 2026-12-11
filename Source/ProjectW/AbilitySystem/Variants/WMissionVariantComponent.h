@@ -3,6 +3,7 @@
 
 #include "Components/ActorComponent.h"
 #include "WSpellVariantDefinition.h"
+#include "WSpellUpgradeDefinition.h"
 #include "WMissionVariantComponent.generated.h"
 
 class AWSpellVariantPickup;
@@ -22,21 +23,31 @@ public:
 	bool TryChoose(FGuid ExpectedReward, FName VariantId);
 	bool CanInteract(const AWSpellVariantPickup* Source) const;
 	AWSpellVariantPickup* GetOpenReward() const;
-	const TArray<FName>& GetCandidates() const { return Candidates; }
+	TArray<FName> GetCandidates() const;
 	const FWSpellVariantDefinition* FindDefinition(FName Id) const;
+	bool GetDisplay(FName Id, FWSpellVariantDefinition& Out) const;
+	bool IsUpgradeReward() const { return bUpgradeReward; }
 	FWVariantSelectionChanged OnChanged;
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+	void SpawnOffer(bool bUpgrade);
+	bool IsEligible(FName Id) const;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> Definitions;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDataTable> Upgrades;
 
 	TWeakObjectPtr<AWSpellVariantPickup> Reward;
 	TArray<FName> Candidates;
 	FGuid Attempt;
-	FName SelectedVariant;
+	FName CurrentMission;
+	FVector MissionStart;
+	bool bUpgradeReward = false;
 	bool bOpen = false;
 	bool bChoosing = false;
 };

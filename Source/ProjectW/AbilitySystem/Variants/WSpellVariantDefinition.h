@@ -95,4 +95,11 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Variants")
 	TSoftObjectPtr<UDataTable> OfferTable;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Variants")
+	TSoftObjectPtr<UDataTable> UpgradeTable;
+
+	/** 후속 보상의 출현·후보는 강화 효과 정의와 별도로 편집한다. */
+	UPROPERTY(Config, EditAnywhere, Category = "Variants")
+	TSoftObjectPtr<UDataTable> UpgradeOfferTable;
 };

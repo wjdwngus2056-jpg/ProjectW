@@ -11,6 +11,9 @@
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_Bolt.h"
+#include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
+#include "ProjectW/AbilitySystem/Variants/WSpellUpgradeDefinition.h"
+#include "ProjectW/AbilitySystem/Combat/WAbilityHitEffect.h"
 #include "ProjectW/AbilitySystem/Tests/WSkillTestWorld.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWFireSurfaceTest, "ProjectW.Fire.SurfaceParts",
@@ -103,6 +106,103 @@ bool FWFireSurfaceTest::RunTest(const FString& Parameters)
 	TestWorld.Advance(0.3f);
 	TestEqual(TEXT("Paused surface stops burning"), A->GetBurnFraction(), ScorchA);
 	TestTrue(TEXT("Building geometry remains after scorch"), PartA->IsCollisionEnabled() && PartB->IsCollisionEnabled());
+	return true;
+}
+
+/** 범위 강화의 환경 명중/부위/가림 경계만 실제 공용 실행으로 확인한다. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWVariantAreaSuppressionTest, "ProjectW.Fire.VariantAreaSuppression",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FWVariantAreaSuppressionTest::RunTest(const FString& Parameters)
+{
+	const auto* Settings = GetDefault<UWSpellVariantSettings>();
+	const auto* Variants = Settings->DefinitionTable.LoadSynchronous();
+	const auto* Upgrades = Settings->UpgradeTable.LoadSynchronous();
+	UClass* BoltClass = LoadClass<UWAbility>(nullptr, TEXT("/Game/AbilitySystem/Bolts/AS_Test_Bolt.AS_Test_Bolt_C"));
+	if (!TestNotNull(TEXT("Saved variants"), Variants) || !TestNotNull(TEXT("Saved upgrades"), Upgrades) || !BoltClass)
+		return false;
+	for (bool bChannel : { false, true })
+	{
+		FWSkillTestWorld Scene;
+		auto* Skills = Scene.AddSkills(BoltClass);
+		auto* Building = Scene.World->SpawnActor<AActor>();
+		auto* Root = NewObject<USceneComponent>(Building);
+		Building->SetRootComponent(Root);
+		Root->RegisterComponent();
+		auto AddPart = [&](FName Id, FVector Position, FVector Scale, bool bBurning = true)
+		{
+			auto* Mesh = NewObject<UStaticMeshComponent>(Building, Id);
+			Building->AddInstanceComponent(Mesh);
+			Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+			Mesh->SetupAttachment(Root);
+			Mesh->SetRelativeLocation(Position);
+			Mesh->SetRelativeScale3D(Scale);
+			Mesh->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+			Mesh->RegisterComponent();
+			if (bBurning)
+			{
+				auto* Fire = NewObject<UWFireStateComponent>(Building);
+				Building->AddInstanceComponent(Fire);
+				Fire->SurfaceComponent.OverrideComponent = Mesh;
+				Fire->SpreadSettings.IgnitionProbability = 0;
+				Fire->RegisterComponent();
+				Fire->TryIgnite();
+			}
+			return Mesh;
+		};
+		auto* Direct = AddPart(TEXT("Direct"), FVector(300, 0, 100), FVector(0.4, 0.4, 1.2));
+		auto* Near = AddPart(TEXT("Near"), FVector(300, 130, 100), FVector(0.4, 0.4, 1.2));
+		auto* Behind = AddPart(TEXT("Behind"), FVector(300, -130, 100), FVector(0.4, 0.4, 1.2));
+		auto* Outside = AddPart(TEXT("Outside"), FVector(300, 400, 100), FVector(0.4, 0.4, 1.2));
+		auto* Long = AddPart(TEXT("Long"), FVector(700, 0, 250), FVector(9, 0.4, 0.4));
+		AddPart(TEXT("Wall"), FVector(300, -65, 100), FVector(1.6, 0.2, 2), false);
+		auto State = [](UPrimitiveComponent* Mesh) { return UWFireStateComponent::FindForSurface(Mesh); };
+		const FName VariantId(bChannel ? TEXT("WaterBolt.Channel") : TEXT("WaterBolt.Homing"));
+		const FName UpgradeId(bChannel ? TEXT("WaterBolt.Channel.Splash") : TEXT("WaterBolt.Homing.Splash"));
+		const auto* Variant = Variants->FindRow<FWSpellVariantDefinition>(VariantId, TEXT("AreaSuppression"));
+		const auto* Upgrade = Upgrades->FindRow<FWSpellUpgradeDefinition>(UpgradeId, TEXT("AreaSuppression"));
+		if (!TestTrue(TEXT("Actual variant selected"), Skills->ApplyMissionVariant(*Variant, VariantId)) ||
+			!TestTrue(TEXT("Actual area upgrade acquired"), Skills->ApplyMissionUpgrade(UpgradeId, *Upgrade)))
+			return false;
+		FWAbilityContext Aim;
+		Aim.AimDirection = FVector::ForwardVector;
+		Aim.bHasAimLocation = true;
+		Aim.AimLocation = Direct->GetComponentLocation();
+		const auto Execution = Skills->TryActivateAbility(TEXT("Test_Bolt"), Aim);
+		TestTrue(TEXT("Environment-only aim accepted"), Execution.IsAccepted());
+		if (bChannel)
+		{
+			Scene.Advance(0.24f);
+			TestEqual(TEXT("Area suppression waits for configured channel interval"), State(Near)->GetIntensity(), 100.0f);
+			Scene.Advance(0.4f);
+			Skills->ReleaseAbility(TEXT("Test_Bolt"), Execution.ExecutionId);
+		}
+		else
+			Scene.Advance(0.6f);
+		const float NearAmount = 100 - State(Near)->GetIntensity();
+		TestTrue(TEXT("Actual impact suppresses another part on the same actor"), bChannel ? NearAmount >= 22 && NearAmount <= 30 : FMath::IsNearlyEqual(NearAmount, 25.0f));
+		TestTrue(TEXT("Direct part is not suppressed twice by the area"), bChannel ? State(Direct)->GetIntensity() > 58 && State(Direct)->GetIntensity() < 65 : FMath::IsNearlyEqual(State(Direct)->GetIntensity(), 75.0f));
+		TestEqual(TEXT("Same actor noncombustible wall blocks suppression"), State(Behind)->GetIntensity(), 100.0f);
+		TestEqual(TEXT("Outside surface is unchanged"), State(Outside)->GetIntensity(), 100.0f);
+		TestTrue(TEXT("Long surface uses nearest collision point rather than actor or mesh center"), State(Long)->GetIntensity() < 100);
+
+		FHitResult Impact(Building, Direct, FVector(280, 0, 100), FVector(-1, 0, 0));
+		Impact.bBlockingHit = true;
+		WAbilityHitEffects::FImpactContext Context;
+		Context.Suppression = 25;
+		auto Effect = Upgrade->HitEffects[0];
+		const float Before = State(Near)->GetIntensity();
+		WAbilityHitEffects::Apply(Skills->GetOwner(), Impact, Effect, Context);
+		TestEqual(TEXT("Missing water tag cannot suppress"), State(Near)->GetIntensity(), Before);
+		Context.SkillTags.AddTag(WSkillElementTags::Water);
+		Effect.SuppressionScale = 0;
+		WAbilityHitEffects::Apply(Skills->GetOwner(), Impact, Effect, Context);
+		TestEqual(TEXT("Data can disable area suppression"), State(Near)->GetIntensity(), Before);
+		Effect.SuppressionScale = 1;
+		State(Near)->SetSimulationEnabled(false);
+		WAbilityHitEffects::Apply(Skills->GetOwner(), Impact, Effect, Context);
+		TestEqual(TEXT("Mission-stopped fire cannot receive suppression"), State(Near)->GetIntensity(), Before);
+	}
 	return true;
 }
 

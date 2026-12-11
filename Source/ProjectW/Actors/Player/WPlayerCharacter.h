@@ -27,7 +27,7 @@ class PROJECTW_API AWPlayerCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	AWPlayerCharacter();
+	AWPlayerCharacter(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 	/** 이동 기준축은 유지하고 몸의 조준 회전만 발 디딤에 맞춘다. */
 	virtual void FaceRotation(FRotator NewControlRotation, float DeltaTime = 0.0f) override;

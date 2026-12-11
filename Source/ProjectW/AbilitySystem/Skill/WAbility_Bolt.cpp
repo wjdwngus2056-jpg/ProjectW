@@ -97,6 +97,8 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 {
 	// 지연/연사 중 선택이 바뀌어도 이 실행은 시작 시점의 설정을 유지한다.
 	ExecutionHoming = Homing;
+	const float BaseRange = MaxRange > 0 ? MaxRange : ProjectileClass->GetDefaultObject<AWBoltProjectile>()->GetDefaultTravelDistance();
+	ExecutionRange = GetExecutionStat(EWAbilityStat::Range, BaseRange);
 	AActor* Caster = GetAbilityOwner();
 	const FVector Origin = Caster->GetActorLocation();
 	const FVector Direction = ResolveLaunchDirection(Context, Caster, Origin);
@@ -109,7 +111,7 @@ void UWAbility_Bolt::OnActivate(const FWAbilityContext& Context)
 	Preview.Footprint.Rotation = PreviewDirection.Rotation();
 	const auto* Definition = ProjectileClass->GetDefaultObject<AWBoltProjectile>();
 	const float LifetimeRange = Definition->GetDefaultTravelDistance();
-	const float PreviewRangeLimit = MaxRange > 0 ? (LifetimeRange > 0 ? FMath::Min(MaxRange, LifetimeRange) : MaxRange) : LifetimeRange;
+	const float PreviewRangeLimit = ExecutionRange > 0 ? ExecutionRange : LifetimeRange;
 	Preview.Footprint.Extent = FVector(PreviewRangeLimit, Definition->GetCollisionRadius(), 0);
 	Preview.ActivatesAt = GetWorld()->GetTimeSeconds() + WindupSeconds;
 	Preview.EndsAt = Preview.ActivatesAt + (RemainingShots - 1) * BurstInterval;
@@ -181,9 +183,14 @@ void UWAbility_Bolt::Launch(FWAbilityContext Context, FVector Origin, FVector Di
 		return;
 	}
 
-	Projectile->SetDamage(Damage);
-	Projectile->SetMaxTravelDistance(MaxRange);
-	Projectile->SetImpactCue(ImpactCue);
+	Projectile->SetDamage(GetExecutionStat(EWAbilityStat::Damage, Damage));
+	Projectile->SetHitEffects(GetExecutionHitEffects());
+	Projectile->SetMaxTravelDistance(ExecutionRange);
+	// 사거리 강화는 예고만 늘리지 않고 실제 비행 수명도 같은 비율로 늘린다.
+	const float NaturalRange = ProjectileClass->GetDefaultObject<AWBoltProjectile>()->GetDefaultTravelDistance();
+	if (NaturalRange > 0 && ExecutionRange > NaturalRange)
+		Projectile->SetExtendedTravelRange(ExecutionRange / NaturalRange);
+	Projectile->SetImpactCue(GetExecutionImpactCue(ImpactCue));
 	Projectile->SetHomingTarget(HomingTarget, ExecutionHoming.Acceleration);
 	// 발사 시점의 속성·진압량을 복사한다. 이후 장착/설정 변화가 비행 중 투사체를 바꾸지 않는다.
 	const float FinalSuppression = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPower);
@@ -238,9 +245,9 @@ AActor* UWAbility_Bolt::FindHomingTarget(const FVector& Origin, const FVector& F
 	const double MinimumDot = FMath::Cos(FMath::DegreesToRadians(ExecutionHoming.HalfAngleDegrees));
 	float Range = ExecutionHoming.AcquisitionRange;
 	// 탐색 범위가 스킬 사거리나 현재 투사체 속도·수명으로 도달할 거리보다 넓어지지 않게 한다.
-	if (MaxRange > 0)
-		Range = FMath::Min(Range, MaxRange);
-	const float TravelRange = ProjectileClass->GetDefaultObject<AWBoltProjectile>()->GetDefaultTravelDistance();
+	if (ExecutionRange > 0)
+		Range = FMath::Min(Range, ExecutionRange);
+	const float TravelRange = ExecutionRange;
 	if (TravelRange > 0)
 		Range = FMath::Min(Range, TravelRange);
 	AActor* Best = nullptr;

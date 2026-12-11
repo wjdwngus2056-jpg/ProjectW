@@ -18,8 +18,9 @@ class PROJECTW_API UWAbility_Bolt : public UWAbility
 	GENERATED_BODY()
 
 public:
-	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression }; }
+	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression, EWAbilityStat::Damage, EWAbilityStat::Range }; }
 	UWAbility_Bolt();
+	virtual bool SupportsHitEffects() const override { return true; }
 	virtual bool ConfigureMissionVariant(const FWSpellVariantDefinition& Definition) override;
 	virtual bool SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const override;
 
@@ -43,6 +44,7 @@ private:
 	FWBoltHomingSettings Homing;
 
 	FWBoltHomingSettings ExecutionHoming;
+	float ExecutionRange = 0;
 
 	/** 단발 기본값은 유지한다. 보스 변형만 3~5회로 설정하고 한 실행/쿨다운으로 발사한다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bolt|Burst", meta = (ClampMin = "1", ClampMax = "32"))

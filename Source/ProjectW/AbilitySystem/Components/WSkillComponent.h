@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
 #include "ProjectW/AbilitySystem/Presentation/WAttackTelegraph.h"
+#include "ProjectW/AbilitySystem/Variants/WSpellUpgradeDefinition.h"
 #include "WSkillComponent.generated.h"
 
 class UWAbility;
@@ -52,7 +53,12 @@ public:
 
 	/** 미션 실행만 덧씌운다. 원본 장착·입력·쿨다운을 바꾸지 않으며 초회 선택은 한 번이다. */
 	bool CanApplyMissionVariant(const FWSpellVariantDefinition& Definition) const;
-	bool ApplyMissionVariant(const FWSpellVariantDefinition& Definition);
+	bool ApplyMissionVariant(const FWSpellVariantDefinition& Definition, FName VariantId = NAME_None);
+	/** 후보와 확정은 같은 슬롯·기본형·써클·변주 관계를 검사한다. 강화는 슬롯당 한 번이다. */
+	bool CanApplyMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const;
+	bool ApplyMissionUpgrade(FName UpgradeId, const FWSpellUpgradeDefinition& Definition);
+	const FWSpellUpgradeDefinition* FindMissionUpgrade(FName BaseAbilityId) const;
+	FName ResolveMissionSlot(FName BaseAbilityId) const;
 	void ClearMissionVariants();
 
 	/** 슬롯 외 AI 구성도 같은 실행·쿨다운·취소 경로를 사용한다. */
@@ -124,6 +130,9 @@ private:
 	/** 런타임 오버레이만 보유한다. 기본 장착 맵과 영구 진행도에는 기록하지 않는다. */
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UWAbility>> MissionAbilities;
+
+	UPROPERTY(Transient)
+	TMap<FName, FWMissionSpellState> MissionSpellStates;
 
 	// 기존 AI 구성도 현재 장착 인스턴스와 서클 관계를 초기화해 사용한다.
 	TMap<FName, FName> LegacyCircles;

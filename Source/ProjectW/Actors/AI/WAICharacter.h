@@ -19,7 +19,7 @@ class PROJECTW_API AWAICharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	AWAICharacter();
+	AWAICharacter(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 	const UWAIAgentProfile* GetProfile() const { return Profile; }
 	bool IsAgentEnabled() const;
 

@@ -55,6 +55,12 @@ EWAbilityRequestStatus UWAbility::TryActivate(const FWAbilityContext& Context)
 	// CDO와 진행 중 실행을 수정하지 않고 이번 실행만 같은 써클의 지원 가능한 장착 효과를 복사한다.
 	const auto* Inventory = GetAbilityOwner()->FindComponentByClass<UWInventoryComponent>();
 	ExecutionModifiers = Inventory ? Inventory->GetStatModifiers(AbilityId, AbilityTags, GetSupportedStats(), SupportedModifierFeatures) : TArray<FWAbilityStatModifier>();
+	if (const auto* Upgrade = Skills->FindMissionUpgrade(AbilityId))
+	{
+		ExecutionModifiers.Append(Upgrade->Modifiers);
+		ExecutionHitEffects = Upgrade->HitEffects;
+		ExecutionImpactCue = Upgrade->ImpactCue;
+	}
 	ExecutionCooldownSeconds = GetExecutionStat(EWAbilityStat::CooldownSeconds, BaseCooldownSeconds);
 	State = EWAbilityState::Preparing;
 	UE_LOG(LogWSkills, Verbose, TEXT("Activate %s execution=%llu"), *AbilityId.ToString(), Context.ExecutionId);
@@ -186,6 +192,8 @@ void UWAbility::FinishAbility(uint64 ExecutionId, bool bCancelled)
 	ActiveContext = FWAbilityContext();
 	ExecutionCooldownSeconds = 0.0f;
 	ExecutionModifiers.Empty();
+	ExecutionHitEffects.Empty();
+	ExecutionImpactCue = FDataTableRowHandle();
 	State = EWAbilityState::Idle;
 	UE_LOG(LogWSkills, Verbose, TEXT("End %s execution=%llu cancelled=%d"),
 		*AbilityId.ToString(), ExecutionId, bCancelled);
