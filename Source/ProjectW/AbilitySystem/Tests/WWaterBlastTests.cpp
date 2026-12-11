@@ -11,7 +11,7 @@
 #include "Perception/AISense_Sight.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
 #include "ProjectW/Actors/WorldObjects/WFireSource.h"
@@ -54,7 +54,7 @@ bool FWWaterBlastTest::RunTest(const FString& Parameters)
 	const float InitialHealth = Health->GetHealth();
 	AWAbilityDamageTestTarget* Wall = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(FVector(200, 0, 100), FRotator::ZeroRotator);
 	AWFireSource* Fire = TestWorld.World->SpawnActor<AWFireSource>(FVector(0, 450, 100), FRotator::ZeroRotator);
-	TestTrue(TEXT("Fire sample starts burning"), Fire->FindComponentByClass<UWFireStateComponent>()->TryIgnite());
+	TestTrue(TEXT("Fire sample starts burning"), Fire->FindComponentByClass<UWStatusEffectComponent>()->FindPart(TEXT("Body"))->TryIgnite());
 	const float InitialFire = Fire->GetIntensity();
 
 	// 실제 에셋을 장착하고 유지 중에 입력 공급자의 조준 값을 바꾼다.

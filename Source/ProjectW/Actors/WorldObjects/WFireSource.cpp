@@ -2,7 +2,7 @@
 #include "WFireSource.h"
 #include "Components/StaticMeshComponent.h"
 #include "NiagaraComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WFirePresentationComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "UObject/ConstructorHelpers.h"
@@ -10,7 +10,12 @@
 AWFireSource::AWFireSource()
 {
 	PrimaryActorTick.bCanEverTick = false;
-	FireState = CreateDefaultSubobject<UWFireStateComponent>(TEXT("FireState"));
+	StatusEffects = CreateDefaultSubobject<UWStatusEffectComponent>(TEXT("StatusEffects"));
+	FirePart = StatusEffects->Parts[0];
+	FirePart->bWholeBody = false;
+	FirePart->bCombustible = true;
+	FirePart->SurfaceComponent.ComponentProperty = TEXT("Body");
+	FirePart->TargetTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Surface")));
 	FirePresentation = CreateDefaultSubobject<UWFirePresentationComponent>(TEXT("FirePresentation"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TestFireBody"));
 	SetRootComponent(Body);
@@ -52,25 +57,26 @@ AWFireSource::AWFireSource()
 
 void AWFireSource::BeginPlay()
 {
+	FirePart = StatusEffects->FindPart(TEXT("Body"));
 	Super::BeginPlay();
 	// 컴포넌트 초기 발화가 이미 처리됐으므로 구독 뒤 현재 값으로 첫 화면을 맞춘다.
-	FireState->OnAppearanceChanged.AddUObject(this, &ThisClass::UpdateAppearance);
+	FirePart->OnAppearanceChanged.AddUObject(this, &ThisClass::UpdateAppearance);
 	UpdateAppearance();
 }
 
 float AWFireSource::GetIntensity() const
 {
-	return FireState->GetIntensity();
+	return FirePart->GetIntensity();
 }
 
 bool AWFireSource::IsExtinguished() const
 {
-	return FireState->IsExtinguished();
+	return FirePart->IsExtinguished();
 }
 
 void AWFireSource::UpdateAppearance()
 {
-	const bool bAsh = FireState->IsBurnedOut();
+	const bool bAsh = FirePart->IsBurnedOut();
 	const bool bBurning = !IsExtinguished() && !bAsh;
 	const bool bUseLoop = bBurning && FirePresentation->HasFlameSystem();
 	// 에셋 미지정 상태에서도 현재 사용 중인 임시 불꽃으로 연소 여부를 알아볼 수 있다.

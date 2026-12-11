@@ -10,8 +10,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WMovementStatusComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusPart.h"
 #include "Components/PrimitiveComponent.h"
 #include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
 
@@ -28,12 +29,13 @@ namespace
 
 bool FWAbilityHitEffect::IsValid() const
 {
-	return !EffectId.IsNone() && Kind <= EWAbilityHitEffect::MovementSlow &&
+	return !EffectId.IsNone() && Kind <= EWAbilityHitEffect::StatusContact &&
 		FMath::IsFinite(Magnitude) && Magnitude > 0 && Magnitude <= 1000000 &&
 		FMath::IsFinite(ContactInterval) && ContactInterval >= 0.1f && ContactInterval <= 10 &&
 		(Kind == EWAbilityHitEffect::SplashDamage ? FMath::IsFinite(Radius) && Radius > 0 && Radius <= 2000 &&
 		FMath::IsFinite(SuppressionScale) && SuppressionScale >= 0 && SuppressionScale <= 10 :
-		Magnitude < 1 && FMath::IsFinite(Duration) && Duration > 0 && Duration <= 60);
+		(Kind == EWAbilityHitEffect::StatusContact ? !ContactTags.IsEmpty() :
+		Magnitude < 1 && FMath::IsFinite(Duration) && Duration > 0 && Duration <= 60));
 }
 
 void WAbilityHitEffects::Apply(AActor* Source, const FHitResult& Hit, const FWAbilityHitEffect& Effect,
@@ -43,18 +45,22 @@ void WAbilityHitEffects::Apply(AActor* Source, const FHitResult& Hit, const FWAb
 		!FMath::IsFinite(Impact.Suppression) || Impact.Suppression < 0 || !FMath::IsFinite(DamageScale) || DamageScale <= 0)
 		return;
 	AActor* Primary = Hit.GetActor();
+	if (Effect.Kind == EWAbilityHitEffect::StatusContact)
+	{
+		// 환경 표면과 적의 실제 충돌체만 전달한다. 아군은 전투 접촉의 대상이 아니다.
+		if (Primary && (!Primary->FindComponentByClass<UWCombatTeamComponent>() || WCombatQueries::IsLivingHostile(Source, Primary)))
+			if (auto* Status = Primary->FindComponentByClass<UWStatusEffectComponent>())
+				Status->ApplyContact(Hit.GetComponent(), Effect.ContactTags, Effect.Magnitude * DamageScale, Source);
+		return;
+	}
 	if (Effect.Kind == EWAbilityHitEffect::MovementSlow)
 	{
 		if (!Impact.bEnemyHit || !WCombatQueries::IsLivingHostile(Source, Primary) || !Cast<ACharacter>(Primary) ||
 			!Cast<UWStatusCharacterMovement>(Cast<ACharacter>(Primary)->GetCharacterMovement()))
 			return;
-		auto* Status = Primary->FindComponentByClass<UWMovementStatusComponent>();
+		auto* Status = Primary->FindComponentByClass<UWStatusEffectComponent>();
 		if (!Status)
-		{
-			Status = NewObject<UWMovementStatusComponent>(Primary);
-			Primary->AddInstanceComponent(Status);
-			Status->RegisterComponent();
-		}
+			return;
 		if (Status->RefreshSlow(Source, Effect.EffectId, Effect.Magnitude, Effect.Duration))
 		{
 #if ENABLE_DRAW_DEBUG
@@ -88,8 +94,8 @@ void WAbilityHitEffects::Apply(AActor* Source, const FHitResult& Hit, const FWAb
 	Source->GetWorld()->OverlapMultiByObjectType(Overlaps, Center, FQuat::Identity, Objects,
 		FCollisionShape::MakeSphere(Effect.Radius), FCollisionQueryParams(SCENE_QUERY_STAT(WUpgradeSplash), false, Source));
 	TSet<AActor*> Visited;
-	TSet<UWFireStateComponent*> AppliedSurfaces;
-	const auto* DirectFire = UWFireStateComponent::FindForSurface(Hit.GetComponent());
+	TSet<UWStatusPart*> AppliedSurfaces;
+	const auto* DirectFire = UWStatusPart::FindForSurface(Hit.GetComponent());
 	const FVector SurfaceOrigin = Center + Hit.ImpactNormal.GetSafeNormal() * 3;
 	TArray<AActor*> Ignored;
 	WCombatQueries::GetSkillIgnoredActors(Source, Ignored);
@@ -101,7 +107,7 @@ void WAbilityHitEffects::Apply(AActor* Source, const FHitResult& Hit, const FWAb
 	{
 		AActor* Target = Overlap.GetActor();
 		UPrimitiveComponent* Surface = Overlap.GetComponent();
-		auto* Fire = UWFireStateComponent::FindForSurface(Surface);
+		auto* Fire = UWStatusPart::FindForSurface(Surface);
 		if (Fire && Fire != DirectFire && !AppliedSurfaces.Contains(Fire) &&
 			Impact.Suppression > 0 && Effect.SuppressionScale > 0)
 		{
@@ -164,6 +170,6 @@ void WAbilityHitEffects::ClearSource(AActor* Source)
 	if (!Source || !Source->GetWorld())
 		return;
 	for (TActorIterator<ACharacter> It(Source->GetWorld()); It; ++It)
-		if (auto* Status = It->FindComponentByClass<UWMovementStatusComponent>())
+		if (auto* Status = It->FindComponentByClass<UWStatusEffectComponent>())
 			Status->RemoveSource(Source);
 }

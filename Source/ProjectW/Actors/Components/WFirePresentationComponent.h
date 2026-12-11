@@ -9,7 +9,7 @@
 class UMeshComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
-class UWFireStateComponent;
+class UWStatusPart;
 
 /** 가연성 Actor에 조합하는 표현 전용 컴포넌트. 연소 판정은 FireState가 소유한다. */
 UCLASS(ClassGroup = (Fire), meta = (BlueprintSpawnableComponent))
@@ -23,6 +23,10 @@ public:
 	/** 같은 Actor의 부위별 상태를 선택한다. 비우면 기존 단일 상태 표현과 호환한다. */
 	UPROPERTY(EditAnywhere, Category = "Fire|Surface", meta = (UseComponentPicker, AllowedClasses = "/Script/ProjectW.WFireStateComponent"))
 	FComponentReference StateComponent;
+
+	/** 공용 상태 소유자 안의 안정 부위 ID다. 이전 컴포넌트 참조는 이관 읽기에만 쓴다. */
+	UPROPERTY(EditAnywhere, Category = "Status")
+	FName PartId = TEXT("Body");
 
 	/** 공용 Niagara의 크기·발생량은 대상 메시의 월드 경계와 현재 강도에서 계산한다. */
 	UPROPERTY(EditAnywhere, Category = "Fire|Presentation")
@@ -69,7 +73,7 @@ private:
 	void UpdateFlamePlacement();
 
 	UPROPERTY(Transient)
-	TObjectPtr<UWFireStateComponent> FireState;
+	TObjectPtr<UWStatusPart> FireState;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNiagaraComponent> FlameEffect;

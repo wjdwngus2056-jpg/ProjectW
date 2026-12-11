@@ -3,10 +3,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "ProjectW/Actors/Status/Development/WStatusTestSupport.h"
 #include "Engine/StaticMesh.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WFirePresentationComponent.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
@@ -44,23 +45,23 @@ bool FWFireSurfaceTest::RunTest(const FString& Parameters)
 	auto* Wall = AddMesh(TEXT("NonCombustibleWall"), FVector(250, 0, 100), FVector(2, 0.2, 2));
 	auto AddState = [Building](UStaticMeshComponent* Mesh)
 	{
-		auto* State = NewObject<UWFireStateComponent>(Building);
-		Building->AddInstanceComponent(State);
+		auto* State = WStatusTest::AddFirePart(Building);
+
 		State->SurfaceComponent.OverrideComponent = Mesh;
 		// 자동 확률 확산은 끄고 아래의 동일 공용 확산 함수에 확정 확률을 전달한다.
 		State->SpreadSettings.IgnitionProbability = 0;
-		State->RegisterComponent();
+		State->Initialize();
 		auto* Presentation = NewObject<UWFirePresentationComponent>(Building);
 		Building->AddInstanceComponent(Presentation);
-		Presentation->StateComponent.OverrideComponent = State;
+		Presentation->PartId = State->PartId;
 		Presentation->RegisterComponent();
 		return State;
 	};
 	auto* A = AddState(PartA);
 	auto* B = AddState(PartB);
-	TestEqual(TEXT("Surface A selects its own state"), UWFireStateComponent::FindForSurface(PartA), A);
-	TestEqual(TEXT("Surface B selects its own state"), UWFireStateComponent::FindForSurface(PartB), B);
-	TestNull(TEXT("Wall does not inherit building fire"), UWFireStateComponent::FindForSurface(Wall));
+	TestEqual(TEXT("Surface A selects its own state"), UWStatusPart::FindForSurface(PartA), A);
+	TestEqual(TEXT("Surface B selects its own state"), UWStatusPart::FindForSurface(PartB), B);
+	TestNull(TEXT("Wall does not inherit building fire"), UWStatusPart::FindForSurface(Wall));
 	TestTrue(TEXT("A ignites independently"), A->TryIgnite());
 	TestWorld.Advance(0.25f);
 	TestTrue(TEXT("A accumulates scorch"), A->GetBurnFraction() > 0);
@@ -86,7 +87,7 @@ bool FWFireSurfaceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("B owns reignition cooldown"), B->GetReignitionCooldownRemaining() > 4.9f);
 	TestFalse(TEXT("Immediate reignition rejected"), B->TryIgniteWithProbability(1));
 	const float ScorchB = B->GetBurnFraction();
-	TestWorld.Advance(5.1f);
+	TestWorld.Advance(6.1f);
 	TestEqual(TEXT("Extinguishing preserves accumulated damage"), B->GetBurnFraction(), ScorchB);
 
 	FWFireSpreadSettings Spread;
@@ -141,11 +142,11 @@ bool FWVariantAreaSuppressionTest::RunTest(const FString& Parameters)
 			Mesh->RegisterComponent();
 			if (bBurning)
 			{
-				auto* Fire = NewObject<UWFireStateComponent>(Building);
-				Building->AddInstanceComponent(Fire);
+				auto* Fire = WStatusTest::AddFirePart(Building);
+
 				Fire->SurfaceComponent.OverrideComponent = Mesh;
 				Fire->SpreadSettings.IgnitionProbability = 0;
-				Fire->RegisterComponent();
+				Fire->Initialize();
 				Fire->TryIgnite();
 			}
 			return Mesh;
@@ -156,7 +157,7 @@ bool FWVariantAreaSuppressionTest::RunTest(const FString& Parameters)
 		auto* Outside = AddPart(TEXT("Outside"), FVector(300, 400, 100), FVector(0.4, 0.4, 1.2));
 		auto* Long = AddPart(TEXT("Long"), FVector(700, 0, 250), FVector(9, 0.4, 0.4));
 		AddPart(TEXT("Wall"), FVector(300, -65, 100), FVector(1.6, 0.2, 2), false);
-		auto State = [](UPrimitiveComponent* Mesh) { return UWFireStateComponent::FindForSurface(Mesh); };
+		auto State = [](UPrimitiveComponent* Mesh) { return UWStatusPart::FindForSurface(Mesh); };
 		const FName VariantId(bChannel ? TEXT("WaterBolt.Channel") : TEXT("WaterBolt.Homing"));
 		const FName UpgradeId(bChannel ? TEXT("WaterBolt.Channel.Splash") : TEXT("WaterBolt.Homing.Splash"));
 		const auto* Variant = Variants->FindRow<FWSpellVariantDefinition>(VariantId, TEXT("AreaSuppression"));

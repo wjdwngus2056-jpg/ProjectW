@@ -12,6 +12,8 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
+#include "ProjectW/Actors/Status/Development/WStatusAssetBuilder.h"
 #include "ProjectW/Actors/Components/WFirePresentationComponent.h"
 #endif
 
@@ -26,7 +28,7 @@ int32 UWFireSurfaceBuilder::ClearSurfaceBindings(UBlueprint* Blueprint)
 	int32 Removed = 0;
 	for (USCS_Node* Node : Nodes)
 	{
-		if (Node->ComponentTemplate->IsA<UWFireStateComponent>() || Node->ComponentTemplate->IsA<UWFirePresentationComponent>())
+		if (Node->ComponentTemplate->IsA<UWStatusEffectComponent>() || Node->ComponentTemplate->IsA<UWFireStateComponent>() || Node->ComponentTemplate->IsA<UWFirePresentationComponent>())
 		{
 			// ActorComponent에는 공간상의 부모가 없다. RemoveNodeAndPromoteChildren의 부모 검사 대상이 아니다.
 			SCS->RemoveNode(Node);
@@ -87,6 +89,14 @@ int32 UWFireSurfaceBuilder::ConfigureBuilding(UBlueprint* Blueprint, UMaterialIn
 		SCS->RemoveNode(Node);
 	}
 
+	USCS_Node* StatusNode = SCS->FindSCSNode(TEXT("StatusEffects"));
+	if (!StatusNode)
+	{
+		StatusNode = SCS->CreateNode(UWStatusEffectComponent::StaticClass(), TEXT("StatusEffects"));
+		SCS->AddNode(StatusNode);
+	}
+	auto* Status = CastChecked<UWStatusEffectComponent>(StatusNode->ComponentTemplate);
+	Status->Parts.Empty();
 	int32 Count = 0;
 	bool bInitialPostAssigned = false;
 	const TArray<USCS_Node*> SurfaceNodes = SCS->GetAllNodes();
@@ -113,13 +123,8 @@ int32 UWFireSurfaceBuilder::ConfigureBuilding(UBlueprint* Blueprint, UMaterialIn
 		}
 		const FName StateName(TEXT("FireState_") + Name);
 		const FName PresentationName(TEXT("FirePresentation_") + Name);
-		USCS_Node* StateNode = SCS->FindSCSNode(StateName);
-		if (!StateNode)
-		{
-			StateNode = SCS->CreateNode(UWFireStateComponent::StaticClass(), StateName);
-			SCS->AddNode(StateNode);
-		}
-		auto* State = CastChecked<UWFireStateComponent>(StateNode->ComponentTemplate);
+		auto* State = UWStatusAssetBuilder::AddPart(Status, Node->GetVariableName());
+		State->TargetTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Surface")));
 		State->SurfaceComponent.ComponentProperty = Node->GetVariableName();
 		State->MaximumBurnResistance = 180;
 		State->bStartsBurning = bIgniteFirstPost && bPost && !bInitialPostAssigned;
@@ -134,7 +139,8 @@ int32 UWFireSurfaceBuilder::ConfigureBuilding(UBlueprint* Blueprint, UMaterialIn
 			SCS->AddNode(PresentationNode);
 		}
 		auto* Presentation = CastChecked<UWFirePresentationComponent>(PresentationNode->ComponentTemplate);
-		Presentation->StateComponent.ComponentProperty = StateName;
+		Presentation->PartId = State->PartId;
+		Presentation->StateComponent = FComponentReference();
 		Presentation->FlameSystem = Flames;
 		Presentation->FlameSizeMultiplier = 0.65f;
 		++Count;

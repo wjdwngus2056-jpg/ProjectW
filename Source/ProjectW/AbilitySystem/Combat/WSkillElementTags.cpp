@@ -11,3 +11,10 @@ namespace WSkillFeatureTags
 {
 	UE_DEFINE_GAMEPLAY_TAG(Suppression, "Skill.Feature.Suppression");
 }
+
+namespace WStatusTargetTags
+{
+	UE_DEFINE_GAMEPLAY_TAG(Character, "Status.Target.Character");
+	UE_DEFINE_GAMEPLAY_TAG(Surface, "Status.Target.Surface");
+	UE_DEFINE_GAMEPLAY_TAG(Cold, "Damage.Element.Cold");
+}

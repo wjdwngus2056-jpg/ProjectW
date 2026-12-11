@@ -12,7 +12,7 @@
 #include "ProjectW/AbilitySystem/Base/WAbilityContext.h"
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusPart.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -141,7 +141,7 @@ void AWBoltProjectile::OnProjectileStopped(const FHitResult& Hit)
 	if (IsValid(HitActor) && HitActor != GetOwner())
 	{
 		// 오브젝트와 바닥 타일 모두 투사체가 실제로 부딪힌 몸체에서 환경 효과를 처리한다.
-		if (auto* Fire = UWFireStateComponent::FindForSurface(Hit.GetComponent()))
+		if (auto* Fire = UWStatusPart::FindForSurface(Hit.GetComponent()))
 		{
 			Fire->TryApplySkillSuppression(SkillTags, SuppressionPower);
 			Fire->TryApplySkillIgnition(SkillTags, IgnitionChance);

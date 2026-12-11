@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WRuneDropProfile.h"
+#include "ProjectW/Actors/Status/Development/WStatusTestSupport.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -19,7 +20,7 @@
 #include "UnrealClient.h"
 #include "ProjectW/Actors/AI/WCombatTarget.h"
 #include "ProjectW/Actors/Components/WEliteRuneRewardComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
@@ -250,11 +251,11 @@ namespace
 				Test->TestEqual(TEXT("Same-circle execution uses chosen modifiers"), WAbilityStats::Resolve(EWAbilityStat::Suppression, 25, Modifiers), ExpectedSuppression);
 				Test->TestTrue(TEXT("Same tags without supported stat receive no effect"), Inventory->GetStatModifiers(Bolt->GetAbilityId(), Bolt->GetAbilityTags(), {}, {}).IsEmpty());
 				auto* LaterEnemy = FindEnemy(TEXT("First_Threat02"));
-				Fire = NewObject<UWFireStateComponent>(LaterEnemy);
-				LaterEnemy->AddInstanceComponent(Fire.Get());
+				Fire = WStatusTest::AddFirePart(LaterEnemy);
+
 				Fire->MaximumIntensity = 1000;
 				Fire->bStartsBurning = true;
-				Fire->RegisterComponent();
+				Fire->Initialize();
 				BeforeFire = Fire->GetIntensity();
 				Shoot(LaterEnemy);
 				Next(4, 0.8);
@@ -313,7 +314,7 @@ namespace
 		FName Selected;
 		TArray<FName> Offers;
 		AWRuneRewardPickup* Reward = nullptr;
-		TWeakObjectPtr<UWFireStateComponent> Fire;
+		TWeakObjectPtr<UWStatusPart> Fire;
 		float BeforeFire = 0;
 		float ExpectedSuppression = 0;
 		double NextAction = 0;

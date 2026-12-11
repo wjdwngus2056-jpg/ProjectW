@@ -20,11 +20,19 @@ class UCurveFloat;
 class UWRuneRewardSession;
 class UWMissionVariantComponent;
 
+class UWStatusEffectComponent;
+
 /** 플레이어 캐릭터 */
 UCLASS()
 class PROJECTW_API AWPlayerCharacter : public ACharacter
 {
 	GENERATED_BODY()
+
+protected:
+	/** 몸 전체와 부위별 상태 및 편집 오버라이드의 유일한 소유 참조다. */
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	TObjectPtr<UWStatusEffectComponent> StatusEffects;
+
 
 public:
 	AWPlayerCharacter(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());

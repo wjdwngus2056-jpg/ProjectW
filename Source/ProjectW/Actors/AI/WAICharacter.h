@@ -12,11 +12,19 @@ class UStaticMeshComponent;
 class UCapsuleComponent;
 class UWEliteRuneRewardComponent;
 
+class UWStatusEffectComponent;
+
 /** AI 실체의 공통 수명과 컴포넌트 조합. 역할 판단은 프로필/트리에 맡긴다. */
 UCLASS()
 class PROJECTW_API AWAICharacter : public ACharacter
 {
 	GENERATED_BODY()
+
+protected:
+	/** 몸 전체와 부위별 상태 및 편집 오버라이드의 유일한 소유 참조다. */
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	TObjectPtr<UWStatusEffectComponent> StatusEffects;
+
 
 public:
 	AWAICharacter(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());

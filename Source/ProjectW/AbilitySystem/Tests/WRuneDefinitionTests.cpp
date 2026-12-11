@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "ProjectW/Items/Data/WItemCatalog.h"
+#include "ProjectW/Actors/Status/Development/WStatusTestSupport.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -16,7 +17,7 @@
 #include "ProjectW/AbilitySystem/Skill/WAbility_WaterBlast.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_FirstAid.h"
 #include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
 #include "WSkillTestWorld.h"
@@ -160,11 +161,11 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	Surface->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	Surface->RegisterComponent();
 	Target->SetActorLocation(FVector(500, 0, 100));
-	auto* Fire = NewObject<UWFireStateComponent>(Target);
-	Target->AddInstanceComponent(Fire);
+	auto* Fire = WStatusTest::AddFirePart(Target);
+
 	Fire->MaximumIntensity = 1000;
 	Fire->bStartsBurning = true;
-	Fire->RegisterComponent();
+	Fire->Initialize();
 	FWAbilityContext Aim;
 	Aim.AimDirection = FVector::ForwardVector;
 	Aim.bHasAimLocation = true;

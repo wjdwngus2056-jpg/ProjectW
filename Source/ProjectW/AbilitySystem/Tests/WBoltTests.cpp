@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #include "ProjectW/AbilitySystem/Skill/WAbility_Bolt.h"
+#include "ProjectW/Actors/Status/Development/WStatusTestSupport.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -19,7 +20,7 @@
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
@@ -359,9 +360,9 @@ bool FWSharedFireBoltTest::RunTest(const FString& Parameters)
 	Emitter->SpreadSettings.IgnitionProbability = 1.0f;
 	Emitter->RegisterComponent();
 	auto* Fuel = TestWorld.World->SpawnActor<AWAbilityDamageTestTarget>(FVector(150, 400, 100), FRotator::ZeroRotator);
-	auto* Fire = NewObject<UWFireStateComponent>(Fuel);
-	Fuel->AddInstanceComponent(Fire);
-	Fire->RegisterComponent();
+	auto* Fire = WStatusTest::AddFirePart(Fuel);
+
+	Fire->Initialize();
 	CursorAim.AimLocation = Fuel->GetActorLocation();
 	TestWorld.Advance(PlayerSkills->GetCooldownRemaining(TEXT("FireBolt")) + 0.1f);
 	TestTrue(TEXT("Fire Bolt can target a flammable surface"), PlayerSkills->TryActivateSlot(EWAbilitySlot::BasicAttack, CursorAim).IsAccepted());

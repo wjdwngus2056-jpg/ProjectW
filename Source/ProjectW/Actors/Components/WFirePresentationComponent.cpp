@@ -3,7 +3,8 @@
 #include "Components/MeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "NiagaraComponent.h"
-#include "WFireStateComponent.h"
+#include "WStatusPart.h"
+#include "WStatusEffectComponent.h"
 
 const FName UWFirePresentationComponent::SurfaceMeshTag(TEXT("Fire.Surface"));
 const FName UWFirePresentationComponent::IgnoredMeshTag(TEXT("Fire.Ignore"));
@@ -18,28 +19,17 @@ UWFirePresentationComponent::UWFirePresentationComponent()
 void UWFirePresentationComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	const bool bBoundState = !StateComponent.ComponentProperty.IsNone() || !StateComponent.PathToComponent.IsEmpty() ||
-		StateComponent.OverrideComponent.IsValid() || StateComponent.OtherActor.IsValid();
-	if (bBoundState)
-	{
-		FireState = Cast<UWFireStateComponent>(StateComponent.GetComponent(GetOwner()));
-		if (FireState && FireState->GetOwner() != GetOwner())
-			FireState = nullptr;
-	}
-	else
-	{
-		TInlineComponentArray<UWFireStateComponent*> States(GetOwner());
-		FireState = States.Num() == 1 ? States[0] : nullptr;
-	}
+	auto* Status = GetOwner()->FindComponentByClass<UWStatusEffectComponent>();
+	FireState = Status ? Status->FindPart(PartId) : nullptr;
 	if (!FireState)
 	{
-		UE_LOG(LogWFire, Warning, TEXT("Fire presentation needs FireState Actor=%s"), *GetNameSafe(GetOwner()));
+		UE_LOG(LogWStatus, Warning, TEXT("Fire presentation needs FireState Actor=%s"), *GetNameSafe(GetOwner()));
 		return;
 	}
 	if (BurnAmountDataIndex == SurfaceHeatDataIndex || BurnAmountDataIndex == PatternSeedDataIndex ||
 		SurfaceHeatDataIndex == PatternSeedDataIndex)
 	{
-		UE_LOG(LogWFire, Warning, TEXT("Fire presentation needs distinct CPD indices Actor=%s"), *GetNameSafe(GetOwner()));
+		UE_LOG(LogWStatus, Warning, TEXT("Fire presentation needs distinct CPD indices Actor=%s"), *GetNameSafe(GetOwner()));
 		return;
 	}
 
@@ -100,7 +90,7 @@ void UWFirePresentationComponent::BeginPlay()
 
 	const float Interval = FMath::IsFinite(UpdateInterval) ? FMath::Clamp(UpdateInterval, 0.05f, 1.0f) : 0.1f;
 	SetComponentTickInterval(Interval);
-	AddTickPrerequisiteComponent(FireState);
+	AddTickPrerequisiteComponent(Status);
 	FireState->OnAppearanceChanged.AddUObject(this, &ThisClass::UpdatePresentation);
 	UpdatePresentation();
 }

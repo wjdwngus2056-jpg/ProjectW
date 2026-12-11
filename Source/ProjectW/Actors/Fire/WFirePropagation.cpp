@@ -3,7 +3,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusPart.h"
 #include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 
 bool FWFireIgnitionChance::IsValid() const
@@ -39,7 +39,7 @@ FVector WFirePropagation::GetSurfacePoint(const AActor* Actor)
 }
 
 void WFirePropagation::TickSpread(AActor* Source, float DeltaTime, float& Elapsed, const FWFireSpreadSettings& Settings,
-	float SourceAdditionalProbability, const UWFireStateComponent* SourceState)
+	float SourceAdditionalProbability, const UWStatusPart* SourceState)
 {
 	FWFireIgnitionChance Chance;
 	Chance.BaseProbability = Settings.IgnitionProbability;
@@ -68,10 +68,10 @@ void WFirePropagation::TickSpread(AActor* Source, float DeltaTime, float& Elapse
 	World->OverlapMultiByObjectType(Hits, Origin, FQuat::Identity,
 		FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(SearchRadius),
 		FCollisionQueryParams(SCENE_QUERY_STAT(FireSpreadCandidates), false, bSourcePart ? nullptr : Source));
-	TSet<UWFireStateComponent*> Visited;
+	TSet<UWStatusPart*> Visited;
 	for (const FOverlapResult& Hit : Hits)
 	{
-		UWFireStateComponent* State = UWFireStateComponent::FindForSurface(Hit.GetComponent());
+		UWStatusPart* State = UWStatusPart::FindForSurface(Hit.GetComponent());
 		if (!State || State == SourceState || Visited.Contains(State))
 			continue;
 		Visited.Add(State);

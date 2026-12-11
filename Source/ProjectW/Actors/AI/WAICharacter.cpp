@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WAICharacter.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -36,6 +37,9 @@ AWAICharacter::AWAICharacter(const FObjectInitializer& ObjectInitializer)
 	ProjectileHitCapsule->SetGenerateOverlapEvents(false);
 	ProjectileHitCapsule->SetCanEverAffectNavigation(false);
 
+	// 몸 전체의 상태 수명은 계열 공용 컴포넌트 하나가 소유한다.
+	StatusEffects = CreateDefaultSubobject<UWStatusEffectComponent>(TEXT("StatusEffects"));
+	StatusEffects->ActorTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Character")));
 	Health = CreateDefaultSubobject<UWHealthComponent>(TEXT("Health"));
 	EliteReward = CreateDefaultSubobject<UWEliteRuneRewardComponent>(TEXT("EliteReward"));
 	Team = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("Team"));

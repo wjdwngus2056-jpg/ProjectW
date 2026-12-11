@@ -23,6 +23,7 @@
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Components/WMovementStatusComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/WorldObjects/WSpellVariantPickup.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
@@ -266,17 +267,17 @@ namespace
 				Test->TestEqual(TEXT("Cover blocks splash"), Covered->FindComponentByClass<UWHealthComponent>()->GetHealth(), 100.0f);
 				if (bSlow)
 				{
-					Test->TestTrue(TEXT("Slow changes actual movement maximum"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), 280.0f));
+					Test->TestTrue(TEXT("Cold freeze or original slow changes actual movement maximum"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), bChannel ? 280.0f : 0.0f));
 					Primary->GetCharacterMovement()->MaxWalkSpeed = 500;
-					Test->TestTrue(TEXT("Other speed modifier survives while slowed"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), 350.0f));
-					Next(7, 1.2);
+					Test->TestTrue(TEXT("Other speed modifier survives while slowed"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), bChannel ? 350.0f : 0.0f));
+					Next(7, bChannel ? 1.2 : 2.1);
 				}
 				else
 					Next(8);
 			}
 			else if (Stage == 7)
 			{
-				auto* Status = Primary->FindComponentByClass<UWMovementStatusComponent>();
+				auto* Status = Primary->FindComponentByClass<UWStatusEffectComponent>();
 				const auto& Effect = Skills->FindMissionUpgrade(Base)->HitEffects[0];
 				Test->TestTrue(TEXT("Identical slow refresh accepted"), Status && Status->RefreshSlow(Player, Effect.EffectId, Effect.Magnitude, Effect.Duration));
 				Test->TestTrue(TEXT("Refresh does not stack magnitude"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), 350.0f));
@@ -291,7 +292,7 @@ namespace
 			{
 				Test->TestTrue(TEXT("Expiration preserves later base speed"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), 500.0f));
 				const auto& Effect = Skills->FindMissionUpgrade(Base)->HitEffects[0];
-				Primary->FindComponentByClass<UWMovementStatusComponent>()->RefreshSlow(Player, Effect.EffectId, Effect.Magnitude, Effect.Duration);
+				Primary->FindComponentByClass<UWStatusEffectComponent>()->RefreshSlow(Player, Effect.EffectId, Effect.Magnitude, Effect.Duration);
 				Next(8);
 			}
 			else if (Stage == 8)

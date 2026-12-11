@@ -1,6 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WFireAssetBuilder.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusPart.h"
 
 #if WITH_EDITOR
 #include "NiagaraComponent.h"
@@ -97,7 +97,7 @@ bool UWFireAssetBuilder::BuildFireSystem(UNiagaraSystem* System, UMaterialInterf
 		auto* Color = Cast<UNiagaraStatelessModule_ScaleColor>(Emitter->GetModule(UNiagaraStatelessModule_ScaleColor::StaticClass()));
 		if (!Initialize || !Shape || !Velocity || !Color)
 		{
-			UE_LOG(LogWFire, Error, TEXT("Fire builder: engine lightweight template is missing required modules"));
+			UE_LOG(LogWStatus, Error, TEXT("Fire builder: engine lightweight template is missing required modules"));
 			return false;
 		}
 		for (const TObjectPtr<UNiagaraStatelessModule>& Module : Emitter->GetModules())
@@ -233,7 +233,7 @@ bool UWFireAssetBuilder::BuildFireSystem(UNiagaraSystem* System, UMaterialInterf
 	System->RequestCompile(true);
 	System->WaitForCompilationComplete(true, false);
 	System->MarkPackageDirty();
-	UE_LOG(LogWFire, Log, TEXT("Fire presentation built System=%s Emitters=%d Ready=%d"),
+	UE_LOG(LogWStatus, Log, TEXT("Fire presentation built System=%s Emitters=%d Ready=%d"),
 		*System->GetPathName(), System->GetNumEmitters(), System->IsReadyToRun());
 	return System->IsReadyToRun();
 #else
