@@ -28,6 +28,13 @@ struct PROJECTW_API FWProgressionRewardReceipt
 
 	UPROPERTY(SaveGame)
 	bool bMaterialsSettled = false;
+
+	/** 실제 지정 구조를 완료한 성공 시도만 기록한다. 정산 전에는 훈련 권한이 없다. */
+	UPROPERTY(SaveGame)
+	TSet<FName> RescuedNpcIds;
+
+	UPROPERTY(SaveGame)
+	bool bNpcsSettled = false;
 };
 
 /** 한 플레이어의 영구 진행. 미션 한정 강화석·실행 상태·월드 참조를 포함하지 않는다. */
@@ -38,6 +45,13 @@ struct PROJECTW_API FWProgressionState
 
 	UPROPERTY(SaveGame)
 	int64 Currency = 0;
+
+	/** 구형 저장은 빈 합류로 이행한다. 과거 구조·퇴역 습득에서 추정하지 않는다. */
+	UPROPERTY(SaveGame)
+	int32 NpcProgressionVersion = 0;
+
+	UPROPERTY(SaveGame)
+	TSet<FName> RecruitedNpcIds;
 
 	UPROPERTY(SaveGame)
 	TSet<FName> LearnedNodes;
@@ -78,7 +92,7 @@ class PROJECTW_API UWProgressionSaveGame : public USaveGame
 
 public:
 	UPROPERTY(SaveGame)
-	int32 SchemaVersion = 3;
+	int32 SchemaVersion = 4;
 
 	UPROPERTY(SaveGame)
 	int64 Revision = 0;

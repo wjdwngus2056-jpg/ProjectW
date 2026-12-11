@@ -10,6 +10,8 @@
             "DefeatThreat02",
             "DefeatThreat03"
         ],
+        "RescueNpcByObjective": {},
+        "bAlwaysOffer": false,
         "ExtractionPointId": "StationExit",
         "EntrySequence": "None",
         "ReturnSequence": "None",
@@ -27,6 +29,8 @@
             "First_Threat02",
             "First_Threat03"
         ],
+        "RescueNpcByObjective": {},
+        "bAlwaysOffer": false,
         "ExtractionPointId": "First_EntryExit",
         "EntrySequence": "None",
         "ReturnSequence": "None",
@@ -42,10 +46,35 @@
             "Boss_RescueCitizen",
             "Boss_FirstBoss"
         ],
+        "RescueNpcByObjective": {},
+        "bAlwaysOffer": false,
         "ExtractionPointId": "Boss_EntryExit",
         "EntrySequence": "None",
         "ReturnSequence": "None",
         "SuccessCurrencyReward": 0,
         "bGrantDevelopmentItems": true
+    },
+    {
+        "Name": "Mission_StoryArchivist",
+        "DisplayName": "기록관 구출 · 도윤 [검증용 스토리]",
+        "MissionLevel": "/Game/Level/L_FirstMission_Blockout.L_FirstMission_Blockout",
+        "SeedLayoutId": "FirstCourtyard",
+        "RequiredObjectiveIds": [
+            "First_RescueCitizen",
+            "First_Threat01",
+            "First_Threat02",
+            "First_Threat03"
+        ],
+        "RescueNpcByObjective": {
+            "First_RescueCitizen": {
+                "RescueNpcByObjective": "Npc.Trainer.Doyun"
+            }
+        },
+        "bAlwaysOffer": true,
+        "ExtractionPointId": "First_EntryExit",
+        "EntrySequence": "None",
+        "ReturnSequence": "None",
+        "SuccessCurrencyReward": 100,
+        "bGrantDevelopmentItems": false
     }
 ]

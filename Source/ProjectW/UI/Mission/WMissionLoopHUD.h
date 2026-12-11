@@ -10,6 +10,7 @@ class UWInventoryUIBridge;
 class UWBasicLoadoutUIBridge;
 class UWRuneRewardUIBridge;
 class UWSpellVariantUIBridge;
+class UWTrainingUIBridge;
 
 /**
  * 등록 UMG 화면의 진입점. 소방군 거점 정보·화염 진단만 테스트용 임시 UI로 유지한다.
@@ -46,6 +47,10 @@ private:
 	void RequestReturn();
 	void ToggleInventory();
 	void ToggleLoadout();
+
+	/** 훈련은 NPC의 상호작용 요청만 구독한다. K 입력과 분리한다. */
+	UPROPERTY(VisibleAnywhere, Category="UI")
+	TObjectPtr<UWTrainingUIBridge> TrainingUI;
 
 	/** 다음 스킬트리 화면도 같은 등록/메뉴 수명을 사용한다. */
 	UPROPERTY(VisibleAnywhere, Category="UI")

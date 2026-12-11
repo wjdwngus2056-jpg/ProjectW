@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
@@ -24,6 +24,14 @@ struct PROJECTW_API FWMissionDefinition : public FTableRowBase
 	/** 각 ID에 해당하는 월드 대상이 정확히 하나 필요하다. 실행 중 완료 상태와 분리한 정의다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Objectives")
 	TArray<FName> RequiredObjectiveIds = { TEXT("RescueCitizen") };
+
+	/** 지정 필수 구조 목표만 영구 NPC와 연결한다. 일반 시민 임무는 빈 목록을 사용한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mission|Recruitment")
+	TMap<FName, FName> RescueNpcByObjective;
+
+	/** 첫 검증 스토리를 실제 게시판에서 항상 수주할 수 있게 한다. 재수락도 중복 합류하지 않는다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mission|Recruitment")
+	bool bAlwaysOffer = false;
 
 	/** 이 ID의 탈출 지점이 월드에 정확히 하나 있어야 한다. 목표 완료와 성공 수락을 분리한다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mission|Extraction")

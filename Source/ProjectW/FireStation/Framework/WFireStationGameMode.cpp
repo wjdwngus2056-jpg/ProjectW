@@ -37,6 +37,7 @@ void AWFireStationGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (GEngine) GEngine->OnTravelFailure().Remove(TravelFailureHandle);
 	OnMissionBoardRequested.Clear();
+	OnTrainingRequested.Clear();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -56,7 +57,8 @@ void AWFireStationGameMode::GenerateMissionOffers()
 		if (Definition && !Definition->MissionLevel.IsNull() &&
 			FPackageName::DoesPackageExist(Definition->MissionLevel.ToSoftObjectPath().GetLongPackageName()))
 		{
-			Candidates.Add({ Id, FText::FromName(Definition->DisplayName.IsNone() ? Id : Definition->DisplayName) });
+			auto& Destination = Definition->bAlwaysOffer ? MissionOffers : Candidates;
+			Destination.Add({ Id, FText::FromName(Definition->DisplayName.IsNone() ? Id : Definition->DisplayName) });
 		}
 	}
 
@@ -64,7 +66,7 @@ void AWFireStationGameMode::GenerateMissionOffers()
 	{
 		return A.MissionId.LexicalLess(B.MissionId);
 	});
-	const int32 Count = FMath::Clamp(MissionOfferCount, 0, Candidates.Num());
+	const int32 Count = FMath::Clamp(MissionOfferCount - MissionOffers.Num(), 0, Candidates.Num());
 	if (Count < Candidates.Num())
 	{
 		// 앞에서부터 표본을 하나씩 확정한다. 선택한 행은 이후 추첨에 다시 들어가지 않는다.
@@ -76,7 +78,7 @@ void AWFireStationGameMode::GenerateMissionOffers()
 		Candidates.SetNum(Count);
 	}
 
-	MissionOffers = MoveTemp(Candidates);
+	MissionOffers.Append(Candidates);
 	UE_LOG(LogTemp, Log, TEXT("MissionBoard ready offers=%d"), MissionOffers.Num());
 }
 
@@ -137,7 +139,7 @@ bool AWFireStationGameMode::CanStartSelectedMission() const
 		if (const auto* PC = It->Get(); PC && PC->GetLocalPlayer())
 		{
 			const auto* Profile = PC->GetLocalPlayer()->GetSubsystem<UWPlayerProgression>();
-			if (!Profile->IsReady() || Profile->HasPendingMaterials())
+			if (!Profile->IsReady() || Profile->HasPendingSettlement())
 				return false;
 		}
 	return true;

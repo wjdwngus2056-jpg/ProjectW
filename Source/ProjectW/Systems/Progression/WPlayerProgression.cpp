@@ -3,6 +3,8 @@
 #include "Engine/LocalPlayer.h"
 #include "ProjectW/Mission/Data/WMissionRuntime.h"
 #include "WProgressionSaveStore.h"
+#include "ProjectW/FireStation/Training/WTrainingNpc.h"
+#include "ProjectW/Mission/Framework/WMissionGameMode.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "GameFramework/PlayerController.h"
 #include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
@@ -19,6 +21,12 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		LastError = FString::Join(Errors, TEXT("\n"));
 		UE_LOG(LogWProgression, Error, TEXT("SkillTree definitions: %s"), *LastError);
+		return;
+	}
+	NpcTable = GetDefault<UWTrainingSettings>()->NpcTable.LoadSynchronous();
+	if (!TrainingRules.Initialize(NpcTable, Rules, LastError))
+	{
+		UE_LOG(LogWProgression, Error, TEXT("Training definitions: %s"), *LastError);
 		return;
 	}
 	for (const auto& Entry : Rules.GetNodes())
@@ -49,8 +57,15 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		UE_LOG(LogWProgression, Error, TEXT("Progression load blocked: %s"), *LastError);
 		return;
 	}
+	if (Candidate.NpcProgressionVersion < 0 || Candidate.NpcProgressionVersion > 1)
+	{
+		LastError = TEXT("Unsupported NPC progression version");
+		return;
+	}
+	const bool bNpcMigrated = Candidate.NpcProgressionVersion == 0;
+	Candidate.NpcProgressionVersion = 1;
 	bool bArchived = false;
-	// 트리 내용은 새로 만들 예정이다. 이전 습득 이력은 삭제 대신 보관하며 현재 효과에서만 제외한다.
+	// 퇴역 트리의 습득 이력은 보관만 한다. 새 훈련 ID나 효과로 자동 복원하지 않는다.
 	for (FName Id : State.LearnedNodes)
 		if (!Rules.GetNodes().Contains(Id))
 		{
@@ -60,12 +75,12 @@ void UWPlayerProgression::Initialize(FSubsystemCollectionBase& Collection)
 		}
 	const bool bAdded = Rules.AddInitialNodes(Candidate);
 	const bool bMigrated = LoadoutRules.MigrateBasics(Candidate);
-	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.ValidateBasics(Candidate, LastError) || !CraftingRules.Validate(Candidate, LastError))
+	if (!Rules.ValidateState(Candidate, LastError) || !LoadoutRules.ValidateBasics(Candidate, LastError) || !CraftingRules.Validate(Candidate, LastError) || !TrainingRules.ValidateState(Candidate, LastError))
 	{
 		UE_LOG(LogWProgression, Error, TEXT("Progression validation blocked: %s"), *LastError);
 		return;
 	}
-	if ((bAdded || bMigrated || bArchived) && Commit(Candidate) != EWProgressionResult::Accepted)
+	if ((bAdded || bMigrated || bArchived || bNpcMigrated) && Commit(Candidate) != EWProgressionResult::Accepted)
 		return;
 	bReady = true;
 	UE_LOG(LogWProgression, Log, TEXT("Progression ready revision=%lld currency=%lld learned=%d receipts=%d"),
@@ -79,13 +94,14 @@ void UWPlayerProgression::Deinitialize()
 	EffectDefinitions.Empty();
 	NodeTable = nullptr;
 	BasicTable = nullptr;
+	NpcTable = nullptr;
 	Super::Deinitialize();
 }
 
 EWProgressionResult UWPlayerProgression::Commit(const FWProgressionState& Candidate)
 {
 	FString Error;
-	if (!Rules.ValidateState(Candidate, Error) || !LoadoutRules.ValidateBasics(Candidate, Error) || !CraftingRules.Validate(Candidate, Error))
+	if (!Rules.ValidateState(Candidate, Error) || !LoadoutRules.ValidateBasics(Candidate, Error) || !CraftingRules.Validate(Candidate, Error) || !TrainingRules.ValidateState(Candidate, Error))
 	{
 		LastError = Error;
 		return EWProgressionResult::InvalidState;
@@ -103,20 +119,38 @@ EWProgressionResult UWPlayerProgression::Commit(const FWProgressionState& Candid
 	LastError.Empty();
 	// 저장과 런타임의 한 번 확정 뒤 값 수신자만 갱신한다. 알림 중 재진입 요청은 거부한다.
 	OnChanged.Broadcast();
-	UE_LOG(LogWProgression, Log, TEXT("Progression committed revision=%lld currency=%lld learned=%d"),
-		Revision, State.Currency, State.LearnedNodes.Num());
+	UE_LOG(LogWProgression, Log, TEXT("Progression committed revision=%lld currency=%lld learned=%d recruited=%d"),
+		Revision, State.Currency, State.LearnedNodes.Num(), State.RecruitedNpcIds.Num());
 	return EWProgressionResult::Accepted;
 }
 
-EWProgressionResult UWPlayerProgression::TryPurchase(FName NodeId)
+EWProgressionResult UWPlayerProgression::CanTrain(const AWTrainingNpc* Source, const FWTrainingRequest& Request) const
 {
-	if (!bReady)
+	if (!bReady || !CanEditLoadout() || HasPendingSettlement())
 		return EWProgressionResult::Unavailable;
+	if (Request.OwnerId != OwnerId || Request.Revision != Revision)
+		return EWProgressionResult::StaleRequest;
+	const auto* PC = GetLocalPlayer()->GetPlayerController(GetWorld());
+	if (!IsValid(Source) || Source->GetWorld() != GetWorld() || Source->NpcId != Request.NpcId ||
+		!Source->IsTrainingSession(PC, Request.SessionId))
+		return EWProgressionResult::Unavailable;
+	const auto* Npc = TrainingRules.Find(Request.NpcId);
+	if (!Npc || !State.RecruitedNpcIds.Contains(Request.NpcId) || !Npc->OfferedNodes.Contains(Request.NodeId))
+		return EWProgressionResult::Unavailable;
+	return Rules.CanPurchase(State, Request.NodeId);
+}
+
+EWProgressionResult UWPlayerProgression::TryTrain(AWTrainingNpc* Source, const FWTrainingRequest& Request)
+{
 	if (bTransaction)
 		return EWProgressionResult::Busy;
+	const auto Status = CanTrain(Source, Request);
+	if (Status != EWProgressionResult::Accepted)
+		return Status;
 	TGuardValue<bool> Guard(bTransaction, true);
 	auto Candidate = State;
-	const auto Result = Rules.Purchase(Candidate, NodeId);
+	// 도메인 자격과 순수 구매 규칙을 모두 통과한 사본만 저장한다.
+	const auto Result = Rules.Purchase(Candidate, Request.NodeId);
 	return Result == EWProgressionResult::Accepted ? Commit(Candidate) : Result;
 }
 
@@ -198,24 +232,36 @@ EWProgressionResult UWPlayerProgression::TryChooseBasic(FGuid RequestOwner, int6
 }
 
 EWProgressionResult UWPlayerProgression::TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount,
-	const TMap<FName, int64>& RecoveredMaterials)
+	const TMap<FName, int64>& RecoveredMaterials, const TSet<FName>& RescuedNpcIds)
 {
 	GrantedAmount = 0;
 	if (!bReady)
 		return EWProgressionResult::Unavailable;
 	if (bTransaction)
 		return EWProgressionResult::Busy;
-	if (!CraftingRules.ValidateMaterials(RecoveredMaterials) || !Result.bSucceeded || Result.RequiredObjectives <= 0 || Result.CompletedObjectives != Result.RequiredObjectives)
+	if (!TrainingRules.ValidateNpcIds(RescuedNpcIds) || !CraftingRules.ValidateMaterials(RecoveredMaterials) || !Result.bSucceeded || Result.RequiredObjectives <= 0 || Result.CompletedObjectives != Result.RequiredObjectives)
 		return EWProgressionResult::InvalidReward;
 	TGuardValue<bool> Guard(bTransaction, true);
 	auto Candidate = State;
 	if (const auto* Existing = State.RewardReceipts.Find(Result.AttemptId);
-		Existing && !Existing->RecoveredMaterials.OrderIndependentCompareEqual(RecoveredMaterials))
+		Existing && (!Existing->RecoveredMaterials.OrderIndependentCompareEqual(RecoveredMaterials) ||
+			Existing->RescuedNpcIds.Difference(RescuedNpcIds).Num() || RescuedNpcIds.Difference(Existing->RescuedNpcIds).Num()))
 		return EWProgressionResult::InvalidReward;
+	if (!State.RewardReceipts.Contains(Result.AttemptId))
+	{
+		TSet<FName> Verified;
+		const auto* Mission = GetWorld() ? GetWorld()->GetAuthGameMode<AWMissionGameMode>() : nullptr;
+		// 합류가 있는 새 영수증은 실제 등록 구조·현재 성공 시도의 증명이 필요하다.
+		if ((Mission && (!Mission->GetRescuedNpcsForSuccess(Result, Verified) ||
+			Verified.Difference(RescuedNpcIds).Num() || RescuedNpcIds.Difference(Verified).Num())) ||
+			(!Mission && !RescuedNpcIds.IsEmpty()))
+			return EWProgressionResult::InvalidReward;
+	}
 	const auto Status = Rules.Reward(Candidate, Result.AttemptId, Result.MissionId, BaseAmount, GrantedAmount);
 	if (Status != EWProgressionResult::Accepted)
 		return Status;
 	Candidate.RewardReceipts[Result.AttemptId].RecoveredMaterials = RecoveredMaterials;
+	Candidate.RewardReceipts[Result.AttemptId].RescuedNpcIds = RescuedNpcIds;
 	const auto Saved = Commit(Candidate);
 	if (Saved != EWProgressionResult::Accepted)
 		GrantedAmount = 0;
@@ -230,20 +276,35 @@ bool UWPlayerProgression::HasPendingMaterials() const
 	return false;
 }
 
+bool UWPlayerProgression::HasPendingSettlement() const
+{
+	if (HasPendingMaterials())
+		return true;
+	for (const auto& Entry : State.RewardReceipts)
+		if (!Entry.Value.bNpcsSettled && !Entry.Value.RescuedNpcIds.IsEmpty())
+			return true;
+	return false;
+}
+
 EWProgressionResult UWPlayerProgression::TrySettleMaterials()
 {
 	if (!CanEditLoadout())
 		return EWProgressionResult::Unavailable;
 	if (bTransaction)
 		return EWProgressionResult::Busy;
-	if (!HasPendingMaterials())
+	if (!HasPendingSettlement())
 		return EWProgressionResult::AlreadyRewarded;
 	TGuardValue<bool> Guard(bTransaction, true);
 	auto Candidate = State;
 	for (auto& Entry : Candidate.RewardReceipts)
 	{
 		auto& Receipt = Entry.Value;
-		if (Receipt.bMaterialsSettled || Receipt.RecoveredMaterials.IsEmpty())
+		if (!Receipt.bNpcsSettled)
+		{
+			Candidate.RecruitedNpcIds.Append(Receipt.RescuedNpcIds);
+			Receipt.bNpcsSettled = true;
+		}
+		if (Receipt.bMaterialsSettled)
 			continue;
 		for (const auto& Material : Receipt.RecoveredMaterials)
 		{

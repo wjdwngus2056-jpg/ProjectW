@@ -24,6 +24,8 @@
 #include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
+#include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
+#include "ProjectW/FireStation/Training/WTrainingDefinition.h"
 #include "ProjectW/Mission/Cinematics/WMissionSequenceComponent.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
@@ -228,6 +230,26 @@ void AWMissionGameMode::RegisterMissionObjectives(const FWMissionDefinition& Def
 	{
 		Fail(TEXT("지정 탈출 지점이 배치되지 않았습니다."));
 		return;
+	}
+	// 합류 연결은 임무 시작에 고정한다. 전투 목표나 일반 완료 수량으로 NPC를 지급할 수 없다.
+	RegisteredRecruitment.Empty();
+	const auto* NpcTable = GetDefault<UWTrainingSettings>()->NpcTable.LoadSynchronous();
+	TSet<FName> UniqueNpcs;
+	for (const auto& Link : Definition->RescueNpcByObjective)
+	{
+		const auto* Objective = RegisteredObjectives.Find(Link.Key);
+		auto* Rescue = Objective && Objective->IsValid() ? Cast<AWRescueTarget>((*Objective)->GetOwner()) : nullptr;
+		const auto* Npc = NpcTable && NpcTable->GetRowStruct() == FWTrainingNpcDefinition::StaticStruct() ?
+			NpcTable->FindRow<FWTrainingNpcDefinition>(Link.Value, TEXT("Mission recruitment"), false) : nullptr;
+		if (!Rescue || !Npc || Npc->NpcId != Link.Value || UniqueNpcs.Contains(Link.Value))
+		{
+			UE_LOG(LogWProgression, Error, TEXT("Recruitment requires unique registered rescue objectives and valid NPC definitions"));
+			FinalizeResult(false, WTrainingText(TEXT("Mission.InvalidRecruitment")));
+			return;
+		}
+		Rescue->SetRecruitmentName(Npc->DisplayName);
+		UniqueNpcs.Add(Link.Value);
+		RegisteredRecruitment.Add(Link.Key, Link.Value);
 	}
 	RegisteredExtractionId = Definition->ExtractionPointId;
 	EntrySequence = Definition->EntrySequence;
@@ -522,6 +544,28 @@ bool AWMissionGameMode::TryFinishDevelopmentMission(APlayerController* Requester
 	return false;
 }
 
+bool AWMissionGameMode::GetRescuedNpcsForSuccess(const FWMissionResult& Result, TSet<FName>& NpcIds) const
+{
+	NpcIds.Empty();
+	const auto* State = GetGameState<AWMissionGameState>();
+	if (!State || !Result.bSucceeded || Result.AttemptId != State->GetAttemptId() ||
+		Result.MissionId != State->GetMissionId() || Result.RequiredObjectives != State->GetRequiredObjectives() ||
+		Result.CompletedObjectives != State->GetCompletedObjectives() || !State->AreRequiredObjectivesComplete() ||
+		State->HasResult() || !State->IsExtractionAvailable())
+		return false;
+	for (const auto& Link : RegisteredRecruitment)
+	{
+		const auto* Entry = RegisteredObjectives.Find(Link.Key);
+		const auto* Objective = Entry ? Entry->Get() : nullptr;
+		if (!Objective || Objective->GetObjectiveId() != Link.Key || !Objective->IsCompleted() ||
+			Objective->AttemptId != Result.AttemptId || !State->CompletedObjectiveIds.Contains(Link.Key) ||
+			!Cast<AWRescueTarget>(Objective->GetOwner()))
+			return false;
+		NpcIds.Add(Link.Value);
+	}
+	return true;
+}
+
 bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, APlayerController* RewardOwner)
 {
 	AWMissionGameState* State = GetGameState<AWMissionGameState>();
@@ -547,7 +591,10 @@ bool AWMissionGameMode::FinalizeResult(bool bSucceeded, const FText& Message, AP
 			RewardOwner->GetPawn()->FindComponentByClass<UWInventoryComponent>() : nullptr;
 		const TMap<FName, int64> Materials = Inventory && Inventory->GetActiveAttempt() == Result.AttemptId ?
 			Inventory->GetRecoveredMaterials() : TMap<FName, int64>();
-		const auto RewardStatus = Progression && Inventory && Inventory->GetActiveAttempt() == Result.AttemptId ? Progression->TryRewardSuccess(Result, SuccessCurrencyReward, Result.CurrencyReward, Materials) :
+		TSet<FName> RescuedNpcs;
+		if (!GetRescuedNpcsForSuccess(Result, RescuedNpcs))
+			return false;
+		const auto RewardStatus = Progression && Inventory && Inventory->GetActiveAttempt() == Result.AttemptId ? Progression->TryRewardSuccess(Result, SuccessCurrencyReward, Result.CurrencyReward, Materials, RescuedNpcs) :
 			EWProgressionResult::Unavailable;
 		if (RewardStatus != EWProgressionResult::Accepted && RewardStatus != EWProgressionResult::AlreadyRewarded)
 		{

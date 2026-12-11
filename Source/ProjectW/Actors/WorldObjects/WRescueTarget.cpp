@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WRescueTarget.h"
+#include "ProjectW/FireStation/Training/WTrainingDefinition.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -79,6 +80,8 @@ bool AWRescueTarget::TryInteract(AActor* Interactor)
 
 FText AWRescueTarget::GetInteractionText(AActor* Interactor) const
 {
+	if (!RecruitmentName.IsEmpty())
+		return FText::Format(WTrainingText(IsRescued() ? TEXT("Rescue.Done") : TEXT("Rescue.Request")), RecruitmentName);
 	return IsRescued() ? NSLOCTEXT("Rescue", "Rescued", "시민 구조 완료") : NSLOCTEXT("Rescue", "Rescue", "시민 구조");
 }
 

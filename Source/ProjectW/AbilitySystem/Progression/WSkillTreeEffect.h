@@ -30,6 +30,8 @@ class PROJECTW_API UWSkillTreeEffect : public UDataAsset
 	GENERATED_BODY()
 
 public:
+	// 훈련 정의가 액티브 학습을 거부할 때 사용하는 효과 계약이다.
+	virtual bool IsPassive() const { return false; }
 	virtual bool Validate(FString& Error) const PURE_VIRTUAL(UWSkillTreeEffect::Validate, return false;);
 	virtual void Accumulate(FName NodeId, FWSkillTreeBenefits& Benefits) const PURE_VIRTUAL(UWSkillTreeEffect::Accumulate, );
 };
@@ -55,6 +57,8 @@ class PROJECTW_API UWFirstAidBonusEffect : public UWSkillTreeEffect
 	GENERATED_BODY()
 
 public:
+	virtual bool IsPassive() const override { return true; }
+
 	virtual bool Validate(FString& Error) const override;
 	virtual void Accumulate(FName NodeId, FWSkillTreeBenefits& Benefits) const override;
 
@@ -69,6 +73,8 @@ class PROJECTW_API UWMissionCurrencyBonusEffect : public UWSkillTreeEffect
 	GENERATED_BODY()
 
 public:
+	virtual bool IsPassive() const override { return true; }
+
 	virtual bool Validate(FString& Error) const override;
 	virtual void Accumulate(FName NodeId, FWSkillTreeBenefits& Benefits) const override;
 
@@ -93,6 +99,8 @@ class PROJECTW_API UWTrainingBonusEffect : public UWSkillTreeEffect
 	GENERATED_BODY()
 
 public:
+	virtual bool IsPassive() const override { return true; }
+
 	virtual bool Validate(FString& Error) const override;
 	virtual void Accumulate(FName NodeId, FWSkillTreeBenefits& Benefits) const override;
 
