@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #pragma once
 
@@ -14,8 +14,9 @@ class PROJECTW_API UWAbility_WaterBlast : public UWAbility
 	GENERATED_BODY()
 
 public:
-	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression }; }
+	virtual TArray<EWAbilityStat> GetSupportedStats() const override { return { EWAbilityStat::CooldownSeconds, EWAbilityStat::Suppression, EWAbilityStat::Damage, EWAbilityStat::Range }; }
 	UWAbility_WaterBlast();
+	virtual bool SupportsHitEffects() const override { return true; }
 	virtual float GetAIUseRange() const override { return MaxRange; }
 
 protected:
@@ -53,4 +54,7 @@ private:
 	FWSkillTreeBenefits Training;
 	TWeakObjectPtr<class UWFireStateComponent> FocusedFire;
 	float FocusSeconds = 0;
+	// 같은 건물 안에서도 다른 피격 부위에 이전 접촉 시간을 넘기지 않는다.
+	TWeakObjectPtr<class UPrimitiveComponent> UpgradeContact;
+	TMap<FName, float> UpgradeContactSeconds;
 };

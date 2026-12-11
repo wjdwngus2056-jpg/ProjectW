@@ -9,6 +9,8 @@
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Items/Data/WItemDefinition.h"
 #include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
+#include "ProjectW/AbilitySystem/Progression/WCircleLoadoutRules.h"
+#include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 
 UWSkillComponent::UWSkillComponent()
 {
@@ -500,12 +502,13 @@ void UWSkillComponent::ReleaseInstance(FName AbilityId, uint64 ExecutionId)
 
 bool UWSkillComponent::CanApplyMissionVariant(const FWSpellVariantDefinition& Definition) const
 {
-	if (!HasBegunPlay() || !bSkillsEnabled || bEndingPlay || bCancelling || !MissionAbilities.IsEmpty() ||
+	if (!HasBegunPlay() || !bSkillsEnabled || bEndingPlay || bCancelling || MissionAbilities.Contains(Definition.BaseAbilityId) ||
 		!Definition.Homing.IsValid() || Definition.DisplayName.IsEmpty() || Definition.Description.IsEmpty() ||
 		(!Definition.Homing.bEnabled && Definition.ExecutionClass.IsNull()))
 		return false;
 	const auto* Base = FindBaseAbility(Definition.BaseAbilityId);
-	if (!Base || FindCircleForAbility(Definition.BaseAbilityId).IsNone())
+	if (!Base || FindCircleForAbility(Definition.BaseAbilityId).IsNone() || ResolveMissionSlot(Definition.BaseAbilityId).IsNone() ||
+		MissionSpellStates.Contains(ResolveMissionSlot(Definition.BaseAbilityId)))
 		return false;
 	UClass* Class = Definition.ExecutionClass.IsNull() ? Base->GetClass() : Definition.ExecutionClass.LoadSynchronous();
 	if (!Class || Class->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
@@ -514,7 +517,7 @@ bool UWSkillComponent::CanApplyMissionVariant(const FWSpellVariantDefinition& De
 	return Defaults && Defaults->IsDefinitionValid() && Defaults->SupportsMissionVariant(Definition);
 }
 
-bool UWSkillComponent::ApplyMissionVariant(const FWSpellVariantDefinition& Definition)
+bool UWSkillComponent::ApplyMissionVariant(const FWSpellVariantDefinition& Definition, FName VariantId)
 {
 	if (!CanApplyMissionVariant(Definition))
 		return false;
@@ -527,6 +530,11 @@ bool UWSkillComponent::ApplyMissionVariant(const FWSpellVariantDefinition& Defin
 	if (!Prepared->ConfigureMissionVariant(Definition))
 		return false;
 	MissionAbilities.Add(Definition.BaseAbilityId, Prepared);
+	FWMissionSpellState State;
+	State.BaseAbilityId = Definition.BaseAbilityId;
+	State.CircleId = FindCircleForAbility(Definition.BaseAbilityId);
+	State.VariantId = VariantId;
+	MissionSpellStates.Add(ResolveMissionSlot(Definition.BaseAbilityId), State);
 	UE_LOG(LogWSkills, Log, TEXT("MissionVariant applied base=%s class=%s cooldownRemaining=%.3f"),
 		*Definition.BaseAbilityId.ToString(), *GetNameSafe(Class), GetCooldownRemaining(Definition.BaseAbilityId));
 	OnLoadoutChanged.Broadcast();
@@ -541,6 +549,69 @@ void UWSkillComponent::ClearMissionVariants()
 		Entry.Value->CancelAbility(Entry.Value->GetActiveExecutionId());
 	const bool bChanged = !MissionAbilities.IsEmpty();
 	MissionAbilities.Empty();
+	MissionSpellStates.Empty();
+	WAbilityHitEffects::ClearSource(GetOwner());
 	if (bChanged)
 		OnLoadoutChanged.Broadcast();
+}
+
+FName UWSkillComponent::ResolveMissionSlot(FName BaseAbilityId) const
+{
+	const auto* Table = GetDefault<UWLoadoutSettings>()->BasicSkillTable.LoadSynchronous();
+	if (!Table || Table->GetRowStruct() != FWBasicSkillDefinition::StaticStruct())
+		return NAME_None;
+	// 카탈로그 행 ID와 실행 Ability ID는 다를 수 있다. 기본형 실행 정의의 관계로 찾는다.
+	for (FName Id : Table->GetRowNames())
+	{
+		const auto* Row = Table->FindRow<FWBasicSkillDefinition>(Id, TEXT("MissionSlot"));
+		const UClass* Class = Row->AbilityClass.LoadSynchronous();
+		if (Row->bUsesCircle && Class && Class->GetDefaultObject<UWAbility>()->GetAbilityId() == BaseAbilityId)
+			return Row->HotbarSlotId;
+	}
+	return NAME_None;
+}
+
+bool UWSkillComponent::CanApplyMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const
+{
+	const auto* State = MissionSpellStates.Find(Definition.SlotId);
+	const UWAbility* Effective = MissionAbilities.FindRef(Definition.BaseAbilityId);
+	if (!HasBegunPlay() || !bSkillsEnabled || bEndingPlay || bCancelling || !Effective || !State ||
+		!State->UpgradeId.IsNone() || State->VariantId.IsNone() || Definition.VariantId != State->VariantId ||
+		Definition.BaseAbilityId != State->BaseAbilityId || Definition.SlotId != ResolveMissionSlot(Definition.BaseAbilityId) ||
+		State->CircleId != FindCircleForAbility(Definition.BaseAbilityId) || State->CircleId.IsNone() ||
+		Definition.DisplayName.IsEmpty() || Definition.Description.IsEmpty() ||
+		!Effective->GetAbilityTags().HasAll(Definition.RequiredTags) ||
+		(Definition.Modifiers.IsEmpty() && Definition.HitEffects.IsEmpty() && Definition.ImpactCue.IsNull()))
+		return false;
+	const auto Supported = Effective->GetSupportedStats();
+	for (const auto& Modifier : Definition.Modifiers)
+		if (!Modifier.IsValid() || !Supported.Contains(Modifier.Stat))
+			return false;
+	TSet<FName> EffectIds;
+	for (const auto& Effect : Definition.HitEffects)
+	{
+		if (!Effect.IsValid() || EffectIds.Contains(Effect.EffectId) || !Effective->SupportsHitEffects())
+			return false;
+		EffectIds.Add(Effect.EffectId);
+	}
+	return Definition.ImpactCue.IsNull() || Effective->SupportsHitEffects();
+}
+
+bool UWSkillComponent::ApplyMissionUpgrade(FName UpgradeId, const FWSpellUpgradeDefinition& Definition)
+{
+	if (UpgradeId.IsNone() || !CanApplyMissionUpgrade(Definition))
+		return false;
+	// 진행 중 실행을 교체하지 않는다. 다음 활성화가 이 값의 사본을 가져간다.
+	auto& State = MissionSpellStates.FindChecked(Definition.SlotId);
+	State.UpgradeId = UpgradeId;
+	State.Upgrade = Definition;
+	UE_LOG(LogWSkills, Log, TEXT("MissionUpgrade chosen=%s slot=%s base=%s variant=%s"),
+		*UpgradeId.ToString(), *Definition.SlotId.ToString(), *Definition.BaseAbilityId.ToString(), *Definition.VariantId.ToString());
+	return true;
+}
+
+const FWSpellUpgradeDefinition* UWSkillComponent::FindMissionUpgrade(FName BaseAbilityId) const
+{
+	const auto* State = MissionSpellStates.Find(ResolveMissionSlot(BaseAbilityId));
+	return State && State->BaseAbilityId == BaseAbilityId && !State->UpgradeId.IsNone() ? &State->Upgrade : nullptr;
 }

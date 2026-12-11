@@ -5,6 +5,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ProjectW/Actors/Components/WMovementStatusComponent.h"
 #include "ProjectW/AI/Controller/WAIController.h"
 #include "ProjectW/AI/Data/WAIAgentProfile.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
@@ -14,7 +15,8 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
-AWAICharacter::AWAICharacter()
+AWAICharacter::AWAICharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWStatusCharacterMovement>(ACharacter::CharacterMovementComponentName))
 {
 	AIControllerClass = AWAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;

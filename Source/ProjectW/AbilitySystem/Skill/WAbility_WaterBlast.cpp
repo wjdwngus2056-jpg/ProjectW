@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #include "WAbility_WaterBlast.h"
 
@@ -83,8 +83,9 @@ void UWAbility_WaterBlast::UpdateChannel(uint64 ExecutionId, bool bReleased)
 		return;
 	}
 
+	const float ExecutionRange = GetExecutionStat(EWAbilityStat::Range, MaxRange);
 	const FVector Origin = Owner->GetActorLocation();
-	FVector Offset = Aim.AimDirection * MaxRange;
+	FVector Offset = Aim.AimDirection * ExecutionRange;
 	if (Aim.bHasAimLocation)
 	{
 		Offset = Aim.AimLocation - Origin;
@@ -95,12 +96,12 @@ void UWAbility_WaterBlast::UpdateChannel(uint64 ExecutionId, bool bReleased)
 	}
 
 	const FVector Direction = Offset.GetSafeNormal();
-	const double Distance = FMath::Min(Offset.Size(), static_cast<double>(MaxRange));
+	const double Distance = FMath::Min(Offset.Size(), static_cast<double>(ExecutionRange));
 	FHitResult Hit;
 	if (Distance > UE_KINDA_SMALL_NUMBER)
 	{
 		// 표면에서 광선이 끝날 때 수치 오차로 명중을 누락하지 않도록 사거리 안에서만 끝을 조금 연장한다.
-		const double ProbeDistance = FMath::Min(Distance + 1.0, static_cast<double>(MaxRange));
+		const double ProbeDistance = FMath::Min(Distance + 1.0, static_cast<double>(ExecutionRange));
 		World->LineTraceSingleByChannel(Hit, Origin, Origin + Direction * ProbeDistance, WCollisionChannels::SkillProjectile,
 			FCollisionQueryParams(SCENE_QUERY_STAT(WWaterBlast), false, Owner),
 			FCollisionResponseParams(WCollisionChannels::SkillHitResponses()));
@@ -145,6 +146,8 @@ void UWAbility_WaterBlast::UpdateChannel(uint64 ExecutionId, bool bReleased)
 	{
 		// 새 표면이나 벽에 이전 대상의 접촉 시간을 넘기지 않는다.
 		LastContact = Contact;
+		UpgradeContact.Reset();
+		UpgradeContactSeconds.Empty();
 		ContactSeconds = 0.0;
 		FocusedFire.Reset();
 		FocusSeconds = 0;
@@ -169,6 +172,11 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 		return;
 	}
 
+	const auto Effects = GetExecutionHitEffects();
+	const float SuppressionRate = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPerSecond);
+	const auto* ContactHealth = Contact->FindComponentByClass<UWHealthComponent>();
+	const bool bEnemyHit = WCombatQueries::IsLivingHostile(Owner, Contact) && ContactHealth->CanReceiveSupport();
+
 	if (auto* Fire = UWFireStateComponent::FindForSurface(Hit.GetComponent()))
 	{
 		// Actor가 같아도 다른 가연성 부위라면 물길 집중을 처음부터 계산한다.
@@ -178,7 +186,7 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 		FocusSeconds += Seconds;
 		const float Multiplier = 1 + FMath::Min(Training.FocusMaximumBonus, FocusSeconds * Training.FocusGainPerSecond);
 		// 강화석의 초당값은 활성화 스냅샷, 물길 집중은 기존 접촉 수명으로 누적한다.
-		const float Rate = GetExecutionStat(EWAbilityStat::Suppression, SuppressionPerSecond) * Multiplier;
+		const float Rate = SuppressionRate * Multiplier;
 		Fire->TryApplySkillSuppression(AbilityTags, Rate * Seconds);
 	}
 	else
@@ -187,12 +195,38 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 		FocusSeconds = 0;
 	}
 
-	// 진압 알림에서 실행이 취소됐다면 남은 피해도 적용하지 않는다.
-	if (IsCommittedExecution(ExecutionId) && DamagePerSecond > 0.0f && WCombatQueries::IsLivingHostile(Owner, Contact))
+	// 진압 알림에서 실행이 취소됐다면 피해와 부가 효과도 더 적용하지 않는다.
+	if (!IsCommittedExecution(ExecutionId))
+		return;
+	if (DamagePerSecond > 0.0f && bEnemyHit)
 	{
 		const auto* Pawn = Cast<APawn>(Owner);
-		UGameplayStatics::ApplyPointDamage(Contact, DamagePerSecond * Seconds, Direction, Hit,
+		UGameplayStatics::ApplyPointDamage(Contact, GetExecutionStat(EWAbilityStat::Damage, DamagePerSecond) * Seconds, Direction, Hit,
 			Pawn ? Pawn->GetController() : nullptr, Owner, nullptr);
+		WAbilityCue::PlayBurst(Owner, GetExecutionImpactCue(FDataTableRowHandle()), Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
+	}
+	if (!IsCommittedExecution(ExecutionId))
+		return;
+
+	// 환경도 같은 접촉 간격으로 처리한다. 조준 틱마다 범위 진압을 만들지 않는다.
+	if (UpgradeContact.Get() != Hit.GetComponent())
+	{
+		UpgradeContact = Hit.GetComponent();
+		UpgradeContactSeconds.Empty();
+	}
+	const WAbilityHitEffects::FImpactContext Impact { AbilityTags, SuppressionRate, bEnemyHit };
+	for (const auto& Effect : Effects)
+	{
+		if (!IsCommittedExecution(ExecutionId))
+			break;
+		float& Accumulated = UpgradeContactSeconds.FindOrAdd(Effect.EffectId);
+		Accumulated += Seconds;
+		if (Accumulated + UE_KINDA_SMALL_NUMBER >= Effect.ContactInterval)
+		{
+			const float Elapsed = Accumulated;
+			Accumulated = 0;
+			WAbilityHitEffects::Apply(Owner, Hit, Effect, Impact, Elapsed);
+		}
 	}
 }
 
@@ -211,4 +245,6 @@ void UWAbility_WaterBlast::OnEnd(bool bCancelled)
 	FocusedFire.Reset();
 	FocusSeconds = 0;
 	Training = FWSkillTreeBenefits();
+	UpgradeContact.Reset();
+	UpgradeContactSeconds.Empty();
 }

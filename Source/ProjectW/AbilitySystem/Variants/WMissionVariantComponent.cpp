@@ -17,10 +17,41 @@ void UWMissionVariantComponent::BeginMission(FGuid AttemptId, FName MissionId)
 	Attempt = AttemptId;
 	const auto* Settings = GetDefault<UWSpellVariantSettings>();
 	Definitions = Settings->DefinitionTable.LoadSynchronous();
-	const auto* Offers = Settings->OfferTable.LoadSynchronous();
-	auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
+	Upgrades = Settings->UpgradeTable.LoadSynchronous();
+	CurrentMission = MissionId;
+	MissionStart = GetOwner()->GetActorLocation();
+	SpawnOffer(false);
+}
+
+bool UWMissionVariantComponent::IsEligible(FName Id) const
+{
+	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
+	if (!Skills)
+		return false;
+	if (bUpgradeReward)
+	{
+		const auto* Row = Upgrades && Upgrades->GetRowStruct() == FWSpellUpgradeDefinition::StaticStruct() ?
+			Upgrades->FindRow<FWSpellUpgradeDefinition>(Id, TEXT("Upgrade"), false) : nullptr;
+		return Row && Skills->CanApplyMissionUpgrade(*Row);
+	}
+	const auto* Row = FindDefinition(Id);
+	return Row && Skills->CanApplyMissionVariant(*Row);
+}
+
+TArray<FName> UWMissionVariantComponent::GetCandidates() const
+{
+	// 화면에 넘길 때도 현재 장착/확정 관계를 재검사한다.
+	return Candidates.FilterByPredicate([this](FName Id) { return IsEligible(Id); });
+}
+
+void UWMissionVariantComponent::SpawnOffer(bool bUpgrade)
+{
+	bUpgradeReward = bUpgrade;
+	Candidates.Empty();
+	const auto* Settings = GetDefault<UWSpellVariantSettings>();
+	const auto* Offers = bUpgrade ? Settings->UpgradeOfferTable.LoadSynchronous() : Settings->OfferTable.LoadSynchronous();
 	if (!Definitions || Definitions->GetRowStruct() != FWSpellVariantDefinition::StaticStruct() ||
-		!Offers || Offers->GetRowStruct() != FWSpellVariantOffer::StaticStruct() || !Skills)
+		!Offers || Offers->GetRowStruct() != FWSpellVariantOffer::StaticStruct())
 	{
 		UE_LOG(LogWSkills, Error, TEXT("MissionVariant invalid definition/offer tables"));
 		return;
@@ -30,12 +61,11 @@ void UWMissionVariantComponent::BeginMission(FGuid AttemptId, FName MissionId)
 	for (FName RowId : Rows)
 	{
 		const auto* Offer = Offers->FindRow<FWSpellVariantOffer>(RowId, TEXT("VariantOffer"));
-		if (Offer->MissionId != MissionId)
+		if (Offer->MissionId != CurrentMission)
 			continue;
 		for (FName Id : Offer->Candidates)
 		{
-			const auto* Definition = FindDefinition(Id);
-			if (Definition && Skills->CanApplyMissionVariant(*Definition))
+			if (IsEligible(Id))
 				Candidates.AddUnique(Id);
 		}
 		UClass* Class = Offer->PickupClass.LoadSynchronous();
@@ -47,7 +77,7 @@ void UWMissionVariantComponent::BeginMission(FGuid AttemptId, FName MissionId)
 		auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 		FNavLocation Point;
 		const FVector Start = GetOwner()->GetActorLocation();
-		const FVector Desired = Start + Offer->StartOffset;
+		const FVector Desired = MissionStart + Offer->StartOffset;
 		// 출발 지점 가까운 통행 가능한 바닥만 사용한다. 특수 오브젝트가 벽 안에 생기지 않는다.
 		if (!Nav || !Nav->ProjectPointToNavigation(Desired, Point, FVector(200, 200, 300)))
 		{
@@ -81,11 +111,11 @@ bool UWMissionVariantComponent::CanInteract(const AWSpellVariantPickup* Source) 
 	const auto* Pawn = Cast<APawn>(GetOwner());
 	const auto* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
 	const auto* Health = GetOwner()->FindComponentByClass<UWHealthComponent>();
-	if (!IsValid(Source) || Source != Reward.Get() || Source->IsActorBeingDestroyed() || bChoosing || !SelectedVariant.IsNone() ||
+	if (!IsValid(Source) || Source != Reward.Get() || Source->IsActorBeingDestroyed() || bChoosing ||
 		!State || State->GetAttemptId() != Attempt || State->HasResult() ||
 		(State->GetPhase() != EWMissionPhase::InProgress && !State->IsExtractionAvailable()) ||
 		!PC || !PC->IsLocalController() || PC->GetPawn() != Pawn || !Health || Health->IsDead() ||
-		Candidates.IsEmpty() || FVector::DistSquared(GetOwner()->GetActorLocation(), Source->GetActorLocation()) > FMath::Square(300.0))
+		GetCandidates().IsEmpty() || FVector::DistSquared(GetOwner()->GetActorLocation(), Source->GetActorLocation()) > FMath::Square(300.0))
 		return false;
 	FVector End = Source->GetActorLocation();
 	End.Z = GetOwner()->GetActorLocation().Z;
@@ -117,22 +147,49 @@ void UWMissionVariantComponent::Close()
 	}
 }
 
-bool UWMissionVariantComponent::TryChoose(FGuid ExpectedReward, FName VariantId)
+bool UWMissionVariantComponent::TryChoose(FGuid ExpectedReward, FName ChoiceId)
 {
-	const auto* Definition = FindDefinition(VariantId);
 	auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
-	if (!bOpen || !Reward.IsValid() || Reward->GetRewardId() != ExpectedReward || !Candidates.Contains(VariantId) ||
-		!CanInteract(Reward.Get()) || !Definition || !Skills)
+	if (!bOpen || !Reward.IsValid() || Reward->GetRewardId() != ExpectedReward || !Candidates.Contains(ChoiceId) ||
+		!CanInteract(Reward.Get()) || !IsEligible(ChoiceId) || !Skills)
+	{
+		UE_LOG(LogWSkills, Verbose, TEXT("MissionSpell reward rejected choice=%s attempt=%s"), *ChoiceId.ToString(), *Attempt.ToString());
 		return false;
+	}
 	TGuardValue<bool> Guard(bChoosing, true);
-	if (!Skills->ApplyMissionVariant(*Definition))
+	const bool bWasUpgrade = bUpgradeReward;
+	const bool bApplied = bWasUpgrade ? Skills->ApplyMissionUpgrade(ChoiceId,
+		*Upgrades->FindRow<FWSpellUpgradeDefinition>(ChoiceId, TEXT("Choose"))) :
+		Skills->ApplyMissionVariant(*FindDefinition(ChoiceId), ChoiceId);
+	if (!bApplied)
 		return false;
-	SelectedVariant = VariantId;
-	UE_LOG(LogWSkills, Log, TEXT("MissionVariant chosen=%s attempt=%s"), *VariantId.ToString(), *Attempt.ToString());
 	Close();
 	if (Reward.IsValid())
 		Reward->Destroy();
 	Reward.Reset();
+	Candidates.Empty();
+	// 첫 선택의 영수증을 소비한 뒤 후속 기회를 만든다. 재진입 요청은 Guard가 거부한다.
+	if (!bWasUpgrade)
+		SpawnOffer(true);
+	return true;
+}
+
+bool UWMissionVariantComponent::GetDisplay(FName Id, FWSpellVariantDefinition& Out) const
+{
+	if (!IsEligible(Id))
+		return false;
+	if (!bUpgradeReward)
+	{
+		Out = *FindDefinition(Id);
+		return true;
+	}
+	const auto* Row = Upgrades->FindRow<FWSpellUpgradeDefinition>(Id, TEXT("Display"), false);
+	Out.DisplayName = Row->DisplayName;
+	Out.Description = Row->Description;
+	Out.TargetDisplayName = Row->TargetDisplayName;
+	Out.EffectDescription = Row->EffectDescription;
+	Out.InputDescription = Row->InputDescription;
+	Out.Icon = Row->Icon;
 	return true;
 }
 
@@ -147,7 +204,9 @@ void UWMissionVariantComponent::EndMission()
 		Skills->ClearMissionVariants();
 	Candidates.Empty();
 	Definitions = nullptr;
-	SelectedVariant = NAME_None;
+	Upgrades = nullptr;
+	CurrentMission = NAME_None;
+	bUpgradeReward = false;
 	Attempt.Invalidate();
 }
 

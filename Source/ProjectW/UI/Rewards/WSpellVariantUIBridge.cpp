@@ -52,7 +52,7 @@ void UWSpellVariantUIBridge::SelectionChanged()
 		TGuardValue<bool> Guard(bOpening, true);
 		PresentedReward = Reward->GetRewardId();
 		bOwnsMenu = true;
-		MenuHost->OpenMenu(TEXT("Mission.SpellVariant"), UWRuneRewardWidget::StaticClass());
+		MenuHost->OpenMenu(Session->IsUpgradeReward() ? TEXT("Mission.SpellUpgrade") : TEXT("Mission.SpellVariant"), UWRuneRewardWidget::StaticClass());
 	}
 	if (!MenuHost->IsOpenOrLoading())
 		Closed();
@@ -60,7 +60,7 @@ void UWSpellVariantUIBridge::SelectionChanged()
 
 void UWSpellVariantUIBridge::Opened(FName ScreenId, UWMenuWidget* Menu)
 {
-	if (ScreenId != TEXT("Mission.SpellVariant"))
+	if (ScreenId != TEXT("Mission.SpellVariant") && ScreenId != TEXT("Mission.SpellUpgrade"))
 		return;
 	const auto* Reward = Session.IsValid() ? Session->GetOpenReward() : nullptr;
 	if (!Reward || Reward->GetRewardId() != PresentedReward || !Controller.IsValid() ||
@@ -75,8 +75,9 @@ void UWSpellVariantUIBridge::Opened(FName ScreenId, UWMenuWidget* Menu)
 	TArray<FWRuneRewardCardView> Cards;
 	for (FName Id : Session->GetCandidates())
 	{
-		const auto* Definition = Session->FindDefinition(Id);
-		if (!Definition)
+		FWSpellVariantDefinition Display;
+		const auto* Definition = &Display;
+		if (!Session->GetDisplay(Id, Display))
 			continue;
 		FWRuneRewardCardView Card;
 		Card.RuneId = Id;

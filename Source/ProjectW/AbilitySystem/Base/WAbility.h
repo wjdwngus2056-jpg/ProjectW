@@ -8,6 +8,7 @@
 #include "ProjectW/AbilitySystem/Modifiers/WAbilityStats.h"
 #include "UObject/Object.h"
 #include "ProjectW/AbilitySystem/Presentation/WAttackTelegraph.h"
+#include "ProjectW/AbilitySystem/Combat/WAbilityHitEffect.h"
 #include "WAbility.generated.h"
 
 class AActor;
@@ -39,6 +40,7 @@ public:
 	bool IsDefinitionValid() const;
 	/** 태그와 별개인 실제 수신점 계약. 자식은 사용하는 스탯만 추가한다. */
 	virtual TArray<EWAbilityStat> GetSupportedStats() const { return { EWAbilityStat::CooldownSeconds }; }
+	virtual bool SupportsHitEffects() const { return false; }
 	const FGameplayTagContainer& GetSupportedModifierFeatures() const { return SupportedModifierFeatures; }
 
 	// AI가 사용할 접근 거리 힌트다. 최종 사거리 승인은 자식 Ability가 다시 수행한다.
@@ -57,6 +59,8 @@ protected:
 	AActor* GetAbilityOwner() const;
 	/** 활성화 때 고정한 보정이다. 장착 변경은 다음 실행부터 반영된다. */
 	float GetExecutionStat(EWAbilityStat Stat, float Base) const { return WAbilityStats::Resolve(Stat, Base, ExecutionModifiers); }
+	const TArray<FWAbilityHitEffect>& GetExecutionHitEffects() const { return ExecutionHitEffects; }
+	FDataTableRowHandle GetExecutionImpactCue(const FDataTableRowHandle& Base) const { return ExecutionImpactCue.IsNull() ? Base : ExecutionImpactCue; }
 	bool CommitAbility(uint64 ExecutionId);
 	void EndAbility(uint64 ExecutionId);
 	void CancelAbility(uint64 ExecutionId);
@@ -97,4 +101,11 @@ private:
 	FWAbilityContext ActiveContext;
 	float ExecutionCooldownSeconds = 0.0f;
 	TArray<FWAbilityStatModifier> ExecutionModifiers;
+
+	/** 명중/연출도 이번 실행의 값이다. 다음 보상과 비행 중 탄은 서로 참조하지 않는다. */
+	UPROPERTY(Transient)
+	TArray<FWAbilityHitEffect> ExecutionHitEffects;
+
+	UPROPERTY(Transient)
+	FDataTableRowHandle ExecutionImpactCue;
 };

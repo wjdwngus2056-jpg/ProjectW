@@ -14,6 +14,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Curves/CurveFloat.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ProjectW/Actors/Components/WMovementStatusComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
@@ -24,7 +25,8 @@
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 
-AWPlayerCharacter::AWPlayerCharacter()
+AWPlayerCharacter::AWPlayerCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWStatusCharacterMovement>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = false;
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
