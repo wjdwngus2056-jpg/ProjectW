@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #pragma once
 
@@ -42,6 +42,9 @@ public:
 	/** 현재 플레이어·등록 지점·목표·생존·거리·시야를 함께 재검증한다. */
 	bool CanExtract(const AWMissionExtractionPoint* Source, const APawn* Player) const;
 	bool TryExtract(AWMissionExtractionPoint* Source, APawn* Player);
+
+	/** 성공 시도의 실제 등록 구조 완료에서만 NPC 목록을 만든다. 저장 거래도 이 증명을 재확인한다. */
+	bool GetRescuedNpcsForSuccess(const struct FWMissionResult& Result, TSet<FName>& NpcIds) const;
 
 	/** 이전 테스트 HUD 호환 조회. 성공 우회를 막도록 항상 false를 반환한다. */
 	UFUNCTION(BlueprintPure, Category = "Mission|Development")
@@ -110,6 +113,7 @@ private:
 
 	/** 초기화 때 고정한 대상만 현재 시도에 보고할 수 있다. 종료 시 월드와 함께 제거된다. */
 	TMap<FName, TWeakObjectPtr<UWMissionObjectiveComponent>> RegisteredObjectives;
+	TMap<FName, FName> RegisteredRecruitment;
 	TWeakObjectPtr<AWMissionExtractionPoint> RegisteredExtraction;
 	FName RegisteredExtractionId;
 	bool bReturnSequenceCompleted = false;

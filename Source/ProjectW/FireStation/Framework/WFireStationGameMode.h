@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 
 #pragma once
 
@@ -9,6 +9,7 @@
 #include "WFireStationGameMode.generated.h"
 
 class UDataTable;
+class AWTrainingNpc;
 struct FWMissionDefinition;
 
 /** 게시판이 표시할 한 건의 미션 정의 값이다. */
@@ -19,6 +20,7 @@ struct FWStationMissionOffer
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWStationMissionBoardRequested, APlayerController*);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FWStationTrainingRequested, APlayerController*, AWTrainingNpc*, FGuid);
 
 /** 이번 거점 방문의 미션 목록, 선택과 출동 조건을 소유한다. */
 UCLASS()
@@ -39,6 +41,8 @@ public:
 	bool CanOpenMissionBoard(const APlayerController* Requester) const;
 	bool RequestMissionBoard(APlayerController* Requester);
 	FWStationMissionBoardRequested OnMissionBoardRequested;
+	FWStationTrainingRequested OnTrainingRequested;
+	bool IsMissionTravelRequested() const { return bMissionTravelRequested; }
 
 	/** 이번 제안 목록의 유효한 미션만 선택한다. 실패 시 기존 선택을 보존한다. */
 	bool SelectMission(FName MissionId);

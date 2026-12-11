@@ -5,9 +5,11 @@
 #include "Subsystems/LocalPlayerSubsystem.h"
 #include "ProjectW/AbilitySystem/Progression/WSkillTreeRules.h"
 #include "ProjectW/AbilitySystem/Progression/WCircleLoadoutRules.h"
+#include "ProjectW/FireStation/Training/WTrainingDefinition.h"
 #include "WPlayerProgression.generated.h"
 
 struct FWMissionResult;
+class AWTrainingNpc;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogWProgression, Log, All);
 DECLARE_MULTICAST_DELEGATE(FWProgressionChanged);
@@ -45,17 +47,20 @@ public:
 	bool CanEditLoadout() const;
 	EWProgressionResult TryChooseBasic(FGuid RequestOwner, int64 RequestRevision, FName BasicId, FName Target);
 
-	/** UI는 ID만 전달한다. 잔액·선행·중복을 재검사하고 저장 성공 뒤 한 번 게시한다. */
-	EWProgressionResult TryPurchase(FName NodeId);
+	/** NPC 상호작용 세션·현재 거리·소유자·선행을 검증하고 비용과 습득을 한 저장으로 확정한다. */
+	EWProgressionResult CanTrain(const AWTrainingNpc* Source, const FWTrainingRequest& Request) const;
+	EWProgressionResult TryTrain(AWTrainingNpc* Source, const FWTrainingRequest& Request);
+	const FWTrainingRules& GetTrainingRules() const { return TrainingRules; }
 	EWProgressionResult TryEquip(const FWLearnedSkillDrag& Request, EWAbilitySlot TargetSlot);
 	EWProgressionResult TryPlaceSkill(const FWLearnedSkillDrag& Request, FName Target, bool bHotbar);
 	EWProgressionResult CanPlaceSkill(const FWLearnedSkillDrag& Request, FName Target, bool bHotbar) const;
 
 	/** 미션 승인자가 확정하려는 성공 값만 받는다. UI에는 보상 쓰기 API를 노출하지 않는다. */
 	EWProgressionResult TryRewardSuccess(const FWMissionResult& Result, int64 BaseAmount, int64& GrantedAmount,
-		const TMap<FName, int64>& RecoveredMaterials = {});
+		const TMap<FName, int64>& RecoveredMaterials = {}, const TSet<FName>& RescuedNpcIds = {});
 	/** 거점 정산/가공/영구 이동은 저장 성공 뒤만 게시한다. 오래된 UI 요청은 거부한다. */
 	bool HasPendingMaterials() const;
+	bool HasPendingSettlement() const;
 	EWProgressionResult TrySettleMaterials();
 	EWProgressionResult TryCraftRune(FGuid RequestOwner, int64 RequestRevision, FName RecipeId);
 	EWProgressionResult TryMovePermanentRune(FGuid RequestOwner, int64 RequestRevision, FGuid ItemId, FName Source, FName Target);
@@ -64,6 +69,7 @@ public:
 
 private:
 	EWProgressionResult Commit(const FWProgressionState& Candidate);
+	FWTrainingRules TrainingRules;
 	FWRuneCraftingRules CraftingRules;
 	FWSkillTreeRules Rules;
 	FWCircleLoadoutRules LoadoutRules;
@@ -80,6 +86,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> BasicTable;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDataTable> NpcTable;
 
 	// 규칙이 참조하는 효과 에셋을 로컬 플레이어 수명 동안 유지한다.
 	UPROPERTY(Transient)

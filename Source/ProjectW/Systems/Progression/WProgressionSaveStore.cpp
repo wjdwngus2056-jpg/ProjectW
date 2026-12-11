@@ -38,9 +38,9 @@ namespace
 		TArray<uint8> Payload;
 		Payload.Append(Bytes.GetData() + Reader.Tell(), Size);
 		auto* Save = Cast<UWProgressionSaveGame>(UGameplayStatics::LoadGameFromMemory(Payload));
-		if (Save && (Save->SchemaVersion < 1 || Save->SchemaVersion > 3))
+		if (Save && (Save->SchemaVersion < 1 || Save->SchemaVersion > 4))
 			bUnsupported = true;
-		return Save && (Save->SchemaVersion >= 1 && Save->SchemaVersion <= 3) && Save->Revision > 0 ? Save : nullptr;
+		return Save && (Save->SchemaVersion >= 1 && Save->SchemaVersion <= 4) && Save->Revision > 0 ? Save : nullptr;
 	}
 }
 

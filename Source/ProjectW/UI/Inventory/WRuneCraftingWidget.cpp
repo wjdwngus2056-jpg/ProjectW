@@ -46,7 +46,7 @@ FWRuneCraftingView WBuildRuneCraftingView(APlayerController* Controller)
 		Args.Add(TEXT("Required"), FText::AsNumber(Recipe.MaterialCount));
 		Args.Add(TEXT("Result"), Result->Item.DisplayName);
 		Item.Details = FText::Format(WRuneCraftingText(TEXT("Recipe.Details")), Args);
-		Item.bCanCraft = Profile->CanEditLoadout() && Balance >= Recipe.MaterialCount && !Profile->HasPendingMaterials();
+		Item.bCanCraft = Profile->CanEditLoadout() && Balance >= Recipe.MaterialCount && !Profile->HasPendingSettlement();
 		View.Recipes.Add(Item);
 	}
 	TArray<FText> Lines;
@@ -59,12 +59,12 @@ FWRuneCraftingView WBuildRuneCraftingView(APlayerController* Controller)
 			Args.Add(TEXT("Count"), FText::AsNumber(Entry.Value));
 			Lines.Add(FText::Format(WRuneCraftingText(TEXT("Recovery.Pending")), Args));
 		}
-	if (Profile->HasPendingMaterials())
+	if (Profile->HasPendingSettlement())
 		Lines.Add(WRuneCraftingText(TEXT("Settlement.Pending")));
 	if (Lines.IsEmpty())
 		Lines.Add(WRuneCraftingText(Profile->CanEditLoadout() ? TEXT("Station.Help") : TEXT("Mission.Help")));
 	View.RecoveryStatus = FText::Join(FText::FromString(TEXT("\n")), Lines);
-	View.bCanSettle = Profile->CanEditLoadout() && Profile->HasPendingMaterials();
+	View.bCanSettle = Profile->CanEditLoadout() && Profile->HasPendingSettlement();
 	return View;
 }
 

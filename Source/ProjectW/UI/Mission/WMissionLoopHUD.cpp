@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WMissionLoopHUD.h"
+#include "ProjectW/UI/Training/WTrainingUIBridge.h"
 #include "WMissionUIBridge.h"
 #include "ProjectW/UI/Screens/WMenuHost.h"
 #include "ProjectW/UI/Inventory/WInventoryUIBridge.h"
@@ -18,6 +19,7 @@
 
 AWMissionLoopHUD::AWMissionLoopHUD()
 {
+	TrainingUI = CreateDefaultSubobject<UWTrainingUIBridge>(TEXT("TrainingUI"));
 	MissionUI = CreateDefaultSubobject<UWMissionUIBridge>(TEXT("MissionUI"));
 	MenuHost = CreateDefaultSubobject<UWMenuHost>(TEXT("MenuHost"));
 	InventoryUI = CreateDefaultSubobject<UWInventoryUIBridge>(TEXT("InventoryUI"));
@@ -35,6 +37,7 @@ void AWMissionLoopHUD::BeginPlay()
 	BasicLoadoutUI->Initialize(PlayerOwner, MenuHost);
 	RuneRewardUI->Initialize(PlayerOwner, MenuHost);
 	SpellVariantUI->Initialize(PlayerOwner, MenuHost);
+	TrainingUI->Initialize(PlayerOwner, MenuHost);
 	// Pawn 입력이 닫히거나 위젯 로드가 실패해도 복귀 요청은 남긴다.
 	if (PlayerOwner && PlayerOwner->IsLocalController())
 	{
@@ -48,6 +51,7 @@ void AWMissionLoopHUD::BeginPlay()
 
 void AWMissionLoopHUD::EndPlay(const EEndPlayReason::Type Reason)
 {
+	TrainingUI->Shutdown();
 	MissionUI->Shutdown();
 	RuneRewardUI->Shutdown();
 	SpellVariantUI->Shutdown();
