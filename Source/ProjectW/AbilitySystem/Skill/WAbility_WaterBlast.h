@@ -52,7 +52,7 @@ private:
 	double ContactSeconds = 0.0;
 	bool bCueStarted = false;
 	FWSkillTreeBenefits Training;
-	TWeakObjectPtr<class UWFireStateComponent> FocusedFire;
+	TWeakObjectPtr<class UWStatusPart> FocusedFire;
 	float FocusSeconds = 0;
 	// 같은 건물 안에서도 다른 피격 부위에 이전 접촉 시간을 넘기지 않는다.
 	TWeakObjectPtr<class UPrimitiveComponent> UpgradeContact;

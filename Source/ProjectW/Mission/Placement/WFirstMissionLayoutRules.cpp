@@ -19,7 +19,7 @@
 #include "Elements/PCGStaticMeshSpawner.h"
 #include "MeshSelectors/PCGMeshSelectorWeighted.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WFirePresentationComponent.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "NiagaraSystem.h"
@@ -32,6 +32,8 @@ DEFINE_LOG_CATEGORY_STATIC(LogMissionRules, Log, All);
 
 AWFirstMissionLayoutRules::AWFirstMissionLayoutRules()
 {
+	StatusEffects = CreateDefaultSubobject<UWStatusEffectComponent>(TEXT("StatusEffects"));
+	StatusEffects->Parts.Empty();
 	// PCG의 공간 등록용 편집 경계다. 렌더 메시나 보행 충돌로 쓰지 않는다.
 	auto* Bounds = CreateDefaultSubobject<UBoxComponent>(TEXT("LayoutBounds"));
 	Bounds->SetBoxExtent(FVector(5400, 4500, 800));
@@ -74,18 +76,20 @@ void AWFirstMissionLayoutRules::AddMesh(UStaticMesh* Mesh, const FTransform& Tra
 		Component->ComponentTags.Add(UWFirePresentationComponent::SurfaceMeshTag);
 		Component->SetMaterial(0, GateFireMaterials.FindChecked(Mesh));
 		Component->SetCollisionResponseToChannel(WCollisionChannels::SkillProjectile, ECR_Block);
-		auto* State = NewObject<UWFireStateComponent>(this, NAME_None, RF_Transactional);
-		AddInstanceComponent(State);
+		auto* State = NewObject<UWStatusPart>(StatusEffects, NAME_None, RF_Transactional);
+		State->PartId = Component->GetFName();
+		State->TargetTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Surface")));
+		StatusEffects->Parts.Add(State);
 		// 직접 포인터 임시 참조 대신 저장 가능한 로컬 경로로 생성 부위를 연결한다.
 		State->SurfaceComponent.PathToComponent = Component->GetPathName(this);
 		State->MaximumBurnResistance = GateBurnResistance;
 		State->SpreadSettings = GateSpread;
-		State->RegisterComponent();
-		GeneratedFireStates.Add(State);
+
+		GeneratedStatusParts.Add(State);
 
 		auto* Presentation = NewObject<UWFirePresentationComponent>(this, NAME_None, RF_Transactional);
 		AddInstanceComponent(Presentation);
-		Presentation->StateComponent.PathToComponent = State->GetPathName(this);
+		Presentation->PartId = State->PartId;
 		Presentation->FlameSystem = GateFlames;
 		Presentation->FlameSizeMultiplier = 0.5f;
 		Presentation->RegisterComponent();
@@ -166,12 +170,13 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 			Presentation->DestroyComponent();
 	}
 	GeneratedFirePresentations.Reset();
-	for (UWFireStateComponent* State : GeneratedFireStates)
+	for (UWStatusPart* State : GeneratedStatusParts)
 	{
 		if (IsValid(State))
-			State->DestroyComponent();
+			StatusEffects->Parts.Remove(State);
 	}
-	GeneratedFireStates.Reset();
+	GeneratedStatusParts.Reset();
+	StatusEffects->Parts.Empty();
 	for (UStaticMeshComponent* Mesh : GeneratedMeshes)
 	{
 		if (IsValid(Mesh))
@@ -281,7 +286,7 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 	PrepareDecoration(Seed, Plan.Bounds, Plan.Occupied);
 	bPlanReady = ValidateGateApron() && ValidateGeneratedFireBindings();
 	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d RandomBuildings=%d PerimeterCorners=%d InnerGate=%s OuterGate=%s Meshes=%d Decoration=%d FireParts=%d"),
-		Seed, Plan.Buildings.Num(), Perimeter.Num(), *GateCenter.ToString(), *OuterGateCenter.ToString(), GeneratedMeshes.Num(), DecorationPoints.Num(), GeneratedFireStates.Num());
+		Seed, Plan.Buildings.Num(), Perimeter.Num(), *GateCenter.ToString(), *OuterGateCenter.ToString(), GeneratedMeshes.Num(), DecorationPoints.Num(), GeneratedStatusParts.Num());
 	return bPlanReady;
 }
 
@@ -471,25 +476,25 @@ bool AWFirstMissionLayoutRules::ValidateGateApron() const
 
 bool AWFirstMissionLayoutRules::ValidateGeneratedFireBindings() const
 {
-	if (GeneratedFireStates.IsEmpty() || GeneratedFireStates.Num() != GeneratedFirePresentations.Num())
+	if (GeneratedStatusParts.IsEmpty() || GeneratedStatusParts.Num() != GeneratedFirePresentations.Num())
 		return false;
 	TSet<const UPrimitiveComponent*> Seen;
-	for (int32 I = 0; I < GeneratedFireStates.Num(); ++I)
+	for (int32 I = 0; I < GeneratedStatusParts.Num(); ++I)
 	{
-		const UWFireStateComponent* State = GeneratedFireStates[I];
+		const UWStatusPart* State = GeneratedStatusParts[I];
 		const UWFirePresentationComponent* Presentation = GeneratedFirePresentations[I];
 		const UPrimitiveComponent* Surface = IsValid(State) ? State->GetSurfacePrimitive() : nullptr;
 		if (!Surface || Surface->GetOwner() != this || Seen.Contains(Surface) ||
 			!Surface->ComponentHasTag(UWFirePresentationComponent::SurfaceMeshTag) ||
-			UWFireStateComponent::FindForSurface(Surface) != State || !IsValid(Presentation) ||
-			Presentation->GetOwner() != this || Presentation->StateComponent.GetComponent(State->GetOwner()) != State || !Presentation->FlameSystem)
+			UWStatusPart::FindForSurface(Surface) != State || !IsValid(Presentation) ||
+			Presentation->GetOwner() != this || Presentation->PartId != State->PartId || !Presentation->FlameSystem)
 			return false;
 		Seen.Add(Surface);
 	}
 	for (const UStaticMeshComponent* Mesh : GeneratedMeshes)
 	{
 		if (!IsValid(Mesh) || (Mesh->ComponentHasTag(UWFirePresentationComponent::SurfaceMeshTag) != Seen.Contains(Mesh)) ||
-			(!Seen.Contains(Mesh) && UWFireStateComponent::FindForSurface(Mesh)))
+			(!Seen.Contains(Mesh) && UWStatusPart::FindForSurface(Mesh)))
 			return false;
 	}
 	return true;

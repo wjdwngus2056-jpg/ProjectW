@@ -10,7 +10,7 @@
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 #include "ProjectW/AbilitySystem/Presentation/WAbilityCue.h"
 #include "ProjectW/Actors/Fire/WTemporaryFireTile.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 
 bool UWAbility_GroundAttack::CanActivateCustom(const FWAbilityContext& Context) const
 {
@@ -189,7 +189,7 @@ void UWAbility_FireStomp::ExecuteAttack(uint64 ExecutionId)
 		}
 	}
 	for (AWTemporaryFireTile* Tile : Tiles)
-		Tile->FindComponentByClass<UWFireStateComponent>()->OnAppearanceChanged.AddUObject(this, &ThisClass::RefreshHazardSubAreas);
+		Tile->FindComponentByClass<UWStatusEffectComponent>()->FindPart(TEXT("Body"))->OnAppearanceChanged.AddUObject(this, &ThisClass::RefreshHazardSubAreas);
 	RefreshHazardSubAreas();
 	if (!IsCommittedExecution(ExecutionId))
 		return;
@@ -226,7 +226,7 @@ void UWAbility_FireStomp::OnEnd(bool bCancelled)
 	{
 		if (IsValid(Tile))
 		{
-			Tile->FindComponentByClass<UWFireStateComponent>()->OnAppearanceChanged.RemoveAll(this);
+			Tile->FindComponentByClass<UWStatusEffectComponent>()->FindPart(TEXT("Body"))->OnAppearanceChanged.RemoveAll(this);
 			Tile->Destroy();
 		}
 	}

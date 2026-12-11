@@ -2,6 +2,7 @@
 
 
 #include "WPlayerCharacter.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "Animation/WPlayerAnimInstance.h"
 
 #include "EnhancedInputComponent.h"
@@ -29,6 +30,9 @@ AWPlayerCharacter::AWPlayerCharacter(const FObjectInitializer& ObjectInitializer
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWStatusCharacterMovement>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = false;
+	// 몸 전체의 상태 수명은 계열 공용 컴포넌트 하나가 소유한다.
+	StatusEffects = CreateDefaultSubobject<UWStatusEffectComponent>(TEXT("StatusEffects"));
+	StatusEffects->ActorTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Character")));
 	SkillComponent = CreateDefaultSubobject<UWSkillComponent>(TEXT("SkillComponent"));
 	HealthComponent = CreateDefaultSubobject<UWHealthComponent>(TEXT("HealthComponent"));
 	CombatTeam = CreateDefaultSubobject<UWCombatTeamComponent>(TEXT("CombatTeam"));
@@ -189,14 +193,14 @@ AActor* AWPlayerCharacter::FindInteractionTarget() const
 			GetActorLocation(),
 			Candidate->GetActorLocation()
 		);
-		
+
 		if (DistanceSquared < ClosestDistanceSquared)
 		{
 			ClosestDistanceSquared = DistanceSquared;
 			ClosestTarget = Candidate;
 		}
 	}
-	
+
 	return ClosestTarget;
 }
 
@@ -270,12 +274,12 @@ void AWPlayerCharacter::OnMoveAction(const FInputActionValue& value)
 void AWPlayerCharacter::OnInteractionAction(const FInputActionValue& value)
 {
 	AActor* TargetActor = FindInteractionTarget();
-	
+
 	if (!IsValid(TargetActor))
 	{
 		return;
 	}
-	
+
 	if (IWInteractable* Interactable = Cast<IWInteractable>(TargetActor))
 	{
 		const bool bAccepted = Interactable->TryInteract(this);

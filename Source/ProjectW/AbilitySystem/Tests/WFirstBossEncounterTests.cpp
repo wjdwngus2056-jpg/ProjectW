@@ -10,7 +10,7 @@
 #include "ProjectW/AbilitySystem/Skill/WAbility_Bolt.h"
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "ProjectW/Actors/Fire/WTemporaryFireTile.h"
 #include "ProjectW/Actors/Projectiles/WBoltProjectile.h"
@@ -172,7 +172,7 @@ bool FWFirstBossEncounterTest::RunTest(const FString& Parameters)
 		return false;
 	TestEqual(TEXT("Actual tile collision has the advertised 200cm width"),
 		CastChecked<UPrimitiveComponent>(CenterTile->GetRootComponent())->Bounds.BoxExtent.X, 100.0);
-	auto* Fire = CenterTile->FindComponentByClass<UWFireStateComponent>();
+	auto* Fire = CenterTile->FindComponentByClass<UWStatusEffectComponent>()->FindPart(TEXT("Body"));
 	TestEqual(TEXT("No spread from short-lived fire"), Fire->SpreadSettings.IgnitionProbability, 0.0f);
 	TestTrue(TEXT("Existing water suppression extinguishes tile"), Fire->TryApplySkillSuppression(Water, 100) > 0);
 	TestEqual(TEXT("Suppression also removes the cell from the visual contract"), Skills->GetActiveAttackTelegraphs()[0].SubAreas.Num(), 8);

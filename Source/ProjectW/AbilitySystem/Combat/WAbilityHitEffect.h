@@ -10,7 +10,8 @@ UENUM(BlueprintType, meta = (ScriptName = "WAbilityHitEffectKind"))
 enum class EWAbilityHitEffect : uint8
 {
 	SplashDamage,
-	MovementSlow
+	MovementSlow,
+	StatusContact
 };
 
 /** 시전 때 복사하는 명중 계약. 전달 방식과 대상에 남는 상태 수명은 분리한다. */
@@ -21,6 +22,10 @@ struct PROJECTW_API FWAbilityHitEffect
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	FName EffectId;
+
+	/** HP 피해와 독립적인 접촉 입력. 지속 실행은 실제 접촉 초를 곱한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FGameplayTagContainer ContactTags;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	EWAbilityHitEffect Kind = EWAbilityHitEffect::SplashDamage;

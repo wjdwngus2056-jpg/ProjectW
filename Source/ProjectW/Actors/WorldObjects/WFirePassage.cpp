@@ -8,7 +8,7 @@
 #include "NavAreas/NavArea_Null.h"
 #include "NavigationSystem.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 
 AWFirePassage::AWFirePassage()
 {
@@ -21,7 +21,7 @@ AWFirePassage::AWFirePassage()
 	Body->SetCollisionResponseToChannel(WCollisionChannels::PlayerCharacter, ECR_Ignore);
 	Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	AshVisual->SetRelativeLocation(FVector(0, 0, -45));
-	FireState->bStartsBurning = true;
+	FirePart->bStartsBurning = true;
 
 	PassageBlocker = CreateDefaultSubobject<UBoxComponent>(TEXT("PassageBlocker"));
 	PassageBlocker->SetupAttachment(RootComponent);
@@ -44,7 +44,7 @@ void AWFirePassage::OnConstruction(const FTransform& Transform)
 	SetPassageWidth(PassageWidth);
 	if (!HasActorBegunPlay())
 	{
-		ApplyPassageState(FireState->bStartsBurning, false);
+		ApplyPassageState(FirePart->bStartsBurning, false);
 	}
 }
 
@@ -61,13 +61,13 @@ void AWFirePassage::BeginPlay()
 {
 	Super::BeginPlay();
 	// 발화·진압·완전연소·재발화 모두 기존 가연성 상태의 같은 알림에서 갱신한다.
-	FireState->OnAppearanceChanged.AddUObject(this, &ThisClass::RefreshPassage);
+	FirePart->OnAppearanceChanged.AddUObject(this, &ThisClass::RefreshPassage);
 	RefreshPassage();
 }
 
 void AWFirePassage::RefreshPassage()
 {
-	ApplyPassageState(!FireState->IsExtinguished() && !FireState->IsBurnedOut(), FireState->IsBurnedOut());
+	ApplyPassageState(!FirePart->IsExtinguished() && !FirePart->IsBurnedOut(), FirePart->IsBurnedOut());
 }
 
 void AWFirePassage::ApplyPassageState(bool bBurning, bool bBurnedOut)
@@ -100,6 +100,6 @@ void AWFirePassage::ApplyPassageState(bool bBurning, bool bBurnedOut)
 void AWFirePassage::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	// 월드 종료의 시뮬레이션 정지 알림에서 이미 제거 중인 충돌을 갱신하지 않는다.
-	FireState->OnAppearanceChanged.RemoveAll(this);
+	FirePart->OnAppearanceChanged.RemoveAll(this);
 	Super::EndPlay(EndPlayReason);
 }

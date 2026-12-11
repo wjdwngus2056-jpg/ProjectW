@@ -9,7 +9,7 @@
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
 #include "ProjectW/AbilitySystem/Combat/WSkillElementTags.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusPart.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
 #include "TimerManager.h"
 #include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
@@ -125,7 +125,7 @@ void UWAbility_WaterBlast::UpdateChannel(uint64 ExecutionId, bool bReleased)
 	const double SampleTime = FMath::Min(Now, StopTime);
 	const bool bFinished = bReleased || Now >= StopTime;
 	AActor* Contact = Hit.bBlockingHit ? Hit.GetActor() : nullptr;
-	if (FocusedFire.IsValid() && FocusedFire.Get() != UWFireStateComponent::FindForSurface(Hit.GetComponent()))
+	if (FocusedFire.IsValid() && FocusedFire.Get() != UWStatusPart::FindForSurface(Hit.GetComponent()))
 	{
 		// 같은 Actor 안의 다른 부위나 비가연성 표면에 닿아도 연속 집중을 끊는다.
 		FocusedFire.Reset();
@@ -177,7 +177,7 @@ void UWAbility_WaterBlast::ApplyContact(uint64 ExecutionId, const FHitResult& Hi
 	const auto* ContactHealth = Contact->FindComponentByClass<UWHealthComponent>();
 	const bool bEnemyHit = WCombatQueries::IsLivingHostile(Owner, Contact) && ContactHealth->CanReceiveSupport();
 
-	if (auto* Fire = UWFireStateComponent::FindForSurface(Hit.GetComponent()))
+	if (auto* Fire = UWStatusPart::FindForSurface(Hit.GetComponent()))
 	{
 		// Actor가 같아도 다른 가연성 부위라면 물길 집중을 처음부터 계산한다.
 		if (FocusedFire.Get() != Fire)

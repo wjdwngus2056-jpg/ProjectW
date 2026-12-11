@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WTrainingNpc.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "WTrainingDefinition.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -14,6 +15,9 @@ AWTrainingNpc::AWTrainingNpc()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+	// 몸 전체의 상태 수명은 계열 공용 컴포넌트 하나가 소유한다.
+	StatusEffects = CreateDefaultSubobject<UWStatusEffectComponent>(TEXT("StatusEffects"));
+	StatusEffects->ActorTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Character")));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(RootComponent);
 	// 외형·크기·재질은 저장 Blueprint에서 편집한다. 후보 탐색용 충돌만 공통 설정한다.

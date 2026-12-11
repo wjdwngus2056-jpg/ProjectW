@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
+// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WAbility_AreaPulse.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
@@ -7,7 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "NativeGameplayTags.h"
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusPart.h"
 #include "ProjectW/Actors/Fire/WFirePropagation.h"
 #include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
 
@@ -62,12 +62,12 @@ void UWAbility_AreaPulse::OnActivate(const FWAbilityContext& Context)
 	GetWorld()->OverlapMultiByObjectType(Hits, Center, FQuat::Identity, Objects,
 		FCollisionShape::MakeSphere(Radius), FCollisionQueryParams(SCENE_QUERY_STAT(WAreaPulse), false, Owner));
 	TSet<AActor*> DamagedActors;
-	TSet<UWFireStateComponent*> AppliedSurfaces;
+	TSet<UWStatusPart*> AppliedSurfaces;
 	for (const FOverlapResult& Hit : Hits)
 	{
 		AActor* Target = Hit.GetActor();
 		// 복수 컴포넌트 중복과 중심에서 벽 너머로 퍼지는 피해를 각각 차단한다.
-		auto* Fire = IsValid(Target) ? UWFireStateComponent::FindForSurface(Hit.GetComponent()) : nullptr;
+		auto* Fire = IsValid(Target) ? UWStatusPart::FindForSurface(Hit.GetComponent()) : nullptr;
 		const bool bHostile = WCombatQueries::IsLivingHostile(Owner, Target);
 		if (!IsValid(Target) || (!bHostile && !Fire))
 			continue;

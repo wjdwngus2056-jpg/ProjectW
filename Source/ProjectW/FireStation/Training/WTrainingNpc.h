@@ -10,11 +10,19 @@ class UWPlayerProgression;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
+class UWStatusEffectComponent;
+
 /** 합류 상태를 표시하는 거점 NPC. 현재 상호작용 세션만 소유하며 영구 습득은 진행도가 소유한다. */
 UCLASS()
 class PROJECTW_API AWTrainingNpc : public AActor, public IWInteractable
 {
 	GENERATED_BODY()
+
+protected:
+	/** 몸 전체와 부위별 상태 및 편집 오버라이드의 유일한 소유 참조다. */
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	TObjectPtr<UWStatusEffectComponent> StatusEffects;
+
 
 public:
 	AWTrainingNpc();

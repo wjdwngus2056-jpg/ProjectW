@@ -5,7 +5,8 @@
 #include "GameFramework/Actor.h"
 #include "WFireSource.generated.h"
 
-class UWFireStateComponent;
+class UWStatusPart;
+class UWStatusEffectComponent;
 class UWFirePresentationComponent;
 class UStaticMeshComponent;
 class UMaterialInterface;
@@ -29,8 +30,11 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	UPROPERTY(VisibleAnywhere, Category = "Fire")
-	TObjectPtr<UWFireStateComponent> FireState;
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	TObjectPtr<UWStatusEffectComponent> StatusEffects;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UWStatusPart> FirePart;
 
 	/** 다른 Actor 계열에도 조합 가능한 화염·그을림 표시. 재 메시·충돌 처리는 호스트에 남긴다. */
 	UPROPERTY(VisibleAnywhere, Category = "Fire|Presentation")

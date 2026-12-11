@@ -9,7 +9,8 @@
 class UPCGComponent;
 class UPCGGraph;
 class UStaticMeshComponent;
-class UWFireStateComponent;
+class UWStatusPart;
+class UWStatusEffectComponent;
 class UWFirePresentationComponent;
 class UNiagaraSystem;
 class UMaterialInterface;
@@ -231,7 +232,10 @@ private:
 	TArray<TObjectPtr<UStaticMeshComponent>> GeneratedMeshes;
 
 	UPROPERTY(VisibleAnywhere, Category = "Preview|Fire")
-	TArray<TObjectPtr<UWFireStateComponent>> GeneratedFireStates;
+	TArray<TObjectPtr<UWStatusPart>> GeneratedStatusParts;
+
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	TObjectPtr<UWStatusEffectComponent> StatusEffects;
 
 	UPROPERTY(VisibleAnywhere, Category = "Preview|Fire")
 	TArray<TObjectPtr<UWFirePresentationComponent>> GeneratedFirePresentations;

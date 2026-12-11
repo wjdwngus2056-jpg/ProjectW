@@ -21,7 +21,7 @@
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
+#include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
@@ -434,8 +434,8 @@ void AWMissionGameMode::OpenMissionGameplay(const FGuid& AttemptId)
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		// 구역 하나에 포함된 여러 가연성 부위를 같은 미션 수명으로 재개한다.
-		TInlineComponentArray<UWFireStateComponent*> FireParts(*It);
-		for (UWFireStateComponent* Fire : FireParts)
+		TInlineComponentArray<UWStatusEffectComponent*> FireParts(*It);
+		for (UWStatusEffectComponent* Fire : FireParts)
 			Fire->SetSimulationEnabled(true);
 
 		if (auto* Agent = Cast<AWAICharacter>(*It))
@@ -636,8 +636,8 @@ void AWMissionGameMode::StopMissionGameplay()
 			Skills->SetSkillsEnabled(false);
 
 		// 결과/연출 동안 확산·연소·환경 진압도 함께 정지한다. 다음 출동은 새 월드에서 초기화한다.
-		TInlineComponentArray<UWFireStateComponent*> FireParts(*It);
-		for (UWFireStateComponent* Fire : FireParts)
+		TInlineComponentArray<UWStatusEffectComponent*> FireParts(*It);
+		for (UWStatusEffectComponent* Fire : FireParts)
 			Fire->SetSimulationEnabled(false);
 
 		if (auto* Emitter = It->FindComponentByClass<UWFireEmitterComponent>())
