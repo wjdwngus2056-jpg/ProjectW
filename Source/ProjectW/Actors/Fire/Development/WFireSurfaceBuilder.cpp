@@ -11,7 +11,6 @@
 #include "Engine/StaticMesh.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
-#include "ProjectW/Actors/Components/WFireStateComponent.h"
 #include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Status/Development/WStatusAssetBuilder.h"
 #include "ProjectW/Actors/Components/WFirePresentationComponent.h"
@@ -28,7 +27,7 @@ int32 UWFireSurfaceBuilder::ClearSurfaceBindings(UBlueprint* Blueprint)
 	int32 Removed = 0;
 	for (USCS_Node* Node : Nodes)
 	{
-		if (Node->ComponentTemplate->IsA<UWStatusEffectComponent>() || Node->ComponentTemplate->IsA<UWFireStateComponent>() || Node->ComponentTemplate->IsA<UWFirePresentationComponent>())
+		if (Node->ComponentTemplate->IsA<UWStatusEffectComponent>() || Node->ComponentTemplate->IsA<UWFirePresentationComponent>())
 		{
 			// ActorComponent에는 공간상의 부모가 없다. RemoveNodeAndPromoteChildren의 부모 검사 대상이 아니다.
 			SCS->RemoveNode(Node);
@@ -121,7 +120,6 @@ int32 UWFireSurfaceBuilder::ConfigureBuilding(UBlueprint* Blueprint, UMaterialIn
 			Mesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 			Mesh->SetCanEverAffectNavigation(false);
 		}
-		const FName StateName(TEXT("FireState_") + Name);
 		const FName PresentationName(TEXT("FirePresentation_") + Name);
 		auto* State = UWStatusAssetBuilder::AddPart(Status, Node->GetVariableName());
 		State->TargetTags.AddTag(FGameplayTag::RequestGameplayTag(TEXT("Status.Target.Surface")));
@@ -140,13 +138,12 @@ int32 UWFireSurfaceBuilder::ConfigureBuilding(UBlueprint* Blueprint, UMaterialIn
 		}
 		auto* Presentation = CastChecked<UWFirePresentationComponent>(PresentationNode->ComponentTemplate);
 		Presentation->PartId = State->PartId;
-		Presentation->StateComponent = FComponentReference();
 		Presentation->FlameSystem = Flames;
 		Presentation->FlameSizeMultiplier = 0.65f;
 		++Count;
 	}
-	FKismetEditorUtilities::CompileBlueprint(Blueprint);
-	Blueprint->MarkPackageDirty();
+	// 가연 부위의 설정을 보존하며 나머지 벽/바닥의 불연 상태와 정의 테이블도 연결한다.
+	UWStatusAssetBuilder::ConfigureBlueprint(Blueprint);
 	return Count;
 #else
 	return 0;

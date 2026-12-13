@@ -8,7 +8,7 @@ class UBlueprint;
 class UWStatusEffectComponent;
 class UWStatusPart;
 
-/** 기존 저장 에셋만 이관한다. 맵 생성이나 런타임 읽기 호환을 제공하지 않는다. */
+/** 현행 Blueprint의 공용 상태와 표면 부위를 편집한다. 저장은 호출자가 결정한다. */
 UCLASS()
 class PROJECTW_API UWStatusAssetBuilder : public UBlueprintFunctionLibrary
 {
@@ -16,11 +16,9 @@ class PROJECTW_API UWStatusAssetBuilder : public UBlueprintFunctionLibrary
 
 public:
 	UFUNCTION(BlueprintCallable, Category = "Status|Development")
-	static int32 MigrateBlueprint(UBlueprint* Blueprint);
+	static int32 ConfigureBlueprint(UBlueprint* Blueprint);
 
-	UFUNCTION(BlueprintCallable, Category = "Status|Development")
-	static int32 MigrateActor(AActor* Actor);
-
+	/** 같은 ID는 재사용하며 새 부위는 소유 컴포넌트 내부의 저장 가능한 템플릿으로 만든다. */
 	UFUNCTION(BlueprintCallable, Category = "Status|Development")
 	static UWStatusPart* AddPart(UWStatusEffectComponent* Owner, FName Id);
 };
