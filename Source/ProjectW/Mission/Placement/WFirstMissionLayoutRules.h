@@ -76,6 +76,10 @@ struct FWMissionRuleSubject
 
 	UPROPERTY(EditAnywhere, Category = "Subject")
 	FVector YardOffset = FVector::ZeroVector;
+
+	/** 원본 목표·소품은 외곽 공간을 확보한다. 추가 무리는 완성된 기존 구역 안에서만 배치한다. */
+	UPROPERTY(EditAnywhere, Category = "Subject")
+	bool bExpandBoundary = true;
 };
 
 USTRUCT(BlueprintType)
