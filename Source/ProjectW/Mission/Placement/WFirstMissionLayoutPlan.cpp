@@ -131,12 +131,18 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 			return false;
 	}
 
-	// 목표는 같은 Actor/ID를 유지하고 배치된 건물과 담장을 피하는 마당의 실제 여유에 연결한다.
-	for (const auto& Subject : Subjects)
+	// 원본 목표/소품으로 외곽을 먼저 확정하고, 추가 무리는 그 안의 여유만 사용한다.
+	Out.Subjects.SetNumZeroed(Subjects.Num());
+	TArray<FVector> PlacedSubjects;
+	TArray<FVector> BoundarySubjects;
+	auto PlaceSubject = [&](int32 Index, bool bInsideBoundary)
 	{
+		const auto& Subject = Subjects[Index];
 		const FVector Wanted = Out.Yard + Across * Subject.YardOffset.X + Front * Subject.YardOffset.Y;
 		bool Found = false;
-		for (int32 Ring = 0; Ring <= 6 && !Found; ++Ring)
+		// 추가 무리는 150cm 후보 격자를 사용해 벽 회피 뒤에도 서로 가까운 자리를 찾는다.
+		const float Step = bInsideBoundary ? Unit * 0.5f : Unit;
+		for (int32 Ring = 0; Ring <= (bInsideBoundary ? 12 : 6) && !Found; ++Ring)
 		{
 			for (int32 X = -Ring; X <= Ring && !Found; ++X)
 			{
@@ -144,7 +150,7 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 				{
 					if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != Ring)
 						continue;
-					FVector P = Wanted + FVector(X * Unit, Y * Unit, 0);
+					FVector P = Wanted + FVector(X * Step, Y * Step, 0);
 					P.X = FMath::GridSnap(P.X, Unit * 0.5f);
 					P.Y = FMath::GridSnap(P.Y, Unit * 0.5f);
 					P.Z = 0;
@@ -152,17 +158,40 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 						Out.Occupied.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(120).IsInsideOrOn(P); }) ||
 						InnerBarriers.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(40).IsInsideOrOn(P); }) ||
 						Out.Apron.ExpandBy(200).IsInsideOrOn(P + FVector(0, 0, 10)) ||
-						Out.Subjects.ContainsByPredicate([&](const FVector& Other) { return FVector::DistSquared2D(P, Other) < FMath::Square(220.f); }))
+						PlacedSubjects.ContainsByPredicate([&](const FVector& Other) { return FVector::DistSquared2D(P, Other) < FMath::Square(bInsideBoundary ? 200.f : 220.f); }))
 						continue;
+					if (bInsideBoundary)
+					{
+						// 추가 적끼리는 광역에 모이되 원본 목표/시민/소품의 220cm 여유는 유지한다.
+						if (BoundarySubjects.ContainsByPredicate([&](const FVector& Other) { return FVector::DistSquared2D(P, Other) < FMath::Square(220.f); }))
+							continue;
+						// 외곽 담장과 대문 앞 공간도 비운다. 새 적 때문에 외곽/관문 위치를 다시 만들지 않는다.
+						if (!IsInsideMissionPerimeter(P, Out.Perimeter) || Out.OuterApron.ExpandBy(200).IsInsideOrOn(P + FVector(0, 0, 10)))
+							continue;
+						bool bNearWall = false;
+						for (int32 Wall = 0; Wall < Out.Perimeter.Num(); ++Wall)
+						{
+							if (FMath::PointDistToSegment(P, Out.Perimeter[Wall], Out.Perimeter[(Wall + 1) % Out.Perimeter.Num()]) < 120)
+								bNearWall = true;
+						}
+						if (bNearWall)
+							continue;
+					}
 					P.Z = Subject.YardOffset.Z;
-					Out.Subjects.Add(P);
+					Out.Subjects[Index] = P;
+					PlacedSubjects.Add(P);
 					Found = true;
 				}
 			}
 		}
-		if (!Found)
+		return Found;
+	};
+	for (int32 Index = 0; Index < Subjects.Num(); ++Index)
+	{
+		if (Subjects[Index].bExpandBoundary && !PlaceSubject(Index, false))
 			return false;
 	}
+	BoundarySubjects = PlacedSubjects;
 
 	TSet<FIntPoint> Cells;
 	auto AddRect = [&](const FBox& B)
@@ -188,8 +217,11 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 	for (const FVector& P : Out.InnerWall)
 		InnerEnvelope += P;
 	AddRect(InnerEnvelope.ExpandBy(2 * Unit));
-	for (const FVector& P : Out.Subjects)
+	for (int32 Index = 0; Index < Subjects.Num(); ++Index)
 	{
+		if (!Subjects[Index].bExpandBoundary)
+			continue;
+		const FVector& P = Out.Subjects[Index];
 		AddRect(FlatBox(P, P, Unit));
 		Connect(P);
 	}
@@ -319,5 +351,12 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 		}
 	}
 	Out.Bounds = FBox(FVector(Min.X * Unit, Min.Y * Unit, -10), FVector((Max.X + 1) * Unit, (Max.Y + 1) * Unit, 800));
-	return Best < TNumericLimits<float>::Max() && Out.Perimeter.Num() >= 4;
+	if (Best == TNumericLimits<float>::Max() || Out.Perimeter.Num() < 4)
+		return false;
+	for (int32 Index = 0; Index < Subjects.Num(); ++Index)
+	{
+		if (!Subjects[Index].bExpandBoundary && !PlaceSubject(Index, true))
+			return false;
+	}
+	return true;
 }
