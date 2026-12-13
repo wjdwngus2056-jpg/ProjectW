@@ -11,7 +11,7 @@ class UNiagaraComponent;
 class UNiagaraSystem;
 class UWStatusPart;
 
-/** 가연성 Actor에 조합하는 표현 전용 컴포넌트. 연소 판정은 FireState가 소유한다. */
+/** 가연성 Actor에 조합하는 표현 전용 컴포넌트. 연소 판정은 공용 상태의 부위가 소유한다. */
 UCLASS(ClassGroup = (Fire), meta = (BlueprintSpawnableComponent))
 class PROJECTW_API UWFirePresentationComponent : public UActorComponent
 {
@@ -20,11 +20,7 @@ class PROJECTW_API UWFirePresentationComponent : public UActorComponent
 public:
 	UWFirePresentationComponent();
 
-	/** 같은 Actor의 부위별 상태를 선택한다. 비우면 기존 단일 상태 표현과 호환한다. */
-	UPROPERTY(EditAnywhere, Category = "Fire|Surface", meta = (UseComponentPicker, AllowedClasses = "/Script/ProjectW.WFireStateComponent"))
-	FComponentReference StateComponent;
-
-	/** 공용 상태 소유자 안의 안정 부위 ID다. 이전 컴포넌트 참조는 이관 읽기에만 쓴다. */
+	/** 같은 Actor의 공용 상태 소유자 안에서 표현할 부위를 선택하는 안정 ID다. */
 	UPROPERTY(EditAnywhere, Category = "Status")
 	FName PartId = TEXT("Body");
 
