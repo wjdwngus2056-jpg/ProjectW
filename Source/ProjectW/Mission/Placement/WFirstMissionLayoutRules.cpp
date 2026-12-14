@@ -205,6 +205,7 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 	GateInward = Plan.Inward;
 	GateApron = Plan.Apron;
 	OuterGateCenter = Plan.OuterGate;
+	OuterGateInward = Plan.OuterInward;
 	OuterGateApron = Plan.OuterApron;
 	Perimeter = Plan.Perimeter;
 

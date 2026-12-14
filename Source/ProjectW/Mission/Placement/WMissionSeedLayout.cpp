@@ -3,13 +3,18 @@
 #include "WMissionSeedLayout.h"
 
 #include "Components/SceneComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/TargetPoint.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Math/RandomStream.h"
 #include "NavigationData.h"
 #include "NavigationSystem.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
 #include "WFirstMissionLayoutRules.h"
+#include "WMissionPlacementQuery.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMissionPlacement, Log, All);
 
@@ -31,7 +36,7 @@ FName AWMissionSeedLayout::SelectVariantId(int32 Seed) const
 	return Ids[Random.RandRange(0, Ids.Num() - 1)];
 }
 
-bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
+bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor* Extraction)
 {
 	auto Fail = [this, Seed](const TCHAR* Reason, FName VariantId = NAME_None, const AActor* Actor = nullptr)
 	{
@@ -39,24 +44,26 @@ bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
 			*LayoutId.ToString(), Seed, *VariantId.ToString(), *GetNameSafe(Actor), Reason);
 		return false;
 	};
+	if (!IsValid(Extraction))
+		return Fail(TEXT("Missing extraction"));
 	// 기존 조합 경로는 다른 맵의 호환용으로 남기고, 첫 구역만 명시적인 규칙 계획기를 사용한다.
 	if (IsValid(Rules))
 	{
 		const auto* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 		const auto* Data = Navigation ? Navigation->GetDefaultNavDataInstance() : nullptr;
 		if (!AppliedVariantId.IsNone() || !IsValid(Entry) || Entry->GetWorld() != GetWorld() ||
-			Extraction.GetWorld() != GetWorld() || Rules->GetWorld() != GetWorld() ||
+			Extraction->GetWorld() != GetWorld() || Rules->GetWorld() != GetWorld() ||
 			!Data || Data->GetRuntimeGenerationMode() != ERuntimeGenerationType::Dynamic || !Rules->GenerateLayout(Seed))
 			return Fail(TEXT("Invalid rules/fixed entry/navigation or rule plan rejected"));
 		AppliedVariantId = TEXT("BuildingRulesV1");
-		AppliedExtraction = &Extraction;
+		AppliedExtraction = Extraction;
 		UE_LOG(LogMissionPlacement, Log, TEXT("Placed Layout=%s Seed=%d Rules=BuildingRulesV1; awaiting decoration and current navigation"),
 			*LayoutId.ToString(), Seed);
 		return true;
 	}
 	const FName ChosenId = SelectVariantId(Seed);
 	if (!AppliedVariantId.IsNone() || ChosenId.IsNone() || !IsValid(Entry) || Entry->GetWorld() != GetWorld() ||
-		Extraction.GetWorld() != GetWorld())
+		Extraction->GetWorld() != GetWorld())
 		return Fail(TEXT("Already applied, invalid variants or fixed entry/extraction"));
 
 	// 전 후보의 대상 집합을 먼저 확인한다. 누락·중복으로 이전 지형이 남는 조합을 거부한다.
@@ -75,7 +82,7 @@ bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
 				const ATargetPoint* Anchor = Move.Anchor;
 				const auto* Root = IsValid(Subject) ? Subject->GetRootComponent() : nullptr;
 				if (!Root || Root->Mobility != EComponentMobility::Movable || Subject->GetWorld() != GetWorld() ||
-					Subject == this || Subject == &Extraction || Subject->IsA<APlayerStart>() ||
+					Subject == this || Subject == Extraction || Subject->IsA<APlayerStart>() ||
 					Subject->IsA<AWMissionExtractionPoint>() || Subject->IsA<ATargetPoint>() || Seen.Contains(Subject) ||
 					!IsValid(Anchor) || Anchor->GetWorld() != GetWorld() || Anchors.Contains(Anchor) ||
 					Anchor->GetActorTransform().ContainsNaN())
@@ -123,7 +130,7 @@ bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
 		}
 	}
 	AppliedVariantId = ChosenId;
-	AppliedExtraction = &Extraction;
+	AppliedExtraction = Extraction;
 	UE_LOG(LogMissionPlacement, Log, TEXT("Placed Layout=%s Seed=%d Variant=%s Zones=%d Subjects=%d; awaiting current navigation"),
 		*LayoutId.ToString(), Seed, *ChosenId.ToString(), Chosen->ZoneMoves.Num(), Chosen->Moves.Num());
 	return true;
@@ -132,6 +139,98 @@ bool AWMissionSeedLayout::TryApply(int32 Seed, const AActor& Extraction)
 bool AWMissionSeedLayout::IsGeometryReady()
 {
 	return !IsValid(Rules) || Rules->PollGeometryReady();
+}
+
+bool AWMissionSeedLayout::PreparePlayerArrival(ACharacter* Player)
+{
+	if (bArrivalPrepared || !IsValid(Rules) || !Rules->UsesEntranceArrival())
+		return true;
+	if (!IsValid(Player) || !IsValid(Entry) || !AppliedExtraction.IsValid() ||
+		UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(GetWorld()))
+	{
+		UE_LOG(LogMissionPlacement, Error, TEXT("Arrival references or current navigation are not ready"));
+		return false;
+	}
+
+	const FTransform OriginalPlayer = Player->GetActorTransform();
+	FVector SafeFloor, SafeCenter;
+	const FVector OriginalFoot = Entry->GetActorLocation() - FVector(0, 0, Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	if (!WMissionPlacement::ProjectStandingPoint(*Player, OriginalFoot, SafeFloor, SafeCenter))
+	{
+		UE_LOG(LogMissionPlacement, Error, TEXT("Arrival original entry has no safe standing capsule foot=%s"), *OriginalFoot.ToString());
+		return false;
+	}
+	if (!WMissionPlacement::CompletePath(*Player, SafeFloor, AppliedExtraction->GetActorLocation()))
+	{
+		UE_LOG(LogMissionPlacement, Error, TEXT("Arrival original entry has no extraction path floor=%s exit=%s"),
+			*SafeFloor.ToString(), *AppliedExtraction->GetActorLocation().ToString());
+		return false;
+	}
+	if (!Rules->IsOutsideBoundary(SafeFloor, Player->GetCapsuleComponent()->GetScaledCapsuleRadius()))
+	{
+		UE_LOG(LogMissionPlacement, Error, TEXT("Arrival fallback entry is inside the outer perimeter"));
+		return false;
+	}
+	FTransform Arrival(Entry->GetActorRotation(), SafeCenter);
+	bool bEntrance = Rules->ResolveArrival(*Player, SafeFloor, Arrival);
+	Player->GetCharacterMovement()->StopMovementImmediately();
+	if (!Player->TeleportTo(Arrival.GetLocation(), Arrival.Rotator()) ||
+		!Player->GetActorLocation().Equals(Arrival.GetLocation(), 1.f))
+	{
+		// 도착 직전 충돌이 달라지면 먼저 검증한 기존 진입점으로 복구한다. 임의의 보정 위치를 채택하지 않는다.
+		Arrival = FTransform(Entry->GetActorRotation(), SafeCenter);
+		bEntrance = false;
+		if (!Player->TeleportTo(Arrival.GetLocation(), Arrival.Rotator()) ||
+			!Player->GetActorLocation().Equals(Arrival.GetLocation(), 1.f))
+		{
+			Player->SetActorTransform(OriginalPlayer, false, nullptr, ETeleportType::TeleportPhysics);
+			return false;
+		}
+	}
+	// 기준점은 도착 확정 때 고정한다. 선택 UI를 열거나 플레이어가 움직여도 후속 위치가 바뀌지 않는다.
+	AppliedFlowAnchors.Reset();
+	for (const auto& Definition : Rules->GetFlowAnchors())
+	{
+		FVector Point;
+		if (!Definition.AnchorId.IsNone() && !AppliedFlowAnchors.Contains(Definition.AnchorId) &&
+			Rules->ResolveFlowAnchor(Definition.AnchorId, *Player, Arrival, Point))
+		{
+			AppliedFlowAnchors.Add(Definition.AnchorId, Point);
+			UE_LOG(LogMissionPlacement, Log, TEXT("FlowAnchor Id=%s Floor=%s"), *Definition.AnchorId.ToString(), *Point.ToString());
+		}
+		else
+		{
+			UE_LOG(LogMissionPlacement, Warning, TEXT("FlowAnchor unavailable Id=%s; offer retains its legacy offset fallback"),
+				*Definition.AnchorId.ToString());
+		}
+	}
+	// PlayerStart는 기본 Static이다. 첫 출동의 런타임 도착점을 기록하는 경우에만 이동 가능하게 바꾼다.
+	Entry->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+	if (!Entry->SetActorLocationAndRotation(Arrival.GetLocation(), Arrival.Rotator(), false, nullptr, ETeleportType::TeleportPhysics))
+	{
+		Player->SetActorTransform(OriginalPlayer, false, nullptr, ETeleportType::TeleportPhysics);
+		AppliedFlowAnchors.Reset();
+		return false;
+	}
+	if (auto* PC = Cast<APlayerController>(Player->GetController()))
+	{
+		PC->SetControlRotation(Arrival.Rotator());
+		PC->ClientSetRotation(Arrival.Rotator(), true);
+	}
+	bArrivalPrepared = true;
+	UE_LOG(LogMissionPlacement, Log, TEXT("Arrival Layout=%s Entrance=%d Player=%s Center=%s Rotation=%s Extraction=%s"),
+		*LayoutId.ToString(), bEntrance, *GetNameSafe(Player), *Arrival.GetLocation().ToString(),
+		*Arrival.Rotator().ToString(), *AppliedExtraction->GetActorLocation().ToString());
+	return true;
+}
+
+bool AWMissionSeedLayout::FindFlowAnchor(FName Id, FVector& Out) const
+{
+	const auto* Point = AppliedFlowAnchors.Find(Id);
+	if (!Point)
+		return false;
+	Out = *Point;
+	return true;
 }
 
 bool AWMissionSeedLayout::ValidateAppliedNavigation() const
@@ -158,7 +257,7 @@ bool AWMissionSeedLayout::ValidateAppliedNavigation() const
 				*AppliedVariantId.ToString(), *Destination.GetName());
 			return false;
 		}
-		// 첫 미션의 진입·탈출은 같은 위치다. 동일 투영점은 별도 이동 없이 이미 도달한 상태다.
+		// 진입과 탈출은 별개 위치일 수 있다. 같은 투영점에 도착한 경우만 별도 이동이 필요 없다.
 		if (Start.Location.Equals(End.Location, 1.0))
 			return true;
 
