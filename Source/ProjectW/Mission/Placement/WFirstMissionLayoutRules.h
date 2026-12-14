@@ -14,6 +14,38 @@ class UWStatusEffectComponent;
 class UWFirePresentationComponent;
 class UNiagaraSystem;
 class UMaterialInterface;
+class ACharacter;
+
+/** 마당 또는 확정 도착 방향을 기준으로 편집하는 보행 기준점이다. 보상 획득 조건은 소유하지 않는다. */
+USTRUCT(BlueprintType)
+struct FWMissionFlowAnchor
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	FName AnchorId;
+
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	bool bRelativeToArrival = false;
+
+	/** X는 기준 방향의 가로다. Y는 마당에서 문 바깥, 도착점에서는 바라보는 방향이다. */
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	FVector2D YardOffset = FVector2D::ZeroVector;
+
+	UPROPERTY(EditAnywhere, Category = "Flow", meta = (ClampMin = "0"))
+	float SearchRadius = 600;
+
+	UPROPERTY(EditAnywhere, Category = "Flow", meta = (ClampMin = "0"))
+	float EncounterClearance = 650;
+
+	/** 시작과 후속 지점을 같은 초입에 놓지 않기 위한 공간 조건이다. 목표/처치 잠금은 아니다. */
+	UPROPERTY(EditAnywhere, Category = "Flow", meta = (ClampMin = "0"))
+	float MinimumArrivalTravel = 1400;
+
+	/** 접근 경로의 첫 교전 뒤이면서 마당까지 다음 교전이 남는 쉼터 후보만 사용한다. */
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	bool bBetweenEncounters = false;
+};
 
 /** 메시 피벗과 독립적인 실제 연결점이다. 원본 메시를 늘려 이음매를 숨기지 않는다. */
 USTRUCT(BlueprintType)
@@ -133,6 +165,19 @@ public:
 	bool ValidateGeneratedFireBindings() const;
 	const TArray<FWMissionRuleSubject>& GetSubjects() const { return Subjects; }
 
+	/** 최신 NavMesh에서 외곽 담장 대문의 바깥 접근로만 고른다. 적 거리와 보상 배치는 선정 조건이 아니다. */
+	bool ResolveArrival(const ACharacter& Player, const FVector& OriginalEntry, FTransform& Out) const;
+	bool UsesEntranceArrival() const { return bUseEntranceArrival; }
+	/** 중심뿐 아니라 이동 캡슐의 수평 반경도 외곽 담장 밖에 있어야 한다. */
+	bool IsOutsideBoundary(const FVector& Point, float Radius) const;
+	const FVector& GetOuterGateCenter() const { return OuterGateCenter; }
+	const FVector& GetOuterGateInward() const { return OuterGateInward; }
+	float GetArrivalStandOff() const { return ArrivalStandOff; }
+
+	/** 이름 없는 이전 보상은 이 조회를 사용하지 않는다. 공간 정의와 보상 후보/수명은 분리한다. */
+	bool ResolveFlowAnchor(FName Id, const ACharacter& Player, const FTransform& Arrival, FVector& Out) const;
+	const TArray<FWMissionFlowAnchor>& GetFlowAnchors() const { return FlowAnchors; }
+
 #if WITH_EDITOR
 	/** commandlet 검토에서도 실제 PCG 작업을 완료한다. 플레이/목표 보고를 실행하지 않는다. */
 	UFUNCTION(BlueprintCallable, Category = "Layout")
@@ -149,6 +194,25 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "Layout")
 	TArray<FWMissionRuleSubject> Subjects;
+
+	/** 기존 맵은 명시적으로 켜기 전까지 고정 PlayerStart를 유지한다. */
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	bool bUseEntranceArrival = false;
+
+	/** 외곽 대문으로부터 바깥쪽으로 떨어질 선호 거리다. */
+	UPROPERTY(EditAnywhere, Category = "Flow", meta = (ClampMin = "200"))
+	float ArrivalStandOff = 1000;
+
+	/** 전투 위치를 공간 비교에만 사용한다. AI 활성화·목표 진행은 기존 소유자가 결정한다. */
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	TArray<TObjectPtr<AActor>> FlowEncounters;
+
+	/** 초반 사용 구간으로 셀 일반 적이다. 안전거리 검사는 엘리트를 포함한 전체 FlowEncounters를 쓴다. */
+	UPROPERTY(EditAnywhere, Category = "Flow")
+	TArray<TObjectPtr<AActor>> FlowOpeningEncounters;
+
+	UPROPERTY(EditAnywhere, Category = "Flow", meta = (TitleProperty = "AnchorId"))
+	TArray<FWMissionFlowAnchor> FlowAnchors;
 
 	UPROPERTY(EditAnywhere, Category = "Modules")
 	FWMissionWallModule Straight;
@@ -226,6 +290,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Preview")
 	FVector OuterGateCenter = FVector::ZeroVector;
+
+	UPROPERTY(VisibleAnywhere, Category = "Preview")
+	FVector OuterGateInward = FVector::ZeroVector;
 
 	UPROPERTY(VisibleAnywhere, Category = "Preview")
 	TArray<FVector> Perimeter;

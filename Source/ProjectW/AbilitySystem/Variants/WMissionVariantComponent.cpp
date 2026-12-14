@@ -8,6 +8,8 @@
 #include "GameFramework/PlayerController.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
+#include "EngineUtils.h"
+#include "ProjectW/Mission/Placement/WMissionSeedLayout.h"
 
 void UWMissionVariantComponent::BeginMission(FGuid AttemptId, FName MissionId)
 {
@@ -77,8 +79,21 @@ void UWMissionVariantComponent::SpawnOffer(bool bUpgrade)
 		auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 		FNavLocation Point;
 		const FVector Start = GetOwner()->GetActorLocation();
-		const FVector Desired = MissionStart + Offer->StartOffset;
-		// 출발 지점 가까운 통행 가능한 바닥만 사용한다. 특수 오브젝트가 벽 안에 생기지 않는다.
+		FVector Desired = MissionStart + Offer->StartOffset;
+		bool bAnchored = false;
+		if (!Offer->PlacementAnchorId.IsNone())
+		{
+			// 좌표는 공간 소유자가 준비 때 고정한다. 공용 보상은 미션/전투 구역의 배치 규칙을 계산하지 않는다.
+			for (TActorIterator<AWMissionSeedLayout> It(GetWorld()); It; ++It)
+				if (It->FindFlowAnchor(Offer->PlacementAnchorId, Desired))
+				{
+					bAnchored = true;
+					break;
+				}
+			if (!bAnchored)
+				UE_LOG(LogWSkills, Warning, TEXT("MissionVariant anchor=%s unavailable; using StartOffset"), *Offer->PlacementAnchorId.ToString());
+		}
+		// 보상 자체는 보행을 막지 않는다. 준비 때 캡슐 여유를 확인한 기준점도 현재 완전 경로를 다시 검사한다.
 		if (!Nav || !Nav->ProjectPointToNavigation(Desired, Point, FVector(200, 200, 300)))
 		{
 			UE_LOG(LogWSkills, Error, TEXT("MissionVariant start reward has no navigation point"));
@@ -93,9 +108,11 @@ void UWMissionVariantComponent::SpawnOffer(bool bUpgrade)
 		FActorSpawnParameters Params;
 		Params.Owner = GetOwner();
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		Reward = GetWorld()->SpawnActor<AWSpellVariantPickup>(Class, Point.Location + FVector(0, 0, 40), FRotator::ZeroRotator, Params);
+		// 기준점은 실제 바닥 높이를 보유한다. NavMesh 셀의 높이 오차를 보상 외형에 다시 더하지 않는다.
+		const FVector SpawnFloor = bAnchored ? Desired : Point.Location;
+		Reward = GetWorld()->SpawnActor<AWSpellVariantPickup>(Class, SpawnFloor + FVector(0, 0, 40), FRotator::ZeroRotator, Params);
 		UE_LOG(LogWSkills, Log, TEXT("MissionVariant offer=%s attempt=%s candidates=%d reward=%s location=%s"),
-			*RowId.ToString(), *Attempt.ToString(), Candidates.Num(), *GetNameSafe(Reward.Get()), *Point.Location.ToString());
+			*RowId.ToString(), *Attempt.ToString(), Candidates.Num(), *GetNameSafe(Reward.Get()), *SpawnFloor.ToString());
 		return;
 	}
 }

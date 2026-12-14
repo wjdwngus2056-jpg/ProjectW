@@ -11,6 +11,7 @@
 #include "Engine/LocalPlayer.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -315,7 +316,7 @@ bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definiti
 		return false;
 	}
 
-	// 진입과 탈출 지점은 미션 맵에 고정하며 기존 선택·상호작용 경로를 사용한다.
+	// 탈출은 기존 정의/Actor를 유지한다. 진입 위치만 기하 준비 후 레이아웃에서 확정할 수 있다.
 	const AWMissionExtractionPoint* Extraction = nullptr;
 	for (TActorIterator<AWMissionExtractionPoint> It(GetWorld()); It; ++It)
 	{
@@ -332,7 +333,7 @@ bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definiti
 		return false;
 	}
 
-	if (!Layout->TryApply(Seed, *Extraction))
+	if (!Layout->TryApply(Seed, Extraction))
 		return false;
 
 	PendingLayout = Layout;
@@ -379,6 +380,14 @@ void AWMissionGameMode::PollPlacementNavigation()
 	// 빌드 직후 남은 dirty modifier까지 반영한 뒤 경로를 검증한다. 저장 NavMesh를 근거로 시작하지 않는다.
 	if (UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(GetWorld()))
 		return;
+	// Pawn은 월드 시작 때 이미 생성됐다. 연출/입력/AI/초회 보상 전에 현재 지형의 도착점으로 한 번 맞춘다.
+	auto* PC = GetWorld()->GetFirstPlayerController();
+	if (!PendingLayout->PreparePlayerArrival(PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr))
+	{
+		UE_LOG(LogTemp, Error, TEXT("MissionLayout could not prepare a collision-safe player arrival"));
+		Fail();
+		return;
+	}
 	if (!PendingLayout->ValidateAppliedNavigation())
 	{
 		Fail();

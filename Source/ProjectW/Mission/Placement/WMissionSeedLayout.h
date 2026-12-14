@@ -9,6 +9,7 @@
 class ATargetPoint;
 class APlayerStart;
 class AWFirstMissionLayoutRules;
+class ACharacter;
 
 USTRUCT(BlueprintType)
 struct FWMissionPlacementMove
@@ -50,12 +51,22 @@ public:
 	FName GetLayoutId() const { return LayoutId; }
 
 	/** 구역과 목표를 한 번만 배치한다. 이 성공만으로 플레이를 열면 안 된다. */
-	bool TryApply(int32 Seed, const AActor& Extraction);
+	UFUNCTION(BlueprintCallable, Category = "Placement")
+	bool TryApply(int32 Seed, const AActor* Extraction);
 
 	/** GameMode가 기하 등록·빌드 완료를 확인한 뒤 실제 배치 위치의 완전 경로를 검사한다. */
+	UFUNCTION(BlueprintCallable, Category = "Placement")
 	bool ValidateAppliedNavigation() const;
 	/** 규칙 조립과 PCG 장식이 끝나기 전에는 NavMesh 시작 빌드를 요청하지 않는다. */
 	bool IsGeometryReady();
+
+	/** 준비 단계에서 최신 기하를 확인한 뒤 한 번만 PlayerStart와 실제 Pawn의 위치/방향을 맞춘다. */
+	UFUNCTION(BlueprintCallable, Category = "Placement")
+	bool PreparePlayerArrival(ACharacter* Player);
+
+	/** 레이아웃이 확인한 기준점이다. 보상은 ID만 참조하며 현재 시도의 좌표를 복사한다. */
+	UFUNCTION(BlueprintCallable, Category = "Placement")
+	bool FindFlowAnchor(FName Id, FVector& Out) const;
 
 	/** 배열 순서와 무관한 시드 재현/에디터 검토용 조회다. 잘못된 정의는 None을 반환한다. */
 	UFUNCTION(BlueprintPure, Category = "Placement")
@@ -65,7 +76,7 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Placement")
 	FName LayoutId = NAME_None;
 
-	/** 고정된 진입점에서 각 후보까지 이어지는 보행 경로를 확인한다. */
+	/** 현재 시도의 진입점이다. 탈출 Actor의 위치와 독립적으로 검증한다. */
 	UPROPERTY(EditAnywhere, Category = "Placement")
 	TObjectPtr<APlayerStart> Entry;
 
@@ -78,4 +89,6 @@ private:
 
 	FName AppliedVariantId;
 	TWeakObjectPtr<const AActor> AppliedExtraction;
+	TMap<FName, FVector> AppliedFlowAnchors;
+	bool bArrivalPrepared = false;
 };

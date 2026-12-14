@@ -12,6 +12,7 @@
 #include "Components/Button.h"
 #include "Components/PanelWidget.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "UnrealClient.h"
@@ -33,6 +34,9 @@
 #include "ProjectW/FireStation/Framework/WFireStationGameMode.h"
 #include "ProjectW/Mission/Framework/WMissionGameMode.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
+#include "ProjectW/Mission/Placement/WMissionSeedLayout.h"
+#include "ProjectW/Mission/Placement/WFirstMissionLayoutRules.h"
+#include "GameFramework/PlayerStart.h"
 #include "ProjectW/Systems/Progression/WPlayerProgression.h"
 #include "ProjectW/UI/Rewards/WRuneRewardWidget.h"
 
@@ -89,13 +93,15 @@ namespace
 				Button->OnClicked.Broadcast();
 				return true;
 			};
-			auto OpenReward = [&]()
+			auto OpenReward = [&](bool bKeepArrival = false)
 			{
 				for (TActorIterator<AWSpellVariantPickup> It(World); It; ++It)
 					if (It->GetOwner() == Player && !It->IsActorBeingDestroyed())
 					{
 						Reward = *It;
-						Player->SetActorLocation(It->GetActorLocation() + FVector(-90, 0, 70), false, nullptr, ETeleportType::TeleportPhysics);
+						if (!bKeepArrival)
+							Player->SetActorLocation(It->GetActorLocation() + FVector(0, 0,
+								Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 37.5f), false, nullptr, ETeleportType::TeleportPhysics);
 						Test->TestTrue(TEXT("Reward is on reachable navigation floor"), It->CanInteract(Player));
 						auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer());
 						Input->InjectInputForAction(PC->InteractionAction, FInputActionValue(true), {}, {});
@@ -127,7 +133,27 @@ namespace
 				Test->TestTrue(TEXT("New attempt has independent selection state"), State->GetAttemptId() != PreviousAttempt && !Skills->FindMissionUpgrade(Base));
 				PreviousAttempt = State->GetAttemptId();
 				MissionOrigin = Player->GetActorLocation();
-				if (!OpenReward())
+				TActorIterator<AWFirstMissionLayoutRules> Rules(World);
+				if (!Test->TestTrue(TEXT("Actual starting Pawn is outside the outer wall near its gate"), !!Rules &&
+					Rules->IsOutsideBoundary(MissionOrigin, Player->GetCapsuleComponent()->GetScaledCapsuleRadius()) &&
+					FVector::DistSquared2D(MissionOrigin, Rules->GetOuterGateCenter()) <= FMath::Square(Rules->GetArrivalStandOff() + 250.f) &&
+					FVector::DotProduct(MissionOrigin - Rules->GetOuterGateCenter(), Rules->GetOuterGateInward()) < -(Rules->GetArrivalStandOff() - 150.f)))
+					return true;
+				TActorIterator<AWMissionSeedLayout> Layout(World);
+				TActorIterator<APlayerStart> Entry(World);
+				FVector InitialOffer, FollowupOffer;
+				if (!Test->TestTrue(TEXT("Arrival and reward anchors are prepared before gameplay"), !!Layout && !!Entry &&
+					Layout->FindFlowAnchor(TEXT("FirstMission.EntryVariant"), InitialOffer) &&
+					Layout->FindFlowAnchor(TEXT("FirstMission.UpgradeRest"), FollowupOffer)))
+					return true;
+				Test->TestTrue(TEXT("Actual starting Pawn matches the relocated PlayerStart"),
+					FVector::DistSquared(MissionOrigin, Entry->GetActorLocation()) < FMath::Square(5.f));
+				Test->TestTrue(TEXT("Initial F offer is reachable without moving the starting Pawn"),
+					FVector::DistSquared2D(MissionOrigin, InitialOffer) < FMath::Square(230.f) &&
+					Rules->IsOutsideBoundary(InitialOffer, Player->GetCapsuleComponent()->GetScaledCapsuleRadius()));
+				Test->TestTrue(TEXT("Follow-up reward occupies a separate encounter rest location"),
+					FVector::DistSquared2D(MissionOrigin, FollowupOffer) > FMath::Square(650.f));
+				if (!OpenReward(true))
 					return false;
 				Next(2);
 			}
@@ -140,6 +166,17 @@ namespace
 				if (!Click(bChannel ? 1 : 0))
 					return true;
 				Test->TestFalse(TEXT("Consumed first reward rejected"), Session->TryChoose(OldId, Variant));
+				for (TActorIterator<AWSpellVariantPickup> It(World); It; ++It)
+				{
+					if (It->GetOwner() == Player && !It->IsActorBeingDestroyed())
+					{
+						TActorIterator<AWMissionSeedLayout> Layout(World);
+						FVector Expected;
+						Test->TestTrue(TEXT("Follow-up spawns immediately at the fixed layout anchor"), !!Layout &&
+							Layout->FindFlowAnchor(TEXT("FirstMission.UpgradeRest"), Expected) &&
+							It->GetActorLocation().Equals(Expected + FVector(0, 0, 40), 1.f));
+					}
+				}
 				if (!Test->TestTrue(TEXT("Follow-up offer spawned only after variant choice"), OpenReward()))
 					return true;
 				Next(3);

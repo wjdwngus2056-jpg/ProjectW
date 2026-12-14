@@ -81,6 +81,10 @@ struct PROJECTW_API FWSpellVariantOffer : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	FVector StartOffset = FVector(130, 0, 0);
+
+	/** 레이아웃이 현재 시도에서 확인한 공간 ID다. 미지정/이전 미션은 StartOffset을 사용한다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName PlacementAnchorId;
 };
 
 /** 정의 위치만 설정에 보관한다. 선택 상태는 Pawn과 SkillComponent가 미션 동안 소유한다. */
