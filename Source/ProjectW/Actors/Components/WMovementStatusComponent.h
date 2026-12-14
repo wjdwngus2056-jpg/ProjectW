@@ -12,4 +12,22 @@ class PROJECTW_API UWStatusCharacterMovement : public UCharacterMovementComponen
 
 public:
 	virtual float GetMaxSpeed() const override;
+
+	/** 스킬의 준비·이동·회복 동안 경로 추종과 이동 입력을 잠근다. 소유 객체/실행 ID가 모두 맞아야 해제한다. */
+	bool BeginActionMovement(UObject* Source, uint64 ExecutionId);
+	bool OwnsActionMovement(const UObject* Source, uint64 ExecutionId) const;
+	bool HasActionMovement() const { return ActionSource.IsValid(); }
+	bool MoveAction(const UObject* Source, uint64 ExecutionId, const FVector& Delta, FHitResult& Hit);
+	void EndActionMovement(const UObject* Source, uint64 ExecutionId);
+
+protected:
+	virtual void PhysCustom(float DeltaTime, int32 Iterations) override;
+	virtual void PhysicsRotation(float DeltaTime) override;
+
+private:
+	// 강한 순환 참조 없이 실행 주체의 수명만 확인한다. 다른 이동 모드 변경은 복원으로 덮어쓰지 않는다.
+	TWeakObjectPtr<UObject> ActionSource;
+	uint64 ActionExecutionId = 0;
+	EMovementMode PreviousActionMode = MOVE_Walking;
+	static constexpr uint8 ActionCustomMode = 1;
 };

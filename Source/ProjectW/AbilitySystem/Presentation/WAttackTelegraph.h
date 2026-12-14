@@ -9,7 +9,8 @@ enum class EWAttackShape : uint8
 {
 	Circle,
 	Box,
-	SweptSphere
+	SweptSphere,
+	Sector
 };
 
 UENUM(BlueprintType)
@@ -36,7 +37,7 @@ struct PROJECTW_API FWAttackFootprint
 	UPROPERTY(BlueprintReadOnly, Category = "Attack")
 	FRotator Rotation = FRotator::ZeroRotator;
 
-	/** Circle: X=반경, Z=반높이. Box: XYZ=반크기. SweptSphere: X=비행 거리, Y=충돌 구 반경. */
+	/** Circle: X=반경, Z=반높이. Box: XYZ=반크기. SweptSphere: X=비행 거리, Y=충돌 구 반경. Sector: X=반경, Y=반각, Z=반높이. */
 	UPROPERTY(BlueprintReadOnly, Category = "Attack")
 	FVector Extent = FVector::ZeroVector;
 

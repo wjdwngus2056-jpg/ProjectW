@@ -5,7 +5,7 @@
 #include "BTTask_WAction.generated.h"
 
 UENUM(BlueprintType)
-enum class EWAIAction : uint8 { EngageHostile, FollowLeader, Idle };
+enum class EWAIAction : uint8 { EngageHostile, FollowLeader, Idle, WatchHostile };
 
 /** 트리 순서가 역할별 우선순위다. 공통 Controller에 의도만 요청하고 다음 선택까지 짧게 기다린다. */
 UCLASS()

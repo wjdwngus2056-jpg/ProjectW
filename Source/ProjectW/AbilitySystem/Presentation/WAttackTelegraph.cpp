@@ -30,6 +30,18 @@ namespace
 					Center + Area.Rotation.RotateVector(Corners[(Index + 1) % 4]), Color, false, -1, 0, 3);
 			}
 		}
+		else if (Area.Shape == EWAttackShape::Sector)
+		{
+			FVector Previous = Center;
+			for (int32 Index = 0; Index <= 24; ++Index)
+			{
+				const float Angle = FMath::Lerp(-Area.Extent.Y, Area.Extent.Y, Index / 24.f);
+				const FVector Point = Center + (Area.Rotation + FRotator(0, Angle, 0)).Vector() * Area.Extent.X;
+				DrawDebugLine(World, Previous, Point, Color, false, -1, 0, 3);
+				Previous = Point;
+			}
+			DrawDebugLine(World, Previous, Center, Color, false, -1, 0, 3);
+		}
 		else
 		{
 			const FVector End = Center + Area.Rotation.Vector() * Area.Extent.X;
@@ -55,6 +67,11 @@ bool FWAttackFootprint::ContainsActorCenter(const FVector& Point) const
 	if (Shape == EWAttackShape::Box)
 	{
 		return FMath::Abs(Local.X) <= Extent.X && FMath::Abs(Local.Y) <= Extent.Y && FMath::Abs(Local.Z) <= Extent.Z;
+	}
+	if (Shape == EWAttackShape::Sector)
+	{
+		return FMath::Abs(Local.Z) <= Extent.Z && Local.SizeSquared2D() <= FMath::Square(Extent.X) &&
+			(Local.SizeSquared2D() <= UE_KINDA_SMALL_NUMBER || Local.GetSafeNormal2D().X >= FMath::Cos(FMath::DegreesToRadians(Extent.Y)));
 	}
 
 	return FMath::PointDistToSegmentSquared(Local, FVector::ZeroVector, FVector(Extent.X, 0, 0)) <= FMath::Square(Extent.Y);

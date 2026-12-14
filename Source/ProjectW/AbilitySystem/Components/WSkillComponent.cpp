@@ -7,6 +7,7 @@
 #include "GameFramework/Actor.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Actors/Components/WMovementStatusComponent.h"
 #include "ProjectW/Items/Data/WItemDefinition.h"
 #include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
 #include "ProjectW/AbilitySystem/Progression/WCircleLoadoutRules.h"
@@ -163,6 +164,12 @@ FWAbilityRequestResult UWSkillComponent::ActivateInstance(UWAbility* Ability, co
 	if (!IsValid(Ability))
 	{
 		return { EWAbilityRequestStatus::EmptySlot, 0 };
+	}
+	// 이동 실행의 준비·돌진·회복 동안 다른 스킬 요청이 이동 소유권을 겹쳐 잡지 않게 한다.
+	const auto* Movement = GetOwner()->FindComponentByClass<UWStatusCharacterMovement>();
+	if (Movement && Movement->HasActionMovement())
+	{
+		return { EWAbilityRequestStatus::AlreadyActive, 0 };
 	}
 	if (GetWorld()->GetTimeSeconds() < ActionRecoveryUntil)
 		return { EWAbilityRequestStatus::Unavailable, 0 };

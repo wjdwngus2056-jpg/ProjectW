@@ -151,7 +151,8 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		if (!IsValid(S.Subject) || Unique.Contains(S.Subject) || S.Subject->GetWorld() != GetWorld() ||
 			S.Subject->IsA<APlayerStart>() || S.Subject->IsA<AWMissionExtractionPoint>() || S.Subject == this ||
 			!S.Subject->GetRootComponent() || S.Subject->GetRootComponent()->Mobility != EComponentMobility::Movable ||
-			S.YardOffset.ContainsNaN())
+			S.YardOffset.ContainsNaN() || !FMath::IsFinite(S.EncounterClearance) || S.EncounterClearance < 0 ||
+			S.EncounterYardOffset.ContainsNaN())
 			return Fail(TEXT("Invalid/repeated/fixed mission subject"));
 		Unique.Add(S.Subject);
 	}
@@ -328,7 +329,8 @@ void AWFirstMissionLayoutRules::PrepareDecoration(int32 Seed, const FBox& YardBo
 			!IsInsideMissionPerimeter(Point, Perimeter) ||
 			GeneratedMeshes.ContainsByPredicate([&](const UStaticMeshComponent* M) { return M->Bounds.GetBox().ExpandBy(Margin).IsInsideOrOn(Point + FVector(0, 0, 40)); }) ||
 			FVector::DistSquared2D(Point, GateCenter) < FMath::Square(400 + Radius) ||
-			Subjects.ContainsByPredicate([&](const auto& S) { return FVector::DistSquared2D(Point, S.Subject->GetActorLocation()) < FMath::Square(200 + Margin); }) ||
+			// 교전 자리의 PCG 장식도 동일한 여유를 비워 예고 시야와 횡이동 공간을 보존한다.
+			Subjects.ContainsByPredicate([&](const auto& S) { return FVector::DistSquared2D(Point, S.Subject->GetActorLocation()) < FMath::Square(FMath::Max(200.f, S.EncounterClearance) + Margin); }) ||
 			DecorationPoints.ContainsByPredicate([&](const FTransform& T) { return FVector::DistSquared2D(Point, T.GetLocation()) < FMath::Square(2 * Radius + 40); }))
 			continue;
 		bool bClear = true;
