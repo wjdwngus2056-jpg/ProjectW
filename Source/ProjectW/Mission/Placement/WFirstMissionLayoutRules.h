@@ -80,6 +80,13 @@ struct FWMissionRuleSubject
 	/** 원본 목표·소품은 외곽 공간을 확보한다. 추가 무리는 완성된 기존 구역 안에서만 배치한다. */
 	UPROPERTY(EditAnywhere, Category = "Subject")
 	bool bExpandBoundary = true;
+
+	/** 0이면 기존 배치다. 지정하면 기존 외곽/다른 대상 배치 후 이 대상만 빈 교전 공간으로 옮긴다. */
+	UPROPERTY(EditAnywhere, Category = "Subject", meta = (ClampMin = "0"))
+	float EncounterClearance = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Subject", meta = (EditCondition = "EncounterClearance > 0"))
+	FVector2D EncounterYardOffset = FVector2D::ZeroVector;
 };
 
 USTRUCT(BlueprintType)

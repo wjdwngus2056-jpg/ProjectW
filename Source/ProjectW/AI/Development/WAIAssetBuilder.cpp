@@ -5,17 +5,109 @@
 #include "BehaviorTree/BlackboardData.h"
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
 #include "BehaviorTree/Composites/BTComposite_Selector.h"
+#include "BehaviorTree/Decorators/BTDecorator_Blackboard.h"
+#include "ProjectW/AI/Services/BTService_WAwareness.h"
 #include "BehaviorTreeGraph.h"
+#include "BehaviorTreeGraphNode.h"
+#include "BehaviorTreeGraphNode_Decorator.h"
 #include "EdGraph/EdGraphSchema.h"
 #include "Builders/CubeBuilder.h"
 #include "Components/BrushComponent.h"
 #include "Model.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UnrealType.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationData.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
 #endif
+
+bool UWAIAssetBuilder::BuildAwarenessTree(UBehaviorTree* Tree, UBlackboardData* Board)
+{
+#if WITH_EDITOR
+	if (!Tree || !Board)
+		return false;
+	Tree->Modify();
+	Board->Modify();
+	Board->Keys.Empty();
+	for (const FName Name : {FName(TEXT("HostileTarget")), FName(TEXT("AlertTarget")), FName(TEXT("FollowLeader"))})
+	{
+		FBlackboardEntry Entry;
+		Entry.EntryName = Name;
+		auto* Type = NewObject<UBlackboardKeyType_Object>(Board);
+		Type->BaseClass = AActor::StaticClass();
+		Entry.KeyType = Type;
+		Board->Keys.Add(Entry);
+	}
+	Tree->BlackboardAsset = Board;
+	auto* Root = NewObject<UBTComposite_Selector>(Tree);
+	Root->NodeName = TEXT("Combat > Alert > Idle");
+	Root->Services.Add(NewObject<UBTService_WAwareness>(Tree));
+	Tree->RootNode = Root;
+	TArray<TPair<UBTTask_WAction*, UBTDecorator_Blackboard*>> Conditions;
+	for (const EWAIAction Action : {EWAIAction::EngageHostile, EWAIAction::WatchHostile, EWAIAction::Idle})
+	{
+		auto* Task = NewObject<UBTTask_WAction>(Tree);
+		Task->Action = Action;
+		Task->NodeName = Action == EWAIAction::EngageHostile ? TEXT("Engage confirmed hostile") :
+			Action == EWAIAction::WatchHostile ? TEXT("Watch nearby hostile") : TEXT("Idle");
+		FBTCompositeChild Child;
+		Child.ChildTask = Task;
+		if (Action != EWAIAction::Idle)
+		{
+			auto* Condition = NewObject<UBTDecorator_Blackboard>(Tree);
+			// 런타임 분기를 새로 만들지 않고 엔진의 표준 Blackboard 조건을 에디터 속성으로 구성한다.
+			auto* KeyProperty = FindFProperty<FStructProperty>(Condition->GetClass(), TEXT("BlackboardKey"));
+			auto* Selector = KeyProperty->ContainerPtrToValuePtr<FBlackboardKeySelector>(Condition);
+			Selector->SelectedKeyName = Action == EWAIAction::EngageHostile ? TEXT("HostileTarget") : TEXT("AlertTarget");
+			Selector->ResolveSelectedKey(*Board);
+			FindFProperty<FByteProperty>(Condition->GetClass(), TEXT("FlowAbortMode"))->SetPropertyValue_InContainer(Condition, EBTFlowAbortMode::Both);
+			FindFProperty<FByteProperty>(Condition->GetClass(), TEXT("BasicOperation"))->SetPropertyValue_InContainer(Condition, EBasicKeyOperation::Set);
+			FindFProperty<FByteProperty>(Condition->GetClass(), TEXT("OperationType"))->SetPropertyValue_InContainer(Condition, EBasicKeyOperation::Set);
+			Condition->BuildDescription();
+			Conditions.Emplace(Task, Condition);
+		}
+		Root->Children.Add(Child);
+	}
+	auto* Graph = NewObject<UBehaviorTreeGraph>(Tree);
+	Tree->BTGraph = Graph;
+	// 서비스 부착이 중간 UpdateAsset을 호출하면 아직 연결하지 않은 자식이 임시 객체로 제거된다.
+	// 전체 그래프가 완성된 뒤 한 번만 컴파일하여 저장 참조를 유지한다.
+	Graph->LockUpdates();
+	Graph->GetSchema()->CreateDefaultNodesForGraph(*Graph);
+	Graph->OnCreated();
+	// 엔진의 누락 Decorator 복원은 인스턴스 지정 전에 오류 검사를 호출한다. 유효한 인스턴스를 먼저 연결한다.
+	const auto GraphNodes = Graph->Nodes;
+	for (UEdGraphNode* Node : GraphNodes)
+	{
+		auto* Parent = Cast<UBehaviorTreeGraphNode>(Node);
+		if (!Parent)
+			continue;
+		for (const auto& Condition : Conditions)
+		{
+			if (Parent->NodeInstance == Condition.Key)
+			{
+				auto* GraphCondition = NewObject<UBehaviorTreeGraphNode_Decorator>(Graph);
+				GraphCondition->NodeInstance = Condition.Value;
+				Parent->AddSubNode(GraphCondition, Graph);
+			}
+		}
+	}
+	Graph->UnlockUpdates();
+	Board->MarkPackageDirty();
+	Tree->MarkPackageDirty();
+	if (!Tree->RootNode || Tree->RootNode->Children.Num() != 3 || Tree->RootNode->Services.Num() != 1)
+		return false;
+	for (const FBTCompositeChild& Child : Tree->RootNode->Children)
+	{
+		if (!IsValid(Child.ChildTask) || Child.ChildTask->HasAnyFlags(RF_Transient))
+			return false;
+	}
+	return Tree->RootNode->Children[0].Decorators.Num() == 1 && Tree->RootNode->Children[1].Decorators.Num() == 1;
+#else
+	return false;
+#endif
+}
 
 bool UWAIAssetBuilder::BuildPrototypeTree(UBehaviorTree* Tree, UBlackboardData* Board, const TArray<EWAIAction>& Priorities)
 {

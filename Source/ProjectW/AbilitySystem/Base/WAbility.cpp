@@ -171,6 +171,14 @@ void UWAbility::UpdateAttackTelegraphSubAreas(int32 TelegraphId, const TArray<FW
 	}
 }
 
+void UWAbility::FinishAttackTelegraphs()
+{
+	if (IsCommittedExecution(GetActiveExecutionId()))
+	{
+		CastChecked<UWSkillComponent>(GetOuter())->EndTelegraphs(GetActiveExecutionId(), false);
+	}
+}
+
 void UWAbility::FinishAbility(uint64 ExecutionId, bool bCancelled)
 {
 	if (ExecutionId == 0 || ExecutionId != ActiveContext.ExecutionId ||

@@ -2,6 +2,8 @@
 #include "WAIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "BrainComponent.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/World.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
@@ -11,6 +13,7 @@
 #include "ProjectW/Actors/AI/WAICharacter.h"
 #include "ProjectW/Actors/Components/WCombatTeamComponent.h"
 #include "ProjectW/Actors/Components/WHealthComponent.h"
+#include "ProjectW/Actors/Components/WMovementStatusComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/AbilitySystem/Combat/WCombatQueries.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
@@ -42,14 +45,27 @@ void AWAIController::StartAgent()
 
 	if (!Profile || !Profile->BehaviorTree || !Agent->IsAgentEnabled())
 		return;
+	if (Profile->bUseProximityAwareness &&
+		(!FMath::IsFinite(Profile->CombatEnterRadius) || Profile->CombatEnterRadius <= 0 ||
+		 !FMath::IsFinite(Profile->AlertRadius) || Profile->AlertRadius < Profile->CombatEnterRadius ||
+		 !FMath::IsFinite(Profile->CombatExitRadius) || Profile->CombatExitRadius < Profile->AlertRadius ||
+		 !FMath::IsFinite(Profile->AlertTurnRate) || Profile->AlertTurnRate <= 0))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Invalid awareness distance/turn settings: %s"), *GetNameSafe(Agent));
+		return;
+	}
 
 	// 동일 Controller가 몬스터와 NPC 모두 프로필의 시야·관계·트리를 사용한다.
 	SetGenericTeamId(FGenericTeamId(Profile->TeamId));
-	Sight->SightRadius = FMath::Max(100.0f, Profile->SightRadius);
-	Sight->LoseSightRadius = Sight->SightRadius + 200;
-	Sight->PeripheralVisionAngleDegrees = FMath::Clamp(Profile->SightHalfAngle, 0.0f, 180.0f);
+	Sight->SightRadius = Profile->bUseProximityAwareness ? Profile->AlertRadius : FMath::Max(100.0f, Profile->SightRadius);
+	Sight->LoseSightRadius = Profile->bUseProximityAwareness ? Profile->CombatExitRadius : Sight->SightRadius + 200;
+	Sight->PeripheralVisionAngleDegrees = Profile->bUseProximityAwareness ? 180 : FMath::Clamp(Profile->SightHalfAngle, 0.0f, 180.0f);
 	Senses->ConfigureSense(*Sight);
 	Senses->SetSenseEnabled(UAISense_Sight::StaticClass(), true);
+	// 실제 승인된 피해만 반응한다. 후방 공격도 다음 시야 갱신을 기다리며 무반응으로 남지 않는다.
+	auto* Health = Agent->FindComponentByClass<UWHealthComponent>();
+	Health->OnDamaged.RemoveAll(this);
+	Health->OnDamaged.AddUObject(this, &ThisClass::HandleDamaged);
 	if (!RunBehaviorTree(Profile->BehaviorTree))
 	{
 		UE_LOG(LogTemp, Error, TEXT("Combat AI cannot run profile tree: %s"), *GetNameSafe(Agent));
@@ -66,6 +82,15 @@ void AWAIController::StopAgent()
 	StopMovement();
 	ClearFocus(EAIFocusPriority::Gameplay);
 	MoveTarget.Reset();
+	AlertTarget.Reset();
+	CombatTarget.Reset();
+	DamageTarget.Reset();
+	DamageKnownUntil = 0;
+	if (GetPawn())
+	{
+		if (auto* Health = GetPawn()->FindComponentByClass<UWHealthComponent>())
+			Health->OnDamaged.RemoveAll(this);
+	}
 	Senses->SetSenseEnabled(UAISense_Sight::StaticClass(), false);
 	Senses->ForgetAll();
 
@@ -73,7 +98,10 @@ void AWAIController::StopAgent()
 		BrainComponent->StopLogic(TEXT("Agent disabled or dead"));
 
 	if (GetBlackboardComponent())
+	{
 		GetBlackboardComponent()->ClearValue(TEXT("HostileTarget"));
+		GetBlackboardComponent()->ClearValue(TEXT("AlertTarget"));
+	}
 }
 
 void AWAIController::OnUnPossess()
@@ -104,6 +132,11 @@ void AWAIController::SetFollowLeader(AActor* Leader)
 
 AActor* AWAIController::RefreshHostileTarget()
 {
+	if (const auto* Agent = Cast<AWAICharacter>(GetPawn()); Agent && Agent->GetProfile() && Agent->GetProfile()->bUseProximityAwareness)
+	{
+		UpdateAwareness();
+		return CombatTarget.Get();
+	}
 	TArray<AActor*> Seen;
 	Senses->GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), Seen);
 	AActor* Best = nullptr;
@@ -128,6 +161,135 @@ AActor* AWAIController::RefreshHostileTarget()
 	return Best;
 }
 
+void AWAIController::HandleDamaged(float Amount, AActor* Source)
+{
+	const auto* Agent = Cast<AWAICharacter>(GetPawn());
+	if (!Agent || !Agent->IsAgentEnabled() || !Agent->GetProfile()->bUseProximityAwareness ||
+		!WCombatQueries::IsLivingHostile(Agent, Source) || Agent->GetDistanceTo(Source) > Agent->GetProfile()->CombatExitRadius)
+		return;
+
+	DamageTarget = Source;
+	DamageKnownUntil = GetWorld()->GetTimeSeconds() + 1;
+	UpdateAwareness();
+}
+
+void AWAIController::UpdateAwareness()
+{
+	const auto* Agent = Cast<AWAICharacter>(GetPawn());
+	const auto* Profile = Agent ? Agent->GetProfile() : nullptr;
+	if (!Agent || !Agent->IsAgentEnabled() || !Profile || !Profile->bUseProximityAwareness || !GetBlackboardComponent())
+		return;
+
+	TArray<AActor*> Seen;
+	Senses->GetCurrentlyPerceivedActors(UAISense_Sight::StaticClass(), Seen);
+	// 근접 경계는 제한된 구체 질의로 후방까지 보완한다. 엔진 시야각의 정확한 180도 경계도 놓치지 않는다.
+	const float QueryRadius = CombatTarget.IsValid() ? Profile->CombatExitRadius : Profile->AlertRadius;
+	TArray<FOverlapResult> Nearby;
+	GetWorld()->OverlapMultiByObjectType(Nearby, Agent->GetActorLocation(), FQuat::Identity,
+		FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(QueryRadius),
+		FCollisionQueryParams(SCENE_QUERY_STAT(WAIAwareness), false, Agent));
+	for (const auto& Hit : Nearby)
+		if (AActor* Candidate = Hit.GetActor())
+			Seen.AddUnique(Candidate);
+	if (GetWorld()->GetTimeSeconds() < DamageKnownUntil && DamageTarget.IsValid())
+		Seen.AddUnique(DamageTarget.Get());
+	else
+		DamageTarget.Reset();
+	auto IsVisibleHostile = [&](AActor* Target)
+	{
+		// 인지 갱신 사이에 생긴 엄폐도 재검사한다. 바라보기/추적을 벽 너머 실제 위치 조회로 대신하지 않는다.
+		return Seen.Contains(Target) && WCombatQueries::IsLivingHostile(Agent, Target) &&
+			WCombatQueries::HasClearPath(Agent, Target->GetActorLocation(), Target);
+	};
+	AActor* Combat = CombatTarget.Get();
+	if (!IsVisibleHostile(Combat) || Agent->GetDistanceTo(Combat) > Profile->CombatExitRadius)
+		Combat = nullptr;
+	AActor* Alert = Combat;
+	double Nearest = MAX_dbl;
+	if (!Combat)
+	{
+		for (AActor* Candidate : Seen)
+		{
+			if (!IsVisibleHostile(Candidate))
+				continue;
+			const float Distance = Agent->GetDistanceTo(Candidate);
+			const bool bDamagedBy = Candidate == DamageTarget.Get() && Distance <= Profile->CombatExitRadius;
+			if ((Distance <= Profile->AlertRadius || bDamagedBy) && Distance < Nearest)
+			{
+				Nearest = Distance;
+				Alert = Candidate;
+			}
+		}
+		if (Alert && (Nearest <= Profile->CombatEnterRadius || Alert == DamageTarget.Get()))
+			Combat = Alert;
+	}
+	if (AlertTarget.Get() != Alert || CombatTarget.Get() != Combat)
+	{
+		UE_LOG(LogTemp, Log, TEXT("AI Awareness Agent=%s State=%s Target=%s"), *GetNameSafe(Agent),
+			Combat ? TEXT("Combat") : Alert ? TEXT("Alert") : TEXT("Idle"), *GetNameSafe(Alert));
+	}
+	AlertTarget = Alert;
+	CombatTarget = Combat;
+	GetBlackboardComponent()->SetValueAsObject(TEXT("AlertTarget"), Alert);
+	GetBlackboardComponent()->SetValueAsObject(TEXT("HostileTarget"), Combat);
+}
+
+bool AWAIController::RequestAttack(AWAICharacter* Agent, AActor* Target, const UWAbility* Ability)
+{
+	FWAbilityContext Request;
+	Request.TargetActor = Target;
+	const float Hold = Agent->GetProfile()->SkillHoldSeconds;
+	Request.MaxHoldSeconds = FMath::IsFinite(Hold) ? FMath::Max(0.1f, Hold) : 1.5f;
+	Request.AimDirection = (Target->GetActorLocation() - Agent->GetActorLocation()).GetSafeNormal2D();
+	if (Request.AimDirection.IsNearlyZero())
+		Request.AimDirection = Agent->GetActorForwardVector();
+	else
+		Agent->SetActorRotation(Request.AimDirection.Rotation());
+	return Agent->FindComponentByClass<UWSkillComponent>()->TryActivateAbility(Ability->GetAbilityId(), Request).IsAccepted();
+}
+
+bool AWAIController::ExecuteDistanceAttack(AWAICharacter* Agent, AActor* Target, UWSkillComponent* Skills)
+{
+	const auto& Choices = Agent->GetProfile()->DistanceAttacks;
+	const float Distance = Agent->GetDistanceTo(Target);
+	const bool bClearShot = WCombatQueries::HasClearSkillPath(Agent, Target->GetTargetLocation(Agent), Target);
+	const UWAbility* Approach = nullptr;
+	float ApproachRange = 0;
+	float SmallestGap = MAX_flt;
+	for (int32 Offset = 0; Offset < Choices.Num(); ++Offset)
+	{
+		const int32 Index = (NextAttackIndex + Offset) % Choices.Num();
+		const auto& Choice = Choices[Index];
+		const UWAbility* Ability = Skills->FindAbility(Choice.AbilityId);
+		if (!Ability || !FMath::IsFinite(Choice.MinimumDistance) || Choice.MinimumDistance < 0 ||
+			!FMath::IsFinite(Choice.MaximumDistance) || Choice.MaximumDistance < 0 || Ability->GetAIUseRange() <= 0)
+			continue;
+		const float Range = Choice.MaximumDistance > 0 ? FMath::Min(Choice.MaximumDistance, Ability->GetAIUseRange()) : Ability->GetAIUseRange();
+		if (Range < Choice.MinimumDistance || Skills->GetCooldownRemaining(Choice.AbilityId) > 0)
+			continue;
+		if (Distance >= Choice.MinimumDistance && Distance <= Range && bClearShot)
+		{
+			StopMovement();
+			MoveTarget.Reset();
+			if (RequestAttack(Agent, Target, Ability))
+				NextAttackIndex = (Index + 1) % Choices.Num();
+			return true;
+		}
+		// 너무 가까운 돌진을 강요하지 않는다. 사거리 밖의 준비된 후보 중 가장 짧게 접근할 공격을 고른다.
+		if (Distance > Range && Distance - Range < SmallestGap)
+		{
+			SmallestGap = Distance - Range;
+			Approach = Ability;
+			ApproachRange = Range;
+		}
+	}
+	if (Approach || !bClearShot)
+		return RequestMoveToTarget(Target, bClearShot ? ApproachRange * 0.8f : 0);
+	StopMovement();
+	MoveTarget.Reset();
+	return true;
+}
+
 bool AWAIController::RequestMoveToTarget(AActor* Target, float AcceptanceRadius)
 {
 	// 같은 경로를 짧은 판단 주기마다 재시작하지 않는다. 목표 변경·실패 때만 새 길을 요청한다.
@@ -144,6 +306,25 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 
 	if (!Agent || !Agent->IsAgentEnabled())
 		return false;
+	auto* Skills = Agent->FindComponentByClass<UWSkillComponent>();
+	if (Skills->HasActiveAbility())
+	{
+		// 서비스/Decorator의 상태 전환이 진행 중 예고·연타·돌진 회복의 이동/방향을 덮어쓰지 않는다.
+		StopMovement();
+		return true;
+	}
+	if (Action == EWAIAction::WatchHostile)
+	{
+		UpdateAwareness();
+		AActor* Target = AlertTarget.Get();
+		if (!Target)
+			return false;
+		StopMovement();
+		MoveTarget.Reset();
+		const FRotator Wanted(0, (Target->GetActorLocation() - Agent->GetActorLocation()).Rotation().Yaw, 0);
+		Agent->SetActorRotation(FMath::RInterpConstantTo(Agent->GetActorRotation(), Wanted, 0.2f, Agent->GetProfile()->AlertTurnRate));
+		return true;
+	}
 
 	if (Action == EWAIAction::EngageHostile)
 	{
@@ -152,15 +333,10 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 		if (!Target)
 			return false;
 
-		auto* Skills = Agent->FindComponentByClass<UWSkillComponent>();
+		if (!Agent->GetProfile()->DistanceAttacks.IsEmpty())
+			return ExecuteDistanceAttack(Agent, Target, Skills);
 		const UWAbility* Basic = Skills->GetEquippedAbility(EWAbilitySlot::BasicAttack);
 		const UWAbility* Special = Skills->GetEquippedAbility(EWAbilitySlot::SpecialAttack);
-		// 슬롯 외 공격을 포함해 한 실행이 예고·연사·장판 유지 중이면 새 공격을 요청하지 않는다.
-		if (Skills->HasActiveAbility())
-		{
-			StopMovement();
-			return true;
-		}
 
 		const bool bCanUseBasic = Basic && Basic->GetAIUseRange() > 0.0f;
 		const bool bCanUseSpecial = Special && Special->GetAIUseRange() > 0.0f;
@@ -211,21 +387,7 @@ bool AWAIController::TryExecuteAction(EWAIAction Action)
 			return true;
 		}
 
-		FWAbilityContext Request;
-		Request.TargetActor = Target;
-		const float Hold = Agent->GetProfile()->SkillHoldSeconds;
-		Request.MaxHoldSeconds = FMath::IsFinite(Hold) ? FMath::Max(0.1f, Hold) : 1.5f;
-		Request.AimDirection = (Target->GetActorLocation() - Agent->GetActorLocation()).GetSafeNormal2D();
-		if (Request.AimDirection.IsNearlyZero())
-		{
-			Request.AimDirection = Agent->GetActorForwardVector();
-		}
-		else
-		{
-			Agent->SetActorRotation(Request.AimDirection.Rotation());
-		}
-		const FWAbilityRequestResult Result = Skills->TryActivateAbility(Ability->GetAbilityId(), Request);
-		if (Result.IsAccepted() && SelectedIndex != INDEX_NONE)
+		if (RequestAttack(Agent, Target, Ability) && SelectedIndex != INDEX_NONE)
 		{
 			NextAttackIndex = (SelectedIndex + 1) % AttackIds.Num();
 		}

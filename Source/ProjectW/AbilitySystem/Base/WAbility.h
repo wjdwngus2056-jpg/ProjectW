@@ -70,6 +70,8 @@ protected:
 	int32 BeginAttackTelegraph(FWAttackTelegraph Snapshot);
 	void ActivateAttackTelegraph(int32 TelegraphId);
 	void UpdateAttackTelegraphSubAreas(int32 TelegraphId, const TArray<FWAttackFootprint>& SubAreas);
+	/** 공격 판정이 끝난 뒤 회복 실행만 남길 때 위험 예고를 먼저 닫는다. */
+	void FinishAttackTelegraphs();
 
 	/** 유지 실행의 최신 조준을 읽는다. 요청자가 연결을 잃었거나 실행 ID가 바뀌면 실패한다. */
 	bool ReadExecutionAim(uint64 ExecutionId, FWAbilityAim& OutAim) const;

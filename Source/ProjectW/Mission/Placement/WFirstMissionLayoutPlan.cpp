@@ -358,5 +358,58 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 		if (!Subjects[Index].bExpandBoundary && !PlaceSubject(Index, true))
 			return false;
 	}
+
+	// 기존 외곽·관문·일반 무리를 모두 확정한 뒤 요청된 대상만 재배치한다. ID나 등급으로 분기하지 않는다.
+	for (int32 Index = 0; Index < Subjects.Num(); ++Index)
+	{
+		const auto& Subject = Subjects[Index];
+		const float Radius = Subject.EncounterClearance;
+		if (Radius <= 0)
+			continue;
+		const FVector Wanted = Out.Yard + Across * Subject.EncounterYardOffset.X + Front * Subject.EncounterYardOffset.Y;
+		float BestScore = TNumericLimits<float>::Max();
+		FVector BestPoint;
+		// 성긴 후보에 빈 자리가 없을 때만 촘촘히 찾는다. 기존 성공 시드의 위치와 교전 여유는 바꾸지 않는다.
+		for (const float Step : {Unit * 0.5f, Unit / 6})
+		{
+			for (float X = Region.Min.X + Unit; X <= Region.Max.X - Unit; X += Step)
+			{
+				for (float Y = Region.Min.Y + Unit; Y <= Region.Max.Y - Unit; Y += Step)
+				{
+					const FVector P(X, Y, 0);
+					if (!IsInsideMissionPerimeter(P, Out.Perimeter) ||
+						Out.Occupied.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(Radius).IsInsideOrOn(P); }) ||
+						Out.Apron.ExpandBy(Radius).IsInsideOrOn(P + FVector(0, 0, 10)) ||
+						Out.OuterApron.ExpandBy(Radius).IsInsideOrOn(P + FVector(0, 0, 10)))
+						continue;
+					bool bBlocked = false;
+					for (int32 Wall = 0; Wall < Out.Perimeter.Num(); ++Wall)
+					{
+						bBlocked |= FMath::PointDistToSegment(P, Out.Perimeter[Wall], Out.Perimeter[(Wall + 1) % Out.Perimeter.Num()]) < Radius + 33;
+					}
+					for (int32 Wall = 1; Wall < Out.InnerWall.Num(); ++Wall)
+					{
+						bBlocked |= FMath::PointDistToSegment(P, Out.InnerWall[Wall - 1], Out.InnerWall[Wall]) < Radius + 33;
+					}
+					for (int32 Other = 0; Other < Subjects.Num(); ++Other)
+					{
+						bBlocked |= Other != Index && FVector::DistSquared2D(P, Out.Subjects[Other]) < FMath::Square(Radius + 200);
+					}
+					const float Score = FVector::DistSquared2D(P, Wanted);
+					if (!bBlocked && Score < BestScore)
+					{
+						BestScore = Score;
+						BestPoint = P;
+					}
+				}
+			}
+			if (BestScore != TNumericLimits<float>::Max())
+				break;
+		}
+		if (BestScore == TNumericLimits<float>::Max())
+			return false;
+		BestPoint.Z = Subject.YardOffset.Z;
+		Out.Subjects[Index] = BestPoint;
+	}
 	return true;
 }
