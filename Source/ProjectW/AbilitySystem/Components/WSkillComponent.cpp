@@ -511,7 +511,7 @@ bool UWSkillComponent::CanApplyMissionVariant(const FWSpellVariantDefinition& De
 {
 	if (!HasBegunPlay() || !bSkillsEnabled || bEndingPlay || bCancelling || MissionAbilities.Contains(Definition.BaseAbilityId) ||
 		!Definition.Homing.IsValid() || Definition.DisplayName.IsEmpty() || Definition.Description.IsEmpty() ||
-		(!Definition.Homing.bEnabled && Definition.ExecutionClass.IsNull()))
+		(!Definition.Homing.bEnabled && Definition.ExecutionClass.IsNull() && Definition.Modifiers.IsEmpty() && !Definition.Area.bEnabled))
 		return false;
 	const auto* Base = FindBaseAbility(Definition.BaseAbilityId);
 	if (!Base || FindCircleForAbility(Definition.BaseAbilityId).IsNone() || ResolveMissionSlot(Definition.BaseAbilityId).IsNone() ||
@@ -521,6 +521,13 @@ bool UWSkillComponent::CanApplyMissionVariant(const FWSpellVariantDefinition& De
 	if (!Class || Class->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
 		return false;
 	const auto* Defaults = Class->GetDefaultObject<UWAbility>();
+	// 정의에서 선언한 보정은 실제 수신점이 있는 실행에만 허용한다.
+	if (!Defaults)
+		return false;
+	const auto Supported = Defaults->GetSupportedStats();
+	for (const auto& Modifier : Definition.Modifiers)
+		if (!Modifier.IsValid() || !Supported.Contains(Modifier.Stat))
+			return false;
 	return Defaults && Defaults->IsDefinitionValid() && Defaults->SupportsMissionVariant(Definition);
 }
 
@@ -588,7 +595,8 @@ bool UWSkillComponent::CanApplyMissionUpgrade(const FWSpellUpgradeDefinition& De
 		State->CircleId != FindCircleForAbility(Definition.BaseAbilityId) || State->CircleId.IsNone() ||
 		Definition.DisplayName.IsEmpty() || Definition.Description.IsEmpty() ||
 		!Effective->GetAbilityTags().HasAll(Definition.RequiredTags) ||
-		(Definition.Modifiers.IsEmpty() && Definition.HitEffects.IsEmpty() && Definition.ImpactCue.IsNull()))
+		!Definition.Area.IsValid() || !Effective->SupportsMissionUpgrade(Definition) ||
+		(Definition.Modifiers.IsEmpty() && Definition.HitEffects.IsEmpty() && Definition.ImpactCue.IsNull() && !Definition.Area.HasEffect()))
 		return false;
 	const auto Supported = Effective->GetSupportedStats();
 	for (const auto& Modifier : Definition.Modifiers)

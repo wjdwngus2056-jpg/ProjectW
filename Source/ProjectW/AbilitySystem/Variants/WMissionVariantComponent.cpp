@@ -25,12 +25,12 @@ void UWMissionVariantComponent::BeginMission(FGuid AttemptId, FName MissionId)
 	SpawnOffer(false);
 }
 
-bool UWMissionVariantComponent::IsEligible(FName Id) const
+bool UWMissionVariantComponent::IsEligible(FName Id, bool bUpgrade) const
 {
 	const auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
 	if (!Skills)
 		return false;
-	if (bUpgradeReward)
+	if (bUpgrade)
 	{
 		const auto* Row = Upgrades && Upgrades->GetRowStruct() == FWSpellUpgradeDefinition::StaticStruct() ?
 			Upgrades->FindRow<FWSpellUpgradeDefinition>(Id, TEXT("Upgrade"), false) : nullptr;
@@ -42,14 +42,23 @@ bool UWMissionVariantComponent::IsEligible(FName Id) const
 
 TArray<FName> UWMissionVariantComponent::GetCandidates() const
 {
+	return GetEligibleCandidates(bUpgradeReward);
+}
+
+TArray<FName> UWMissionVariantComponent::GetEligibleCandidates(bool bUpgrade) const
+{
 	// 화면에 넘길 때도 현재 장착/확정 관계를 재검사한다.
-	return Candidates.FilterByPredicate([this](FName Id) { return IsEligible(Id); });
+	const auto& Source = bUpgrade ? UpgradeCandidates : Candidates;
+	return Source.FilterByPredicate([this, bUpgrade](FName Id) { return IsEligible(Id, bUpgrade); });
 }
 
 void UWMissionVariantComponent::SpawnOffer(bool bUpgrade)
 {
-	bUpgradeReward = bUpgrade;
-	Candidates.Empty();
+	auto& OfferReward = bUpgrade ? UpgradeReward : Reward;
+	auto& OfferCandidates = bUpgrade ? UpgradeCandidates : Candidates;
+	if (OfferReward.IsValid())
+		return;
+	OfferCandidates.Empty();
 	const auto* Settings = GetDefault<UWSpellVariantSettings>();
 	const auto* Offers = bUpgrade ? Settings->UpgradeOfferTable.LoadSynchronous() : Settings->OfferTable.LoadSynchronous();
 	if (!Definitions || Definitions->GetRowStruct() != FWSpellVariantDefinition::StaticStruct() ||
@@ -65,13 +74,12 @@ void UWMissionVariantComponent::SpawnOffer(bool bUpgrade)
 		const auto* Offer = Offers->FindRow<FWSpellVariantOffer>(RowId, TEXT("VariantOffer"));
 		if (Offer->MissionId != CurrentMission)
 			continue;
-		for (FName Id : Offer->Candidates)
-		{
-			if (IsEligible(Id))
-				Candidates.AddUnique(Id);
-		}
+		// 미확정 다른 슬롯의 후속 후보도 정의 목록에 보존한다. 실제 표시/획득은 매번 재검증한다.
+		OfferCandidates = Offer->Candidates;
 		UClass* Class = Offer->PickupClass.LoadSynchronous();
-		if (Candidates.IsEmpty() || !Class || Class->HasAnyClassFlags(CLASS_Abstract) || Offer->StartOffset.ContainsNaN())
+		if (GetEligibleCandidates(bUpgrade).IsEmpty())
+			return;
+		if (!Class || Class->HasAnyClassFlags(CLASS_Abstract) || Offer->StartOffset.ContainsNaN())
 		{
 			UE_LOG(LogWSkills, Warning, TEXT("MissionVariant no equipped eligible base or invalid offer=%s"), *RowId.ToString());
 			return;
@@ -110,16 +118,17 @@ void UWMissionVariantComponent::SpawnOffer(bool bUpgrade)
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		// 기준점은 실제 바닥 높이를 보유한다. NavMesh 셀의 높이 오차를 보상 외형에 다시 더하지 않는다.
 		const FVector SpawnFloor = bAnchored ? Desired : Point.Location;
-		Reward = GetWorld()->SpawnActor<AWSpellVariantPickup>(Class, SpawnFloor + FVector(0, 0, 40), FRotator::ZeroRotator, Params);
+		OfferReward = GetWorld()->SpawnActor<AWSpellVariantPickup>(Class, SpawnFloor + FVector(0, 0, 40), FRotator::ZeroRotator, Params);
 		UE_LOG(LogWSkills, Log, TEXT("MissionVariant offer=%s attempt=%s candidates=%d reward=%s location=%s"),
-			*RowId.ToString(), *Attempt.ToString(), Candidates.Num(), *GetNameSafe(Reward.Get()), *SpawnFloor.ToString());
+			*RowId.ToString(), *Attempt.ToString(), GetEligibleCandidates(bUpgrade).Num(), *GetNameSafe(OfferReward.Get()), *SpawnFloor.ToString());
 		return;
 	}
 }
 
 const FWSpellVariantDefinition* UWMissionVariantComponent::FindDefinition(FName Id) const
 {
-	return Definitions ? Definitions->FindRow<FWSpellVariantDefinition>(Id, TEXT("Variant"), false) : nullptr;
+	return Definitions && Definitions->GetRowStruct() == FWSpellVariantDefinition::StaticStruct() ?
+		Definitions->FindRow<FWSpellVariantDefinition>(Id, TEXT("Variant"), false) : nullptr;
 }
 
 bool UWMissionVariantComponent::CanInteract(const AWSpellVariantPickup* Source) const
@@ -128,11 +137,12 @@ bool UWMissionVariantComponent::CanInteract(const AWSpellVariantPickup* Source) 
 	const auto* Pawn = Cast<APawn>(GetOwner());
 	const auto* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
 	const auto* Health = GetOwner()->FindComponentByClass<UWHealthComponent>();
-	if (!IsValid(Source) || Source != Reward.Get() || Source->IsActorBeingDestroyed() || bChoosing ||
+	const bool bSourceUpgrade = Source && Source == UpgradeReward.Get();
+	if (!IsValid(Source) || (Source != Reward.Get() && !bSourceUpgrade) || Source->IsActorBeingDestroyed() || bChoosing ||
 		!State || State->GetAttemptId() != Attempt || State->HasResult() ||
 		(State->GetPhase() != EWMissionPhase::InProgress && !State->IsExtractionAvailable()) ||
 		!PC || !PC->IsLocalController() || PC->GetPawn() != Pawn || !Health || Health->IsDead() ||
-		GetCandidates().IsEmpty() || FVector::DistSquared(GetOwner()->GetActorLocation(), Source->GetActorLocation()) > FMath::Square(300.0))
+		GetEligibleCandidates(bSourceUpgrade).IsEmpty() || FVector::DistSquared(GetOwner()->GetActorLocation(), Source->GetActorLocation()) > FMath::Square(300.0))
 		return false;
 	FVector End = Source->GetActorLocation();
 	End.Z = GetOwner()->GetActorLocation().Z;
@@ -145,6 +155,9 @@ bool UWMissionVariantComponent::Open(AWSpellVariantPickup* Source)
 {
 	if (!CanInteract(Source))
 		return false;
+	// 메뉴 전환 때 이전 닫기 콜백이 새로운 보상 연결을 지우지 않게 먼저 닫는다.
+	Close();
+	bUpgradeReward = Source == UpgradeReward.Get();
 	bOpen = true;
 	OnChanged.Broadcast();
 	return true;
@@ -152,7 +165,7 @@ bool UWMissionVariantComponent::Open(AWSpellVariantPickup* Source)
 
 AWSpellVariantPickup* UWMissionVariantComponent::GetOpenReward() const
 {
-	return bOpen ? Reward.Get() : nullptr;
+	return bOpen ? (bUpgradeReward ? UpgradeReward.Get() : Reward.Get()) : nullptr;
 }
 
 void UWMissionVariantComponent::Close()
@@ -167,8 +180,9 @@ void UWMissionVariantComponent::Close()
 bool UWMissionVariantComponent::TryChoose(FGuid ExpectedReward, FName ChoiceId)
 {
 	auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>();
-	if (!bOpen || !Reward.IsValid() || Reward->GetRewardId() != ExpectedReward || !Candidates.Contains(ChoiceId) ||
-		!CanInteract(Reward.Get()) || !IsEligible(ChoiceId) || !Skills)
+	auto* Source = GetOpenReward();
+	if (!Source || Source->GetRewardId() != ExpectedReward || !GetCandidates().Contains(ChoiceId) ||
+		!CanInteract(Source) || !IsEligible(ChoiceId, bUpgradeReward) || !Skills)
 	{
 		UE_LOG(LogWSkills, Verbose, TEXT("MissionSpell reward rejected choice=%s attempt=%s"), *ChoiceId.ToString(), *Attempt.ToString());
 		return false;
@@ -181,11 +195,20 @@ bool UWMissionVariantComponent::TryChoose(FGuid ExpectedReward, FName ChoiceId)
 	if (!bApplied)
 		return false;
 	Close();
-	if (Reward.IsValid())
-		Reward->Destroy();
-	Reward.Reset();
-	Candidates.Empty();
-	// 첫 선택의 영수증을 소비한 뒤 후속 기회를 만든다. 재진입 요청은 Guard가 거부한다.
+	// 슬롯 상태가 선택 영수증이다. 다른 슬롯이 남아 있으면 같은 Actor에서 다시 선택할 수 있다.
+	if (GetEligibleCandidates(false).IsEmpty())
+	{
+		if (Reward.IsValid())
+			Reward->Destroy();
+		Reward.Reset();
+	}
+	// 먼저 선택한 슬롯의 강화를 받아도, 나중에 확정할 슬롯의 후속 기회를 남긴다.
+	if (!Reward.IsValid() && GetEligibleCandidates(true).IsEmpty())
+	{
+		if (UpgradeReward.IsValid())
+			UpgradeReward->Destroy();
+		UpgradeReward.Reset();
+	}
 	if (!bWasUpgrade)
 		SpawnOffer(true);
 	return true;
@@ -193,7 +216,7 @@ bool UWMissionVariantComponent::TryChoose(FGuid ExpectedReward, FName ChoiceId)
 
 bool UWMissionVariantComponent::GetDisplay(FName Id, FWSpellVariantDefinition& Out) const
 {
-	if (!IsEligible(Id))
+	if (!IsEligible(Id, bUpgradeReward))
 		return false;
 	if (!bUpgradeReward)
 	{
@@ -217,9 +240,13 @@ void UWMissionVariantComponent::EndMission()
 	if (Reward.IsValid())
 		Reward->Destroy();
 	Reward.Reset();
+	if (UpgradeReward.IsValid())
+		UpgradeReward->Destroy();
+	UpgradeReward.Reset();
 	if (auto* Skills = GetOwner()->FindComponentByClass<UWSkillComponent>())
 		Skills->ClearMissionVariants();
 	Candidates.Empty();
+	UpgradeCandidates.Empty();
 	Definitions = nullptr;
 	Upgrades = nullptr;
 	CurrentMission = NAME_None;

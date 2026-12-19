@@ -20,6 +20,9 @@ public:
 	bool MoveAction(const UObject* Source, uint64 ExecutionId, const FVector& Delta, FHitResult& Hit);
 	void EndActionMovement(const UObject* Source, uint64 ExecutionId);
 
+	/** 흡인 등 외부 변위. 바닥·현재 행동 소유권·캡슐 차단을 지키며 이동 모드/속도를 변경하지 않는다. */
+	bool MoveExternal(const FVector& Delta, FHitResult& Hit);
+
 protected:
 	virtual void PhysCustom(float DeltaTime, int32 Iterations) override;
 	virtual void PhysicsRotation(float DeltaTime) override;

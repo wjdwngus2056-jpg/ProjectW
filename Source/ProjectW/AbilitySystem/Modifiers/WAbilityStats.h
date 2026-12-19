@@ -12,7 +12,8 @@ enum class EWAbilityStat : uint8
 	CooldownSeconds UMETA(DisplayName="쿨다운 (초)"),
 	Healing UMETA(DisplayName="회복량"),
 	Damage UMETA(DisplayName="피해량 (한 발 / 초당)"),
-	Range UMETA(DisplayName="실제 사거리 (cm)")
+	Range UMETA(DisplayName="실제 사거리 (cm)"),
+	Radius UMETA(DisplayName="영역 반경 (cm)")
 };
 
 UENUM(BlueprintType)

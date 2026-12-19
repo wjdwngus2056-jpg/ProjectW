@@ -226,7 +226,7 @@ void UWAbility_Bolt::OnEnd(bool bCancelled)
 
 bool UWAbility_Bolt::ConfigureMissionVariant(const FWSpellVariantDefinition& Definition)
 {
-	if (GetState() != EWAbilityState::Idle || !Definition.Homing.IsValid())
+	if (!Definition.Homing.IsValid() || !Super::ConfigureMissionVariant(Definition))
 		return false;
 	Homing = Definition.Homing;
 	return true;
@@ -234,7 +234,7 @@ bool UWAbility_Bolt::ConfigureMissionVariant(const FWSpellVariantDefinition& Def
 
 bool UWAbility_Bolt::SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const
 {
-	return Definition.Homing.IsValid();
+	return Definition.Homing.IsValid() && !Definition.Area.bEnabled;
 }
 
 AActor* UWAbility_Bolt::FindHomingTarget(const FVector& Origin, const FVector& Forward) const

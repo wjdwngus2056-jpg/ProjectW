@@ -3,6 +3,8 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
+#include "ProjectW/AbilitySystem/Modifiers/WAbilityStats.h"
+#include "ProjectW/AbilitySystem/Skill/WAreaPulseSettings.h"
 #include "UObject/Object.h"
 #include "WSpellVariantDefinition.generated.h"
 
@@ -62,6 +64,14 @@ struct PROJECTW_API FWSpellVariantDefinition : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TSoftClassPtr<UWAbility> ExecutionClass;
+
+	/** 실행이 지원하는 수치만 보정한다. 원본 기본값과 진행 중 시전은 변경하지 않는다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TArray<FWAbilityStatModifier> Modifiers;
+
+	/** 지원하는 영역 실행만 수락한다. 기본값은 기존 단발 실행이다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FWAreaPulseSettings Area;
 };
 
 /** 출현 기회는 정의와 분리한다. 초회는 미션 시작 지점에 고정 후보 하나를 제공한다. */

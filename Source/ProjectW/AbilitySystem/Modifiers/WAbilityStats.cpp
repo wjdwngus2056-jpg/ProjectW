@@ -3,7 +3,7 @@
 
 bool FWAbilityStatModifier::IsValid() const
 {
-	return Stat <= EWAbilityStat::Range && Operation <= EWStatOperation::Ratio &&
+	return Stat <= EWAbilityStat::Radius && Operation <= EWStatOperation::Ratio &&
 		FMath::IsFinite(Value) && FMath::Abs(Value) <= 1000000;
 }
 

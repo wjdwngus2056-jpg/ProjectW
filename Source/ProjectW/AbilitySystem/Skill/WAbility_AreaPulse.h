@@ -1,9 +1,10 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #pragma once
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
+#include "WAreaPulseSettings.h"
 #include "WAbility_AreaPulse.generated.h"
 
-/** 고정 우클릭: 조준 위치의 작은 범위 공격. 위치·피아·벽 검증은 입력과 독립적이다. */
+/** 공통 조준 위치의 영역 공격. 미션 변주·강화도 같은 범위·피아·벽 판정을 사용한다. */
 UCLASS(Blueprintable)
 class PROJECTW_API UWAbility_AreaPulse : public UWAbility
 {
@@ -11,10 +12,15 @@ class PROJECTW_API UWAbility_AreaPulse : public UWAbility
 
 public:
 	UWAbility_AreaPulse();
+	virtual TArray<EWAbilityStat> GetSupportedStats() const override;
+	virtual bool ConfigureMissionVariant(const FWSpellVariantDefinition& Definition) override;
+	virtual bool SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const override;
+	virtual bool SupportsMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const override;
 
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const override;
 	virtual void OnActivate(const FWAbilityContext& Context) override;
+	virtual void OnEnd(bool bCancelled) override;
 
 	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="0"))
 	float Damage = 35;
@@ -32,4 +38,23 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category="Area", meta=(ClampMin="1"))
 	float MaxRange = 850;
+
+private:
+	void Advance(uint64 ExecutionId);
+	void ApplyPulse(uint64 ExecutionId);
+	void PullTargets(uint64 ExecutionId, float DeltaSeconds);
+	bool HasImpactSight(const class UPrimitiveComponent* Surface, class UWStatusPart* Fire) const;
+
+	FWAreaPulseSettings Pattern;
+	FWAreaPulseSettings ExecutionPattern;
+	FWAreaPulseUpgrade ExecutionUpgrade;
+	FVector ExecutionCenter = FVector::ZeroVector;
+	float ExecutionRadius = 0;
+	float ExecutionDamage = 0;
+	float ExecutionSuppression = 0;
+	float ExecutionWetGroundSeconds = 0;
+	double LastAdvanceAt = 0;
+	double NextPulseAt = 0;
+	int32 PulsesApplied = 0;
+	TMap<TWeakObjectPtr<AActor>, int32> TargetHits;
 };

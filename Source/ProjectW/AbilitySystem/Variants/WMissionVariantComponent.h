@@ -34,7 +34,8 @@ protected:
 
 private:
 	void SpawnOffer(bool bUpgrade);
-	bool IsEligible(FName Id) const;
+	bool IsEligible(FName Id, bool bUpgrade) const;
+	TArray<FName> GetEligibleCandidates(bool bUpgrade) const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> Definitions;
@@ -44,6 +45,9 @@ private:
 
 	TWeakObjectPtr<AWSpellVariantPickup> Reward;
 	TArray<FName> Candidates;
+	/** 초회/후속 기회는 독립적으로 남는다. 열려 있는 메뉴 종류만 bUpgradeReward로 구분한다. */
+	TWeakObjectPtr<AWSpellVariantPickup> UpgradeReward;
+	TArray<FName> UpgradeCandidates;
 	FGuid Attempt;
 	FName CurrentMission;
 	FVector MissionStart;

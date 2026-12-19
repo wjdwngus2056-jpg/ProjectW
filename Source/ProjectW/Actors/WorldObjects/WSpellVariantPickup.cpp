@@ -51,6 +51,7 @@ void AWSpellVariantPickup::EndPlay(const EEndPlayReason::Type Reason)
 {
 	// 예상치 못한 제거도 열린 메뉴를 남기지 않는다. 닫기는 후보를 다시 추첨하지 않는다.
 	if (auto* Session = GetOwner() ? GetOwner()->FindComponentByClass<UWMissionVariantComponent>() : nullptr)
-		Session->Close();
+		if (Session->GetOpenReward() == this)
+			Session->Close();
 	Super::EndPlay(Reason);
 }
