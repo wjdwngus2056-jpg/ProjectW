@@ -17,12 +17,20 @@ bool UWAbility::IsDefinitionValid() const
 bool UWAbility::ConfigureMissionVariant(const FWSpellVariantDefinition& Definition)
 {
 	// 유도를 지원하지 않는 실행에 설정을 조용히 버리지 않고 잘못된 데이터를 거부한다.
-	return State == EWAbilityState::Idle && SupportsMissionVariant(Definition);
+	if (State != EWAbilityState::Idle || !SupportsMissionVariant(Definition))
+		return false;
+	VariantModifiers = Definition.Modifiers;
+	return true;
 }
 
 bool UWAbility::SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const
 {
-	return !Definition.Homing.bEnabled;
+	return !Definition.Homing.bEnabled && !Definition.Area.bEnabled;
+}
+
+bool UWAbility::SupportsMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const
+{
+	return !Definition.Area.HasEffect();
 }
 
 UWorld* UWAbility::GetWorld() const
@@ -47,20 +55,25 @@ EWAbilityRequestStatus UWAbility::TryActivate(const FWAbilityContext& Context)
 	{
 		return Status;
 	}
-	if (!CanActivateCustom(Context))
-	{
-		return EWAbilityRequestStatus::CustomConditionFailed;
-	}
-	ActiveContext = Context;
 	// CDO와 진행 중 실행을 수정하지 않고 이번 실행만 같은 써클의 지원 가능한 장착 효과를 복사한다.
 	const auto* Inventory = GetAbilityOwner()->FindComponentByClass<UWInventoryComponent>();
 	ExecutionModifiers = Inventory ? Inventory->GetStatModifiers(AbilityId, AbilityTags, GetSupportedStats(), SupportedModifierFeatures) : TArray<FWAbilityStatModifier>();
+	ExecutionModifiers.Append(VariantModifiers);
 	if (const auto* Upgrade = Skills->FindMissionUpgrade(AbilityId))
 	{
 		ExecutionModifiers.Append(Upgrade->Modifiers);
 		ExecutionHitEffects = Upgrade->HitEffects;
 		ExecutionImpactCue = Upgrade->ImpactCue;
 	}
+	// 영역의 사거리 등 사용 조건도 이번 시전과 같은 최종값으로 검사한다.
+	if (!CanActivateCustom(Context))
+	{
+		ExecutionModifiers.Empty();
+		ExecutionHitEffects.Empty();
+		ExecutionImpactCue = FDataTableRowHandle();
+		return EWAbilityRequestStatus::CustomConditionFailed;
+	}
+	ActiveContext = Context;
 	ExecutionCooldownSeconds = GetExecutionStat(EWAbilityStat::CooldownSeconds, BaseCooldownSeconds);
 	State = EWAbilityState::Preparing;
 	UE_LOG(LogWSkills, Verbose, TEXT("Activate %s execution=%llu"), *AbilityId.ToString(), Context.ExecutionId);

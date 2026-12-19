@@ -5,6 +5,7 @@
 #include "GameplayTagContainer.h"
 #include "ProjectW/AbilitySystem/Combat/WAbilityHitEffect.h"
 #include "ProjectW/AbilitySystem/Modifiers/WAbilityStats.h"
+#include "ProjectW/AbilitySystem/Skill/WAreaPulseSettings.h"
 #include "WSpellUpgradeDefinition.generated.h"
 
 /** 행 ID는 강화 ID다. 표시·대상 관계와 실제 지원 기능에 대한 설정을 편집한다. */
@@ -52,6 +53,9 @@ struct PROJECTW_API FWSpellUpgradeDefinition : public FTableRowBase
 	/** 비어 있으면 원래 명중 연출을 사용한다. 판정 성공 여부와 독립적이다. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (RowType = "/Script/ProjectW.WAbilityCueRow"))
 	FDataTableRowHandle ImpactCue;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FWAreaPulseUpgrade Area;
 };
 
 /** 입력 역할별 현재 출동의 확정 관계다. 저장/시전 중 설정과 분리한다. */

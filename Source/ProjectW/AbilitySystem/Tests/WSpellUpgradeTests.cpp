@@ -75,6 +75,9 @@ namespace
 			const FName Other(bChannel ? TEXT("WaterBolt.Homing.Splash") : TEXT("WaterBolt.Channel.Splash"));
 			const FName Choice(*FString::Printf(TEXT("%s.%s"), *Variant.ToString(), bSlow ? TEXT("Slow") : TEXT("Splash")));
 			const FName Base(TEXT("Test_Bolt"));
+			const FName QBase(TEXT("PrototypeAreaPulse"));
+			const FName QVariant(Cycle % 2 ? TEXT("AreaPulse.Vortex") : TEXT("AreaPulse.Barrage"));
+			const FName QUpgrade(Cycle % 2 ? TEXT("AreaPulse.Vortex.Pressure") : TEXT("AreaPulse.Barrage.Baptism"));
 			auto Screen = [&]() -> UWRuneRewardWidget*
 			{
 				TArray<UUserWidget*> Found;
@@ -84,7 +87,7 @@ namespace
 			auto Click = [&](int32 Index)
 			{
 				auto* Panel = Screen() ? Cast<UPanelWidget>(Screen()->GetWidgetFromName(TEXT("CandidateList"))) : nullptr;
-				if (!Test->TestTrue(TEXT("Saved Designer presents exactly two cards"), Panel && Panel->GetChildrenCount() == 2))
+				if (!Test->TestTrue(TEXT("Saved Designer presents current eligible cards"), Panel && Panel->GetChildrenCount() == Session->GetCandidates().Num()))
 					return false;
 				auto* Card = Cast<UUserWidget>(Panel->GetChildAt(Index));
 				auto* Button = Card ? Cast<UButton>(Card->GetWidgetFromName(TEXT("ChooseButton"))) : nullptr;
@@ -93,10 +96,11 @@ namespace
 				Button->OnClicked.Broadcast();
 				return true;
 			};
-			auto OpenReward = [&](bool bKeepArrival = false)
+			auto OpenReward = [&](bool bKeepArrival = false, bool bInitial = false)
 			{
 				for (TActorIterator<AWSpellVariantPickup> It(World); It; ++It)
-					if (It->GetOwner() == Player && !It->IsActorBeingDestroyed())
+					if (It->GetOwner() == Player && !It->IsActorBeingDestroyed() &&
+						It->GetClass()->GetPathName().Contains(TEXT("BP_SpellUpgradeReward")) == !(bKeepArrival || bInitial))
 					{
 						Reward = *It;
 						if (!bKeepArrival)
@@ -118,6 +122,9 @@ namespace
 				Test->TestNull(TEXT("Return restores base and removes mission upgrade"), Skills->FindMissionUpgrade(Base));
 				Test->TestEqual(TEXT("Return restores actual Bolt class"), Skills->FindAbility(Base)->GetClass(),
 					LoadClass<UWAbility>(nullptr, TEXT("/Game/AbilitySystem/Bolts/AS_Test_Bolt.AS_Test_Bolt_C")));
+				Test->TestNull(TEXT("Return clears Q upgrade independently"), Skills->FindMissionUpgrade(QBase));
+				Test->TestEqual(TEXT("Return restores Q base class"), Skills->FindAbility(QBase)->GetClass(),
+					LoadClass<UWAbility>(nullptr, TEXT("/Game/AbilitySystem/Prototype/AS_PrototypeAreaPulse.AS_PrototypeAreaPulse_C")));
 				if (Cycle == 4)
 					return true;
 				if (!Test->TestTrue(TEXT("Station selects first mission"), Station->SelectMission(TEXT("Mission_FirstCourtyard"))) ||
@@ -163,12 +170,13 @@ namespace
 					return false;
 				const FGuid OldId = Session->GetOpenReward()->GetRewardId();
 				Test->TestFalse(TEXT("Wrong reward GUID rejected"), Session->TryChoose(FGuid::NewGuid(), Variant));
-				if (!Click(bChannel ? 1 : 0))
+				const FName First = bChannel ? QVariant : Variant;
+				if (!Click(Session->GetCandidates().IndexOfByKey(First)))
 					return true;
 				Test->TestFalse(TEXT("Consumed first reward rejected"), Session->TryChoose(OldId, Variant));
 				for (TActorIterator<AWSpellVariantPickup> It(World); It; ++It)
 				{
-					if (It->GetOwner() == Player && !It->IsActorBeingDestroyed())
+					if (It->GetOwner() == Player && !It->IsActorBeingDestroyed() && It->GetClass()->GetPathName().Contains(TEXT("BP_SpellUpgradeReward")))
 					{
 						TActorIterator<AWMissionSeedLayout> Layout(World);
 						FVector Expected;
@@ -177,8 +185,25 @@ namespace
 							It->GetActorLocation().Equals(Expected + FVector(0, 0, 40), 1.f));
 					}
 				}
+				// 순서를 바꿔도 다른 슬롯의 초회 기회가 남는다.
+				if (bChannel)
+				{
+					Test->TestTrue(TEXT("Q choice preserves basic attack opportunity"), OpenReward(false, true));
+					Next(20);
+					return false;
+				}
 				if (!Test->TestTrue(TEXT("Follow-up offer spawned only after variant choice"), OpenReward()))
 					return true;
+				Next(3);
+			}
+			else if (Stage == 20)
+			{
+				if (!Screen() || !Session->GetOpenReward())
+					return false;
+				Test->TestTrue(TEXT("Only unchosen basic attack variants remain"), Session->GetCandidates().Num() == 2);
+				if (!Click(Session->GetCandidates().IndexOfByKey(Variant)))
+					return true;
+				Test->TestTrue(TEXT("Both slots share existing follow-up location"), OpenReward());
 				Next(3);
 			}
 			else if (Stage == 3)
@@ -186,7 +211,7 @@ namespace
 				if (!Screen() || !Session->GetOpenReward())
 					return false;
 				const auto Candidates = Session->GetCandidates();
-				Test->TestTrue(TEXT("Only both chosen-variant upgrades offered"), Candidates.Num() == 2 && Candidates.Contains(Choice) && !Candidates.Contains(Other));
+				Test->TestTrue(TEXT("Only both chosen-variant upgrades offered"), Candidates.Num() == (bChannel ? 3 : 2) && Candidates.Contains(Choice) && !Candidates.Contains(Other));
 				const FGuid Id = Session->GetOpenReward()->GetRewardId();
 				Test->TestFalse(TEXT("Other-variant choice request rejected"), Session->TryChoose(Id, Other));
 				Screen()->RequestClose();
@@ -221,6 +246,31 @@ namespace
 				Invalid.SlotId = TEXT("Hotbar.3");
 				Test->TestFalse(TEXT("Wrong equipped slot rejected"), Skills->CanApplyMissionUpgrade(Invalid));
 				Test->TestFalse(TEXT("One upgrade per slot enforced at acquisition"), Skills->ApplyMissionUpgrade(Choice, *Skills->FindMissionUpgrade(Base)));
+				// 기본공격 강화를 먼저 소비해도 Q 초회와 후속 기회를 잃지 않는다.
+				Test->TestTrue(TEXT("Next independent slot opportunity opens"), OpenReward(false, !bChannel));
+				Next(bChannel ? 41 : 40);
+			}
+			else if (Stage == 40)
+			{
+				if (!Screen() || !Session->GetOpenReward())
+					return false;
+				Test->TestTrue(TEXT("Only unchosen Q variants remain"), Session->GetCandidates().Num() == 2 && Session->GetCandidates().Contains(QVariant));
+				if (!Click(Session->GetCandidates().IndexOfByKey(QVariant)))
+					return true;
+				Test->TestTrue(TEXT("Q can use follow-up after basic upgrade"), OpenReward());
+				Next(41);
+			}
+			else if (Stage == 41)
+			{
+				if (!Screen() || !Session->GetOpenReward())
+					return false;
+				Test->TestTrue(TEXT("Only compatible Q upgrade remains"), Session->GetCandidates().Num() == 1 && Session->GetCandidates().Contains(QUpgrade));
+				const FName Wrong(Cycle % 2 ? TEXT("AreaPulse.Barrage.Baptism") : TEXT("AreaPulse.Vortex.Pressure"));
+				Test->TestFalse(TEXT("Other Q variant upgrade is rejected"), Session->TryChoose(Session->GetOpenReward()->GetRewardId(), Wrong));
+				if (!Click(0))
+					return true;
+				Test->TestNotNull(TEXT("Both slots own independent upgrades"), Skills->FindMissionUpgrade(QBase));
+				Test->TestNotNull(TEXT("Basic upgrade survives Q selection"), Skills->FindMissionUpgrade(Base));
 				// 충돌·피해는 실제 월드에서 검사하되 기존 임무 배치/난이도를 바꾸지 않는다.
 				const FVector Origin = MissionOrigin + FVector(0, 0, 2000);
 				Player->SetActorLocation(Origin, false, nullptr, ETeleportType::TeleportPhysics);
@@ -347,6 +397,7 @@ namespace
 				// 실제 사망 실패가 미션 효과/후속 보상·지속 실행을 닫는 공용 경로다.
 				UGameplayStatics::ApplyDamage(Player, 100000, nullptr, Primary.Get(), nullptr);
 				Test->TestNull(TEXT("Failure clears acquired upgrade"), Skills->FindMissionUpgrade(Base));
+				Test->TestNull(TEXT("Failure clears Q upgrade"), Skills->FindMissionUpgrade(QBase));
 				Test->TestTrue(TEXT("Failure clears target status immediately"), FMath::IsNearlyEqual(Primary->GetCharacterMovement()->GetMaxSpeed(), bSlow ? 500.0f : 400.0f));
 				Test->TestTrue(TEXT("Failure uses existing return request"), World->GetAuthGameMode<AWMissionGameMode>()->TryReturnToStation(PC));
 				++Cycle;
@@ -367,6 +418,7 @@ namespace
 				Player->SetActorLocation(Exit->GetActorLocation() + FVector(-100, 0, 90), false, nullptr, ETeleportType::TeleportPhysics);
 				Test->TestTrue(TEXT("Success uses registered extraction"), Exit->TryInteract(Player));
 				Test->TestNull(TEXT("Success clears acquired upgrade"), Skills->FindMissionUpgrade(Base));
+				Test->TestNull(TEXT("Success clears Q upgrade"), Skills->FindMissionUpgrade(QBase));
 				++Cycle;
 				Next(0);
 			}
@@ -395,6 +447,17 @@ bool FWSpellUpgradeTest::RunTest(const FString& Parameters)
 		AddError(TEXT("Use isolated -UserDir=.../SpellUpgradeValidation -SpellUpgradeValidation"));
 		return false;
 	}
+	// 편집 가능한 게시판 추첨이 검사 대상을 누락하지 않도록 이 프로세스의 CDO만 준비한다.
+	// 사용자 미션 DataTable과 저장 파일은 수정하지 않는다.
+	for (const auto& Context : GEngine->GetWorldContexts())
+		if (UWorld* World = Context.World(); Context.WorldType == EWorldType::Game && World)
+			if (auto* Station = World->GetAuthGameMode<AWFireStationGameMode>())
+			{
+				FindFProperty<FIntProperty>(Station->GetClass(), TEXT("MissionOfferCount"))->SetPropertyValue_InContainer(
+					Station->GetClass()->GetDefaultObject(), 100);
+				UGameplayStatics::OpenLevel(World, TEXT("/Game/Level/L_Prototype_FireStation"));
+				break;
+			}
 	ADD_LATENT_AUTOMATION_COMMAND(FWSpellUpgradeFlow(this));
 	return true;
 }

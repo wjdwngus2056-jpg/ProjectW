@@ -14,6 +14,7 @@
 class AActor;
 class UWSkillComponent;
 struct FWSpellVariantDefinition;
+struct FWSpellUpgradeDefinition;
 
 /** 클래스 기본값은 정의, 컴포넌트가 소유한 인스턴스는 한 캐릭터의 실행 상태입니다. */
 UCLASS(Abstract, Blueprintable)
@@ -49,6 +50,8 @@ public:
 	/** 비활성 인스턴스에만 적용한다. 고유 설정 지원은 자식이 검증하며 CDO는 수정하지 않는다. */
 	virtual bool ConfigureMissionVariant(const FWSpellVariantDefinition& Definition);
 	virtual bool SupportsMissionVariant(const FWSpellVariantDefinition& Definition) const;
+	/** 고유 후속 설정은 수신점이 있는 자식만 허용한다. 공통 수치/명중 효과 검사는 컴포넌트가 담당한다. */
+	virtual bool SupportsMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const;
 
 protected:
 	virtual bool CanActivateCustom(const FWAbilityContext& Context) const { return true; }
@@ -103,6 +106,9 @@ private:
 	FWAbilityContext ActiveContext;
 	float ExecutionCooldownSeconds = 0.0f;
 	TArray<FWAbilityStatModifier> ExecutionModifiers;
+
+	/** 미션 오버레이가 소유한 변주 정의 사본. 활성화마다 실행 보정에 합친다. */
+	TArray<FWAbilityStatModifier> VariantModifiers;
 
 	/** 명중/연출도 이번 실행의 값이다. 다음 보상과 비행 중 탄은 서로 참조하지 않는다. */
 	UPROPERTY(Transient)

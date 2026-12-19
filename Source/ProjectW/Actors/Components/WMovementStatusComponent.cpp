@@ -64,6 +64,20 @@ void UWStatusCharacterMovement::EndActionMovement(const UObject* Source, uint64 
 	}
 }
 
+bool UWStatusCharacterMovement::MoveExternal(const FVector& Delta, FHitResult& Hit)
+{
+	if (!IsActive() || !HasValidData() || !UpdatedComponent || HasActionMovement() || !IsMovingOnGround() ||
+		Delta.ContainsNaN() || !FMath::IsNearlyZero(Delta.Z) || GetMaxSpeed() <= UE_KINDA_SMALL_NUMBER)
+		return false;
+
+	// 당기는 방향 끝에 보행 바닥이 있어야 한다. 낭떠러지나 다른 층으로 밀어내지 않는다.
+	FFindFloorResult Floor;
+	FindFloor(UpdatedComponent->GetComponentLocation() + Delta, Floor, false);
+	if (!Floor.IsWalkableFloor() || Floor.FloorDist > MaxStepHeight)
+		return false;
+	return MoveUpdatedComponent(Delta, UpdatedComponent->GetComponentQuat(), true, &Hit);
+}
+
 void UWStatusCharacterMovement::PhysCustom(float DeltaTime, int32 Iterations)
 {
 	if (CustomMovementMode == ActionCustomMode && ActionExecutionId != 0)
