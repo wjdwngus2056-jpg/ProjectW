@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WRuneCraftingWidget.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -78,6 +79,7 @@ void UWRuneCraftingRecipeWidget::NativeOnInitialized()
 void UWRuneCraftingRecipeWidget::Apply(const FWRuneCraftingRecipeView& Value)
 {
 	Request = Value.Request;
+	WUITheme::SetTooltip(this, FText::FromString(Value.Title.ToString() + TEXT("\n") + Value.Description.ToString() + TEXT("\n") + Value.Details.ToString()));
 	if (RecipeTitle)
 		RecipeTitle->SetText(Value.Title);
 	if (RecipeDetails)

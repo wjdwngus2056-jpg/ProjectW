@@ -11,6 +11,7 @@
 class UCanvasPanel;
 class UTextBlock;
 class UBorder;
+class UImage;
 class UDragDropOperation;
 class APlayerController;
 DECLARE_MULTICAST_DELEGATE_OneParam(FWLoadoutDragStarted, UDragDropOperation*);
@@ -32,6 +33,12 @@ struct PROJECTW_API FWCircleSkillView
 
 	UPROPERTY(BlueprintReadOnly)
 	FText Label;
+
+	UPROPERTY(BlueprintReadOnly)
+	FText Name;
+
+	UPROPERTY(BlueprintReadOnly)
+	TSoftObjectPtr<UTexture2D> Icon;
 
 	UPROPERTY(BlueprintReadOnly)
 	FName AbilityId;
@@ -85,6 +92,7 @@ class PROJECTW_API UWCircleSkillSlotWidget : public UUserWidget
 
 public:
 	void Apply(const FWCircleSkillView& Value, bool bEditable);
+	void SetDropHighlight(bool bEligible);
 	FWCirclePlaceRequested OnPlaceRequested;
 	FWLoadoutDragStarted OnDragStarted;
 
@@ -106,6 +114,9 @@ private:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> TagLabel;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UImage> SkillIcon;
 };
 
 UCLASS()
@@ -168,7 +179,6 @@ private:
 
 	UFUNCTION()
 	void ForwardMove(const FWItemMoveRequest& Request);
-	void AddRuneLink(FVector2D SkillCenter, FVector2D SocketCenter, bool bActive);
 	void ApplyDesignerCircles(const FWCircleLoadoutView& Value, bool bSkillMode);
 
 	struct FTarget { TWeakObjectPtr<UWidget> Widget; FText Label; };

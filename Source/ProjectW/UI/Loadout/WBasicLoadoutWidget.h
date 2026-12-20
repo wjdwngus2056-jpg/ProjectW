@@ -13,7 +13,7 @@ class UPanelWidget;
 struct FWBasicSlotView
 {
 	FName WidgetName;
-	FName RequestId;
+    FName RequestId;
 	FText Name, Key, Detail, Tooltip;
 	TSoftObjectPtr<UTexture2D> Icon;
 	bool bEnabled = true;
@@ -39,6 +39,7 @@ class PROJECTW_API UWBasicSkillSlotWidget : public UUserWidget
 public:
 	void Apply(const FWBasicSlotView& View);
 	FWBasicSlotClicked OnClicked;
+	void ApplyCooldown(float Remaining);
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -61,6 +62,15 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> SkillIcon;
+
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UTextBlock> CooldownText;
+
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UWidget> CooldownShade;
+
+    UPROPERTY(EditDefaultsOnly, Category="UI")
+    bool bShowFullName = false;
 
 	FName RequestId;
 };

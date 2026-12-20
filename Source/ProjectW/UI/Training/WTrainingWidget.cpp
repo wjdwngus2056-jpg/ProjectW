@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WTrainingWidget.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -13,6 +14,7 @@ void UWTrainingNodeWidget::NativeOnInitialized()
 void UWTrainingNodeWidget::Apply(const FWTrainingNodeView& View)
 {
 	Request = View.Request;
+	WUITheme::SetTooltip(this, FText::FromString(View.Description.ToString() + TEXT("\n") + View.Effects.ToString()));
 	NodeName->SetText(View.Name);
 	Description->SetText(View.Description);
 	CostAndPrerequisites->SetText(View.CostAndPrerequisites);

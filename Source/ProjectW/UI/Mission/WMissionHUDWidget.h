@@ -7,6 +7,9 @@
 #include "WMissionHUDWidget.generated.h"
 
 class UTextBlock;
+class UProgressBar;
+class UHorizontalBox;
+class UWBasicSkillSlotWidget;
 
 /** 값 스냅샷만 표시하는 UMG 계약. BP 자식으로 배치·표현을 교체할 수 있다. */
 UCLASS(Blueprintable)
@@ -27,7 +30,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category="UI")
 	FWMissionHUDView Snapshot;
 
-	/** 네이티브 기본 배치의 교체 예시. 디자이너 트리가 있으면 해당 배치를 사용한다. */
+	/** 구형 표시 에셋 직렬화 호환용. 새로운 화면은 Designer 배치만 사용한다. */
 	UPROPERTY(EditDefaultsOnly, Category="UI")
 	bool bCompactLayout = false;
 
@@ -43,6 +46,18 @@ protected:
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> InteractionText;
 
-	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UTextBlock> HotbarText;
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UTextBlock> HotbarText;
+
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UProgressBar> HealthBar;
+
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UTextBlock> StationText;
+
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UHorizontalBox> HotbarPanel;
+
+    UPROPERTY(EditDefaultsOnly, Category="UI")
+    TSubclassOf<UWBasicSkillSlotWidget> HotbarSlotClass;
 };

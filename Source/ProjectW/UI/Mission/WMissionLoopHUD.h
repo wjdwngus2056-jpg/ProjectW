@@ -12,10 +12,7 @@ class UWRuneRewardUIBridge;
 class UWSpellVariantUIBridge;
 class UWTrainingUIBridge;
 
-/**
- * 등록 UMG 화면의 진입점. 소방군 거점 정보·화염 진단만 테스트용 임시 UI로 유지한다.
- * 등록 오류/로딩 중에는 연결자가 제공한 값으로 최소 안내와 복귀를 보존한다.
- */
+/** 등록 UMG 화면과 로컬 UI 연결자의 수명·입력 진입점. 배치는 Designer가 소유한다. */
 UCLASS()
 class PROJECTW_API AWMissionLoopHUD : public AHUD
 {
@@ -23,11 +20,6 @@ class PROJECTW_API AWMissionLoopHUD : public AHUD
 public:
 	AWMissionLoopHUD();
 
-	/** 호환 표시는 UMG와 중복하지 않는다. 게임플레이 판정을 소유하지 않는다. */
-	virtual void DrawHUD() override;
-
-	/** 등록 실패 때의 임시 복귀 영역도 UI 연결 경로에 요청한다. */
-	virtual void NotifyHitBoxClick(FName BoxName) override;
 
 protected:
 	/** 결과로 캐릭터 입력이 막혀도 로컬 HUD의 복귀 입력은 유지한다. */

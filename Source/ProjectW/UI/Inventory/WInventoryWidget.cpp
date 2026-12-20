@@ -1,34 +1,17 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WInventoryWidget.h"
+#include "Components/UniformGridPanel.h"
+#include "Components/UniformGridSlot.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 
 #include "Blueprint/WidgetBlueprintLibrary.h"
-#include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
-#include "Components/Button.h"
-#include "Components/CanvasPanel.h"
-#include "Components/CanvasPanelSlot.h"
-#include "Components/ScaleBox.h"
-#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
 #include "Engine/Texture2D.h"
-#include "Rendering/DrawElements.h"
-#include "Styling/CoreStyle.h"
 #include "WEnhancementPresentation.h"
 #include "WRuneCraftingWidget.h"
 #include "ProjectW/Items/Crafting/WRuneCrafting.h"
-
-namespace
-{
-	// Unity 빌드에서 다른 화면의 보조 함수와 충돌하지 않도록 인벤토리 전용 이름을 사용한다.
-
-	void PlaceInventoryWidget(UCanvasPanel* Canvas, UWidget* Widget, FVector2D Position, FVector2D Size)
-	{
-		auto* Slot = Canvas->AddChildToCanvas(Widget);
-		Slot->SetPosition(Position);
-		Slot->SetSize(Size);
-	}
-}
 
 void UWItemSlotWidget::NativeOnInitialized()
 {
@@ -43,7 +26,7 @@ void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 	if (Label)
 		Label->SetText(Value.Label);
 	if (ItemName)
-		ItemName->SetText(Value.ItemName);
+		ItemName->SetText(FText::FromString(Value.ItemName.ToString().Left(2)));
 	if (RarityLabel)
 		RarityLabel->SetText(Value.RarityText);
 	if (EmptyLabel)
@@ -57,16 +40,16 @@ void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 		ItemIcon->SetBrushFromTexture(Texture, false);
 		ItemIcon->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
-	if (Frame)
-		Frame->SetBrushColor(Value.bLocked ? FLinearColor(0.09f, 0.09f, 0.11f) :
-			Value.Drag.ItemId.IsValid() ? Value.Color * FLinearColor(0.3f, 0.3f, 0.3f, 1) : FLinearColor(0.06f, 0.14f, 0.18f));
+    if (auto* Skin = Cast<UWThemeBorder>(Frame))
+        Skin->SetThemeRole(Value.bLocked ? EWUIBrush::SlotDisabled : EWUIBrush::Slot);
+    if (ItemName) ItemName->SetVisibility(!bOccupied || !Value.Icon.IsNull() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	if (TagLabel)
 		TagLabel->SetText(WEnhancementPresentation::Query(Value.TargetQuery));
 	if (EffectStateLabel)
 		EffectStateLabel->SetText(WEnhancementPresentation::State(Value.EffectState));
 	if (ActiveMark)
 		ActiveMark->SetVisibility(Value.EffectState == EWRuneEffectState::Active ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	SetToolTipText(WEnhancementPresentation::RuneTooltip(Value));
+	WUITheme::SetTooltip(this, bOccupied ? FText::Format(WUITheme::Text(TEXT("Tooltip.Item")), Value.ItemName, Value.Description, WEnhancementPresentation::Modifiers(Value.Modifiers)) : FText::GetEmpty());
 	OnSnapshotChanged(Snapshot);
 }
 
@@ -87,7 +70,6 @@ void UWItemSlotWidget::NativeOnDragDetected(const FGeometry& Geometry, const FPo
 	// 원래 슬롯을 이동/삭제하지 않는다. 취소·범위 밖 드롭에는 스냅샷과 보유 상태가 그대로 남는다.
 	auto* Visual = CreateWidget<UWItemSlotWidget>(GetOwningPlayer(), GetClass());
 	Visual->ApplySnapshot(Snapshot);
-	Visual->SetDesiredSizeInViewport(FVector2D(140, 90));
 	Visual->SetVisibility(ESlateVisibility::HitTestInvisible);
 	Drag->DefaultDragVisual = Visual;
 	Drag->Pivot = EDragPivot::CenterCenter;
@@ -107,67 +89,32 @@ bool UWItemSlotWidget::NativeOnDrop(const FGeometry& Geometry, const FDragDropEv
 	return false;
 }
 
-int32 UWCircleDiagram::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& CullingRect,
-	FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const
-{
-	const int32 Base = Super::NativePaint(Args, Geometry, CullingRect, Elements, Layer, Style, bParentEnabled);
-	for (int32 Circle = 0; Circle < CircleCount; ++Circle)
-	{
-		TArray<FVector2D> Points;
-		const float Radius = CircleCount == 1 ? 120 : 120 + Circle * 90.0f / FMath::Max(1, CircleCount - 1);
-		for (int32 Step = 0; Step <= 96; ++Step)
-		{
-			const float Angle = 2 * PI * Step / 96;
-			Points.Add(FVector2D(260 + FMath::Cos(Angle) * Radius, 260 + FMath::Sin(Angle) * Radius));
-		}
-		FSlateDrawElement::MakeLines(Elements, Base + 1, Geometry.ToPaintGeometry(), Points,
-			ESlateDrawEffect::None, FLinearColor(0.23f, 0.55f, 0.59f), true, 2);
-	}
-	return Base + 1;
-}
-
 void UWInventoryWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	// 화면의 계층/배치/정적 문구는 저장된 Designer가 제공한다.
-	bNativeLayout = SlotCanvas != nullptr;
+	// 반복 목록의 크기와 간격도 Designer가 제공한다.
 	OnRuneMove.AddUObject(this, &ThisClass::RequestMove);
-}
-
-void UWInventoryWidget::AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size)
-{
-	auto* SlotWidget = CreateItemSlot();
-	if (!SlotWidget)
-		return;
-	SlotWidget->ApplySnapshot(Value);
-	RegisterItemSlot(SlotWidget, Value);
-	PlaceInventoryWidget(SlotCanvas, SlotWidget, Position, Size);
 }
 
 void UWInventoryWidget::ApplySnapshot(const FWInventoryView& Value)
 {
-	Snapshot = Value;
-	if (bNativeLayout && SlotCanvas)
-	{
-		SlotCanvas->ClearChildren();
-		int32 Bag = 0;
-		int32 Equipment = 0;
-		for (const auto& SlotValue : Value.Slots)
-		{
-			if (SlotValue.bStorage)
-			{
-				AddSlot(SlotValue, {(Bag % 3) * 252.0f, (Bag / 3) * 119.0f}, {236, 105});
-				++Bag;
-			}
-			else if (SlotValue.CircleId.IsNone())
-			{
-				AddSlot(SlotValue, {(Equipment % 3) * 252.0f, 250.0f + (Equipment / 3) * 90}, {236, 80});
-				++Equipment;
-			}
-		}
-		SlotCanvas->SetIsEnabled(Value.bCanInteract);
-	}
-	OnSnapshotChanged(Snapshot);
+    Snapshot = Value;
+    if (ItemGrid)
+    {
+        ItemGrid->ClearChildren();
+        int32 Index = 0;
+        for (const auto& SlotValue : Value.Slots)
+            if (SlotValue.bStorage || SlotValue.CircleId.IsNone())
+                if (auto* Child = CreateItemSlot())
+                {
+                    Child->bInteractive = Value.bCanInteract;
+                    Child->ApplySnapshot(SlotValue);
+                    RegisterItemSlot(Child, SlotValue);
+                    ItemGrid->AddChildToUniformGrid(Child, Index / FMath::Max(1, InventoryColumns), Index % FMath::Max(1, InventoryColumns));
+                    ++Index;
+                }
+    }
+    OnSnapshotChanged(Snapshot);
 }
 
 void UWInventoryWidget::RequestMove(const FWItemMoveRequest& Request)
@@ -179,4 +126,10 @@ void UWInventoryWidget::ShowRequestResult(const FText& Reason)
 {
 	if (StatusText)
 		StatusText->SetText(Reason.IsEmpty() ? WRuneCraftingText(TEXT("Move.Accepted")) : Reason);
+}
+
+void UWItemSlotWidget::SetDropHighlight(bool bEligible)
+{
+    if (auto* Skin = Cast<UWThemeBorder>(Frame))
+        Skin->SetThemeRole(Snapshot.bLocked ? EWUIBrush::SlotDisabled : bEligible ? EWUIBrush::SlotSelected : EWUIBrush::Slot);
 }
