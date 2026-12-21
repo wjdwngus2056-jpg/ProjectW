@@ -5,6 +5,7 @@
 
 #include "EnhancedInputSubsystems.h"
 #include "Engine/World.h"
+#include "ProjectW/Actors/Buildings/WRoofOcclusionSubsystem.h"
 
 AWPlayerController::AWPlayerController()
 	: MainMappingContext(nullptr),
@@ -53,6 +54,16 @@ void AWPlayerController::LookCursor()
 	if (TryGetCursorAimDirection(AimDirection))
 	{
 		SetControlRotation(AimDirection.Rotation());
+	}
+}
+
+void AWPlayerController::UpdateCameraManager(float DeltaSeconds)
+{
+	Super::UpdateCameraManager(DeltaSeconds);
+	// 스프링암과 카메라 매니저의 보간이 끝난 실제 로컬 뷰를 전달한다.
+	if (IsLocalPlayerController() && PlayerCameraManager)
+	{
+		GetWorld()->GetSubsystem<UWRoofOcclusionSubsystem>()->UpdateView(GetPawn(), *PlayerCameraManager, DeltaSeconds);
 	}
 }
 
@@ -110,7 +121,6 @@ bool AWPlayerController::TryGetCursorSurfaceHit(FHitResult& OutHit) const
 	if (!IsLocalPlayerController() || !GetPawn() || !DeprojectMousePositionToWorld(Origin, Direction))
 		return false;
 
-	// 스킬의 위치 조준에는 커서 아래 실제 가시 표면을 사용한다.
-	return GetWorld()->LineTraceSingleByChannel(OutHit, Origin, Origin + Direction * 10000, ECC_Visibility,
-		FCollisionQueryParams(SCENE_QUERY_STAT(CursorSurfaceAim), false, GetPawn()));
+	return GetWorld()->GetSubsystem<UWRoofOcclusionSubsystem>()->TraceCursorSurface(*GetPawn(), Origin,
+		Origin + Direction * 10000, OutHit);
 }

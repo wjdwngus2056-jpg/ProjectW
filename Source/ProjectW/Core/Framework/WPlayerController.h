@@ -30,6 +30,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	virtual void UpdateCameraManager(float DeltaSeconds) override;
 	
 	/** 캐릭터가 마우스 커서 위치를 보도록 보간 회전 */
 	void LookCursor();
