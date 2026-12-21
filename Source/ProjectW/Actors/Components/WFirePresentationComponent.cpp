@@ -3,6 +3,7 @@
 #include "Components/MeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "NiagaraComponent.h"
+#include "ProjectW/Actors/Buildings/WRoofOcclusionSubsystem.h"
 #include "WStatusPart.h"
 #include "WStatusEffectComponent.h"
 
@@ -74,7 +75,10 @@ void UWFirePresentationComponent::BeginPlay()
 		// 임의 Actor에서도 기존 이펙트를 가져가지 않고 자신이 만든 루프만 정리한다.
 		FlameEffect = NewObject<UNiagaraComponent>(GetOwner(), NAME_None, RF_Transient);
 		FlameEffect->SetAutoActivate(false);
-		FlameEffect->SetupAttachment(GetOwner()->GetRootComponent());
+		// 부위별 루프를 메시 아래에 두어 지붕 가림이 해당 루프의 렌더링에만 전달되게 한다.
+		UMeshComponent* Surface = FireState->HasExplicitSurface() && !SurfaceMeshes.IsEmpty() ? SurfaceMeshes[0].Get() : nullptr;
+		FlameEffect->SetupAttachment(Surface ? static_cast<USceneComponent*>(Surface) : GetOwner()->GetRootComponent());
+		FlameEffect->ComponentTags.Add(UWRoofOcclusionSubsystem::SurfaceEffectTag);
 		FlameEffect->RegisterComponent();
 		bOwnsFlameEffect = true;
 	}

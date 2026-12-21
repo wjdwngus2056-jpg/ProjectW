@@ -2,6 +2,7 @@
 
 
 #include "WPlayerCharacter.h"
+#include "WPlayerCameraArmComponent.h"
 #include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "Animation/WPlayerAnimInstance.h"
 
@@ -16,7 +17,6 @@
 #include "Curves/CurveFloat.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProjectW/Actors/Components/WMovementStatusComponent.h"
-#include "GameFramework/SpringArmComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/AbilitySystem/Progression/WLearnedSkillsComponent.h"
@@ -57,7 +57,7 @@ AWPlayerCharacter::AWPlayerCharacter(const FObjectInitializer& ObjectInitializer
 	ProjectileHitCapsule->SetGenerateOverlapEvents(false);
 	ProjectileHitCapsule->SetCanEverAffectNavigation(false);
 
-	SpringArmComp = CreateDefaultSubobject<USpringArmComponent>(FName("SpringArmComp"));
+	SpringArmComp = CreateDefaultSubobject<UWPlayerCameraArmComponent>(FName("SpringArmComp"));
 	SpringArmComp->SetupAttachment(RootComponent);
 	SpringArmComp->bUsePawnControlRotation = false;
 	SpringArmComp->SetRelativeLocation(FVector(0.0f, 0.0f, 80.0f));
