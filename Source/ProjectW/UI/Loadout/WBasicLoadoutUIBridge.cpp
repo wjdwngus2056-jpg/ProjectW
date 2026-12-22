@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WBasicLoadoutUIBridge.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -90,12 +91,12 @@ void UWBasicLoadoutUIBridge::Refresh()
 	FWBasicLoadoutView View;
 	View.TargetId = SelectedTarget;
 	View.bPickerOpen = !SelectedTarget.IsNone();
-	View.Guidance = WEnhancementPresentation::Text(bEditable ? TEXT("Loadout.Guidance") : TEXT("Loadout.Locked"));
+	View.Guidance = bEditable ? FText::GetEmpty() : WUITheme::Text(TEXT("Loadout.Locked"));
 	View.Result = Result;
 	PresentedRevision = Progression->GetRevision();
 	auto KeyText = [&](FName Role)
 	{
-		return Input ? Input->GetKey(Role).GetDisplayName() : Rules.GetHotbar().FindChecked(Role).DefaultKey.GetDisplayName();
+		return WUITheme::KeyLabel(Input ? Input->GetKey(Role) : Rules.GetHotbar().FindChecked(Role).DefaultKey);
 	};
 	auto Fill = [&](FWBasicSlotView& Slot, FName Id)
 	{

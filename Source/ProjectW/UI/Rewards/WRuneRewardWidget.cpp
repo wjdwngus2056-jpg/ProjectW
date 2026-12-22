@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WRuneRewardWidget.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
@@ -22,6 +23,8 @@ void UWRuneRewardCardWidget::ApplyCard(const FWRuneRewardCardView& View)
 	EffectsText->SetText(View.Effects);
 	CompatibleSkillsText->SetText(View.CompatibleSkills);
 	RuneIcon->SetBrushFromTexture(View.Icon.LoadSynchronous());
+    RuneIcon->SetVisibility(View.Icon.IsNull() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+    WUITheme::SetTooltip(this, FText::FromString(View.Name.ToString() + TEXT("\n") + View.Description.ToString() + TEXT("\n") + View.Effects.ToString() + TEXT("\n") + View.Conditions.ToString() + TEXT("\n") + View.CompatibleSkills.ToString()));
 }
 
 void UWRuneRewardCardWidget::Choose()

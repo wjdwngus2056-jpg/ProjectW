@@ -55,9 +55,11 @@ FWCircleLoadoutView WBuildCircleLoadoutView(APlayerController* Controller)
 			const auto* Definition = Ability ? Ability : Class->GetDefaultObject();
 			Slot.AbilityId = Definition->GetAbilityId();
 			Slot.TagText = WEnhancementPresentation::Tags(Definition->GetAbilityTags());
-			Slot.Tooltip = WEnhancementPresentation::SkillTooltip(*Definition, Node ? Node->Description : FText::GetEmpty());
+			Slot.Tooltip = Node ? FText::FromString(Node->DisplayName.ToString() + TEXT("\n") + Node->Description.ToString()) : FText::GetEmpty();
 		}
-		const FString Name = Node ? Node->DisplayName.ToString() : TEXT("비어 있음");
+		Slot.Name = Node ? Node->DisplayName : FText::GetEmpty();
+		Slot.Icon = Node ? Node->Icon : TSoftObjectPtr<UTexture2D>();
+		const FString Name = Slot.Name.ToString();
 		Slot.Label = FText::FromString(Slot.Label.ToString() + TEXT("\n") + Name +
 			(Slot.bHotbar && Node && !Slot.bAvailable ? TEXT(" · 미장착") : TEXT("")));
 		Slot.EligibleTargets = WSkillDropTargets(Controller, Slot.Drag);

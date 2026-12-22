@@ -4,6 +4,33 @@
 #include "CoreMinimal.h"
 #include "WMissionViewTypes.generated.h"
 
+/** HUD 항목도 정의/실행 객체 대신 표시 사본만 받는다. */
+USTRUCT(BlueprintType)
+struct FWUIActionView
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly)
+    FName Id;
+
+    UPROPERTY(BlueprintReadOnly)
+    FText Name;
+
+    UPROPERTY(BlueprintReadOnly)
+    FText Description;
+
+    UPROPERTY(BlueprintReadOnly)
+    FText Key;
+
+    UPROPERTY(BlueprintReadOnly)
+    TSoftObjectPtr<UTexture2D> Icon;
+
+    UPROPERTY(BlueprintReadOnly)
+    float Cooldown = 0;
+
+    UPROPERTY(BlueprintReadOnly)
+    bool bAvailable = false;
+};
+
 /** 미션 HUD의 표시 전용 계약. 게임플레이 객체와 정의 테이블 참조를 넣지 않는다. */
 USTRUCT(BlueprintType)
 struct PROJECTW_API FWMissionHUDView
@@ -40,6 +67,15 @@ struct PROJECTW_API FWMissionHUDView
 	/** 실제 단축바와 사용자 키 설정의 표시 사본이다. */
 	UPROPERTY(BlueprintReadOnly)
 	FText Hotbar;
+
+    UPROPERTY(BlueprintReadOnly)
+    TArray<FWUIActionView> Actions;
+
+    UPROPERTY(BlueprintReadOnly)
+    bool bInStation = false;
+
+    UPROPERTY(BlueprintReadOnly)
+    FText StationMission;
 };
 
 /** 결과와 복귀 가능 여부의 표시 값. 버튼은 요청만 보내고 값을 수정하지 않는다. */

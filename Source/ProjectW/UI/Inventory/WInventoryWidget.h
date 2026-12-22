@@ -11,6 +11,7 @@ class UBorder;
 class UTextBlock;
 class UCanvasPanel;
 class UImage;
+class UUniformGridPanel;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWItemMoveRequested, const FWItemMoveRequest&, Request);
 
@@ -39,6 +40,7 @@ public:
 	void ApplySnapshot(const FWItemSlotView& Value);
 	FWLoadoutDragStarted OnDragStarted;
 	bool bInteractive = true;
+	void SetDropHighlight(bool bEligible);
 
 	UPROPERTY(BlueprintAssignable, Category="UI")
 	FWItemMoveRequested OnMoveRequested;
@@ -96,12 +98,10 @@ class PROJECTW_API UWCircleDiagram : public UUserWidget
 public:
 	int32 CircleCount = 0;
 
-protected:
-	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& CullingRect,
-		FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
+
 };
 
-/** 테스트용 임시 UI: 심장·동심원 써클과 보관칸의 실제 드래그 경로를 검증한다. BP로 표현을 교체한다. */
+/** Designer의 써클·보관칸에 표시 값과 이동 요청만 연결한다. */
 UCLASS(Blueprintable)
 class PROJECTW_API UWInventoryWidget : public UWCircleMenuWidget
 {
@@ -139,6 +139,9 @@ protected:
 	TObjectPtr<class UWRuneCraftingPanelWidget> CraftingPanel;
 
 private:
-	void AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size);
-	bool bNativeLayout = false;
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UUniformGridPanel> ItemGrid;
+
+    UPROPERTY(EditDefaultsOnly, Category="UI", meta=(ClampMin="1"))
+    int32 InventoryColumns = 4;
 };

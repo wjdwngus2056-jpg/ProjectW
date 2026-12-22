@@ -14,6 +14,7 @@ struct FWSpellVariantDefinition;
 
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWAbilityEnded, FName, uint64, bool);
 DECLARE_MULTICAST_DELEGATE(FWLoadoutChanged);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWMissionSpellEnhanced, FName);
 
 /** 캐릭터별 서클 장착·Ability 인스턴스·쿨다운의 소유자다. 기존 AI 슬롯 요청도 같은 실행을 사용한다. */
 UCLASS(ClassGroup = (Ability), meta = (BlueprintSpawnableComponent))
@@ -50,6 +51,9 @@ public:
 	FWAbilityRequestResult TryActivateAbility(FName AbilityId, const FWAbilityContext& Request);
 	void ReleaseAbility(FName AbilityId, uint64 ExecutionId);
 	FWLoadoutChanged OnLoadoutChanged;
+
+	/** 미션 변주·강화의 확정 뒤에만 알린다. 표시 연출은 구독자가 맡는다. */
+	FWMissionSpellEnhanced OnMissionSpellEnhanced;
 
 	/** 미션 실행만 덧씌운다. 원본 장착·입력·쿨다운을 바꾸지 않으며 초회 선택은 한 번이다. */
 	bool CanApplyMissionVariant(const FWSpellVariantDefinition& Definition) const;

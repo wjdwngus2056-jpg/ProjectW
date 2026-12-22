@@ -10,6 +10,7 @@
 class AWMissionGameState;
 class AWFireStationGameMode;
 class UWHealthComponent;
+class UWSkillComponent;
 class UDataTable;
 class UWMissionHUDWidget;
 class UWMissionResultWidget;
@@ -18,6 +19,8 @@ class AGameStateBase;
 class UWMenuHost;
 class UWMenuWidget;
 struct FStreamableHandle;
+
+DECLARE_MULTICAST_DELEGATE(FWMissionHUDMenuRequested);
 
 /** 로컬 HUD 수명의 연결자. 도메인 구독·값 변환·화면 등록 로드와 복귀 요청만 담당한다. */
 UCLASS()
@@ -32,6 +35,10 @@ public:
 	void Initialize(APlayerController* OwnerController, UWMenuHost* Host = nullptr);
 	void Shutdown();
 	void RequestReturn();
+
+	/** HUD 클릭과 키보드는 HUD 소유자의 같은 메뉴 진입 경로를 사용한다. */
+	FWMissionHUDMenuRequested OnLoadoutRequested;
+	FWMissionHUDMenuRequested OnInventoryRequested;
 
 	bool IsMissionActive() const { return MissionState.IsValid(); }
 	bool HasResult() const { return MissionStatus.bHasResult; }
@@ -72,6 +79,7 @@ private:
 	TWeakObjectPtr<UWMissionBoardWidget> MissionBoard;
 	TWeakObjectPtr<AWMissionGameState> MissionState;
 	TWeakObjectPtr<UWHealthComponent> HealthSource;
+	TWeakObjectPtr<UWSkillComponent> SkillSource;
 	FDelegateHandle MissionHandle;
 	FDelegateHandle HealthHandle;
 	FDelegateHandle GameStateHandle;

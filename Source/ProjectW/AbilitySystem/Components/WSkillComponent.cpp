@@ -125,6 +125,7 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	AttackTelegraphs.Empty();
 	OnAttackTelegraphChanged.Clear();
 	OnLoadoutChanged.Clear();
+	OnMissionSpellEnhanced.Clear();
 	CooldownEndTimes.Empty();
 	Super::EndPlay(EndPlayReason);
 }
@@ -552,6 +553,7 @@ bool UWSkillComponent::ApplyMissionVariant(const FWSpellVariantDefinition& Defin
 	UE_LOG(LogWSkills, Log, TEXT("MissionVariant applied base=%s class=%s cooldownRemaining=%.3f"),
 		*Definition.BaseAbilityId.ToString(), *GetNameSafe(Class), GetCooldownRemaining(Definition.BaseAbilityId));
 	OnLoadoutChanged.Broadcast();
+	OnMissionSpellEnhanced.Broadcast(ResolveMissionSlot(Definition.BaseAbilityId));
 	return true;
 }
 
@@ -622,6 +624,8 @@ bool UWSkillComponent::ApplyMissionUpgrade(FName UpgradeId, const FWSpellUpgrade
 	State.Upgrade = Definition;
 	UE_LOG(LogWSkills, Log, TEXT("MissionUpgrade chosen=%s slot=%s base=%s variant=%s"),
 		*UpgradeId.ToString(), *Definition.SlotId.ToString(), *Definition.BaseAbilityId.ToString(), *Definition.VariantId.ToString());
+	// 확정된 값만 구독자에게 알리며 연출의 성공 여부는 강화 결과에 영향을 주지 않는다.
+	OnMissionSpellEnhanced.Broadcast(Definition.SlotId);
 	return true;
 }
 

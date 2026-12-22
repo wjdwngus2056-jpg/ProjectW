@@ -1,28 +1,8 @@
 ﻿// Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WSkillTreeDragWidgets.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
-#include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
-#include "Styling/CoreStyle.h"
-
-namespace
-{
-	UTextBlock* BuildLabel(UWidgetTree* Tree, UBorder*& Border)
-	{
-		Border = Tree->ConstructWidget<UBorder>();
-		Border->SetPadding(FMargin(8));
-		auto* Text = Tree->ConstructWidget<UTextBlock>();
-		Text->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", 17));
-		Text->SetColorAndOpacity(FSlateColor(FLinearColor(0.94f, 0.88f, 0.7f)));
-		Text->SetAutoWrapText(true);
-		Text->SetJustification(ETextJustify::Center);
-		Text->SetVisibility(ESlateVisibility::HitTestInvisible);
-		Border->SetContent(Text);
-		Tree->RootWidget = Border;
-		return Text;
-	}
-}
 
 void UWSkillTreeNodeCard::NativeOnInitialized()
 {
@@ -60,7 +40,7 @@ void UWSkillTreeNodeCard::ApplySnapshot(const FWSkillTreeNodeView& Value)
 		break;
 	default: break;
 	}
-	Frame->SetBrushColor(Color);
+	if (Frame) Frame->SetBrushColor(Color);
 	Label->SetText(FText::FromString(FString::Printf(TEXT("%s\n%s · %s\n비용 %lld%s"), *Value.DisplayName.ToString(),
 		Value.bActive ? TEXT("액티브") : TEXT("패시브"), State, Value.Cost, Value.bEquipped ? TEXT(" · 장착 중") : TEXT(""))));
 	SetToolTipText(Value.Description);
@@ -102,34 +82,33 @@ void UWSkillTreeNodeCard::NativeOnDragDetected(const FGeometry& Geometry, const 
 void UWSkillTreeEquipSlot::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	UBorder* Border = nullptr;
-	Label = BuildLabel(WidgetTree, Border);
-	Frame = Border;
+	Label = Cast<UTextBlock>(GetWidgetFromName(TEXT("SlotLabel")));
+	Frame = Cast<UBorder>(GetWidgetFromName(TEXT("SlotFrame")));
 }
 
 void UWSkillTreeEquipSlot::ApplySnapshot(const FWSkillTreeSlotView& Value)
 {
 	Snapshot = Value;
-	Frame->SetBrushColor(FLinearColor(0.04f, 0.19f, 0.19f));
-	Label->SetText(FText::FromString(Value.Label.ToString() + TEXT("\n") + Value.AbilityName.ToString()));
+	if (Frame) Frame->SetBrushColor(FLinearColor(0.04f, 0.19f, 0.19f));
+	if (Label) Label->SetText(FText::FromString(Value.Label.ToString() + TEXT("\n") + Value.AbilityName.ToString()));
 }
 
 void UWSkillTreeEquipSlot::NativeOnDragEnter(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation)
 {
 	Super::NativeOnDragEnter(Geometry, Event, Operation);
 	if (const auto* Drag = Cast<UWSkillDragOperation>(Operation))
-		Frame->SetBrushColor(Drag->PreviewSlot == Snapshot.Slot ? FLinearColor(0.12f, 0.5f, 0.35f) : FLinearColor(0.5f, 0.12f, 0.1f));
+		if (Frame) Frame->SetBrushColor(Drag->PreviewSlot == Snapshot.Slot ? FLinearColor(0.12f, 0.5f, 0.35f) : FLinearColor(0.5f, 0.12f, 0.1f));
 }
 
 void UWSkillTreeEquipSlot::NativeOnDragLeave(const FDragDropEvent& Event, UDragDropOperation* Operation)
 {
 	Super::NativeOnDragLeave(Event, Operation);
-	Frame->SetBrushColor(FLinearColor(0.04f, 0.19f, 0.19f));
+	if (Frame) Frame->SetBrushColor(FLinearColor(0.04f, 0.19f, 0.19f));
 }
 
 bool UWSkillTreeEquipSlot::NativeOnDrop(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation)
 {
-	Frame->SetBrushColor(FLinearColor(0.04f, 0.19f, 0.19f));
+	if (Frame) Frame->SetBrushColor(FLinearColor(0.04f, 0.19f, 0.19f));
 	if (const auto* Drag = Cast<UWSkillDragOperation>(Operation))
 	{
 		OnEquipRequested.Broadcast(Drag->Request, Snapshot.Slot);

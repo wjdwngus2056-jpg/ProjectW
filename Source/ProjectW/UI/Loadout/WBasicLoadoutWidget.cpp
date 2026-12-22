@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WBasicLoadoutWidget.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
@@ -15,7 +16,8 @@ void UWBasicSkillSlotWidget::NativeOnInitialized()
 void UWBasicSkillSlotWidget::Apply(const FWBasicSlotView& View)
 {
 	RequestId = View.RequestId;
-	SkillName->SetText(View.Name);
+	SkillName->SetText(bShowFullName ? View.Name : FText::FromString(View.Name.ToString().Left(2)));
+	SkillName->SetVisibility(!bShowFullName && !View.Icon.IsNull() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	InputKey->SetText(View.Key);
 	if (DetailText)
 		DetailText->SetText(View.Detail);
@@ -25,7 +27,14 @@ void UWBasicSkillSlotWidget::Apply(const FWBasicSlotView& View)
 		SkillIcon->SetVisibility(View.Icon.IsNull() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
 	SelectButton->SetIsEnabled(View.bEnabled);
-	SetToolTipText(View.Tooltip);
+	WUITheme::SetTooltip(this, FText::Format(WUITheme::Text(TEXT("Tooltip.Named")), View.Name, View.Tooltip));
+}
+
+void UWBasicSkillSlotWidget::ApplyCooldown(float Remaining)
+{
+    // 시전 가능 여부를 결정하지 않고 전달받은 남은 시간만 표시한다.
+    if (CooldownText) CooldownText->SetText(Remaining > 0 ? FText::FromString(FString::Printf(TEXT("%.1f"), Remaining)) : FText::GetEmpty());
+    if (CooldownShade) CooldownShade->SetVisibility(Remaining > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UWBasicSkillSlotWidget::Clicked()
