@@ -10,6 +10,7 @@ class UButton;
 class UTextBlock;
 class UImage;
 class UPanelWidget;
+class UMaterialInstanceDynamic;
 
 /** 화면에는 정의 포인터 대신 표시값과 안정 ID만 전달한다. */
 struct FWBasicSlotView
@@ -45,10 +46,13 @@ class PROJECTW_API UWBasicSkillSlotWidget : public UUserWidget
 public:
 	void Apply(const FWBasicSlotView& View);
 	FWBasicSlotClicked OnClicked;
-	void ApplyCooldown(float Remaining);
+	/** 확정 잔량과 시작 총시간을 전달받아 표시한다. 시전 가능 여부는 계산하지 않는다. */
+	void ApplyCooldown(float Remaining, float Duration);
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& Geometry, float DeltaSeconds) override;
 
 private:
 	UFUNCTION()
@@ -60,6 +64,7 @@ private:
 	UFUNCTION()
 	void Unhovered();
 	void RefreshHighlight();
+	void RefreshCooldownVisual(float Remaining);
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> SelectButton;
@@ -101,12 +106,23 @@ private:
     UPROPERTY(meta=(BindWidgetOptional))
     TObjectPtr<UWidget> CooldownShade;
 
+	/** 짧은 기본공격은 마스크만 표시해 숫자가 반복해서 깜박이지 않게 한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Cooldown", meta = (ClampMin = "0.0"))
+	float CooldownNumberMinDuration = 1.0f;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> CooldownMaterial;
+
     UPROPERTY(EditDefaultsOnly, Category="UI")
     bool bShowFullName = false;
 
 	FName RequestId;
 	bool bHovered = false;
 	bool bSelected = false;
+	float SampledCooldownRemaining = 0;
+	float SampledCooldownDuration = 0;
+	double CooldownSampledAt = 0;
+	int32 DisplayedCooldownTenths = INDEX_NONE;
 };
 
 /** 심장·동심원·슬롯 배치는 저장 WBP가 소유한다. C++은 스냅샷과 후보 목록만 연결한다. */

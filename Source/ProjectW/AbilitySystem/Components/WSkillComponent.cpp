@@ -127,6 +127,7 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	OnLoadoutChanged.Clear();
 	OnMissionSpellEnhanced.Clear();
 	CooldownEndTimes.Empty();
+	CooldownDurations.Empty();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -247,6 +248,12 @@ float UWSkillComponent::GetCooldownRemaining(FName AbilityId) const
 	return World && EndTime ? static_cast<float>(FMath::Max(0.0, *EndTime - World->GetTimeSeconds())) : 0.0f;
 }
 
+float UWSkillComponent::GetCooldownDuration(FName AbilityId) const
+{
+	const float* Duration = CooldownDurations.Find(AbilityId);
+	return Duration && GetCooldownRemaining(AbilityId) > 0.0f ? *Duration : 0.0f;
+}
+
 EWAbilityRequestStatus UWSkillComponent::CanUseAbility(const UWAbility& Ability) const
 {
 	// 입력·AI 요청뿐 아니라 예고 후 커밋에서도 소유자의 생존을 다시 검사한다.
@@ -273,6 +280,8 @@ void UWSkillComponent::StartAbilityCooldown(const UWAbility& Ability, float Dura
 	if (Duration > 0.0f)
 	{
 		CooldownEndTimes.Add(Ability.AbilityId, GetWorld()->GetTimeSeconds() + Duration);
+		// UI가 기본값이나 첫 관측 잔량으로 총시간을 추정하지 않게 같은 커밋 값을 기록한다.
+		CooldownDurations.Add(Ability.AbilityId, Duration);
 	}
 }
 

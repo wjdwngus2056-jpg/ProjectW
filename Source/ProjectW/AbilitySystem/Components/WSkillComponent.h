@@ -85,6 +85,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Ability")
 	float GetCooldownRemaining(FName AbilityId) const;
 
+	/** 시작할 때 확정된 총시간이다. 강화/장착 변경 중에도 진행 중인 쿨다운의 기준을 보존한다. */
+	UFUNCTION(BlueprintPure, Category = "Ability")
+	float GetCooldownDuration(FName AbilityId) const;
+
 	FWAbilityEnded OnAbilityEnded;
 
 protected:
@@ -147,6 +151,7 @@ private:
 
 	// 슬롯이 아닌 안정적인 스킬 ID에 기록합니다. 장착 변경과 별개인 캐릭터 수명 상태입니다.
 	TMap<FName, double> CooldownEndTimes;
+	TMap<FName, float> CooldownDurations;
 	uint64 LastExecutionId = 0;
 	double ActionRecoveryUntil = 0;
 	bool bSkillsEnabled = true;

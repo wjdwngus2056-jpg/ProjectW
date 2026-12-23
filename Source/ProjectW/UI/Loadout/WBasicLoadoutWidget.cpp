@@ -6,6 +6,8 @@
 #include "Components/Image.h"
 #include "Components/PanelWidget.h"
 #include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "ProjectW/UI/Inventory/WInventoryWidget.h"
 
 void UWBasicSkillSlotWidget::NativeOnInitialized()
@@ -40,11 +42,75 @@ void UWBasicSkillSlotWidget::Apply(const FWBasicSlotView& View)
 	WUITheme::SetTooltip(this, FText::Format(WUITheme::Text(TEXT("Tooltip.Named")), View.Name, View.Tooltip));
 }
 
-void UWBasicSkillSlotWidget::ApplyCooldown(float Remaining)
+void UWBasicSkillSlotWidget::ApplyCooldown(float Remaining, float Duration)
 {
-    // 시전 가능 여부를 결정하지 않고 전달받은 남은 시간만 표시한다.
-    if (CooldownText) CooldownText->SetText(Remaining > 0 ? FText::FromString(FString::Printf(TEXT("%.1f"), Remaining)) : FText::GetEmpty());
-    if (CooldownShade) CooldownShade->SetVisibility(Remaining > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	SampledCooldownRemaining = FMath::IsFinite(Remaining) ? FMath::Max(0.0f, Remaining) : 0;
+	SampledCooldownDuration = FMath::IsFinite(Duration) ? FMath::Max(0.0f, Duration) : 0;
+	CooldownSampledAt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0;
+	if (!CooldownMaterial)
+	{
+		if (auto* Image = Cast<UImage>(CooldownShade))
+		{
+			CooldownMaterial = Image->GetDynamicMaterial();
+		}
+	}
+	RefreshCooldownVisual(SampledCooldownRemaining);
+}
+
+void UWBasicSkillSlotWidget::RefreshCooldownVisual(float Remaining)
+{
+	const bool bActive = Remaining > 0;
+	if (CooldownMaterial)
+	{
+		const float Fraction = bActive && SampledCooldownDuration > 0 ?
+			FMath::Clamp(Remaining / SampledCooldownDuration, 0.0f, 1.0f) : 0;
+		CooldownMaterial->SetScalarParameterValue(TEXT("Progress"), Fraction);
+	}
+	if (CooldownShade)
+	{
+		CooldownShade->SetVisibility(bActive ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (CooldownText)
+	{
+		const bool bShowNumber = bActive && SampledCooldownDuration >= CooldownNumberMinDuration;
+		CooldownText->SetVisibility(bShowNumber ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		const int32 Tenths = !bShowNumber ? 0 : Remaining > 1 ? FMath::CeilToInt(Remaining) * 10 : FMath::CeilToInt(Remaining * 10);
+		if (Tenths != DisplayedCooldownTenths)
+		{
+			DisplayedCooldownTenths = Tenths;
+			FNumberFormattingOptions Format;
+			Format.SetMinimumFractionalDigits(Remaining <= 1 ? 1 : 0);
+			Format.SetMaximumFractionalDigits(Remaining <= 1 ? 1 : 0);
+			CooldownText->SetText(bShowNumber ? FText::AsNumber(Tenths / 10.0f, &Format) : FText::GetEmpty());
+		}
+	}
+}
+
+void UWBasicSkillSlotWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
+{
+	Super::NativeTick(Geometry, DeltaSeconds);
+	if (SampledCooldownRemaining <= 0 || !CooldownShade)
+	{
+		return;
+	}
+
+	// 주기 스냅샷 사이의 표시만 월드 시간으로 보간한다. 일시정지 때 마스크도 멈춘다.
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : CooldownSampledAt;
+	const float Remaining = FMath::Max(0.0f, SampledCooldownRemaining - static_cast<float>(FMath::Max(0.0, Now - CooldownSampledAt)));
+	RefreshCooldownVisual(Remaining);
+	if (Remaining <= 0)
+	{
+		SampledCooldownRemaining = 0;
+	}
+}
+
+void UWBasicSkillSlotWidget::NativeDestruct()
+{
+	// 재사용된 슬롯에 이전 술법의 진행 마스크나 숫자를 남기지 않는다.
+	SampledCooldownRemaining = SampledCooldownDuration = 0;
+	DisplayedCooldownTenths = INDEX_NONE;
+	CooldownMaterial = nullptr;
+	Super::NativeDestruct();
 }
 
 void UWBasicSkillSlotWidget::Clicked()

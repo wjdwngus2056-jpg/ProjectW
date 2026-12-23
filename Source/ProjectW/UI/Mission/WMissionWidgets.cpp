@@ -10,6 +10,7 @@
 #include "ProjectW/UI/Theme/WUITheme.h"
 #include "ProjectW/UI/Theme/WHeartWidget.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/World.h"
 
 void UWMissionHUDWidget::NativeOnInitialized()
 {
@@ -33,12 +34,75 @@ void UWMissionHUDWidget::PlayUpgradeResponse()
         Heart->PlayUpgradeResponse();
 }
 
+void UWMissionHUDWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	// 화면 생성 중 테마가 브러시를 동기화한 뒤 현재 체력을 실제 표시 인스턴스에 다시 적용한다.
+	ApplyVitals(Snapshot);
+}
+
+void UWMissionHUDWidget::NativeDestruct()
+{
+	// 화면을 다시 만들 때 이전 플레이어의 피해 잔상을 남기지 않는다.
+	bHasVitalsSample = false;
+	VitalsMaterial = nullptr;
+	Super::NativeDestruct();
+}
+
+void UWMissionHUDWidget::ApplyVitals(const FWMissionHUDView& Value)
+{
+	const float Next = Value.bHasHealth && FMath::IsFinite(Value.Health) && FMath::IsFinite(Value.MaxHealth) && Value.MaxHealth > 0 ?
+		FMath::Clamp(Value.Health / Value.MaxHealth, 0.0f, 1.0f) : 0;
+	const bool bReset = !bHasVitalsSample || Snapshot.HealthSourceRevision != Value.HealthSourceRevision ||
+		Snapshot.bHasHealth != Value.bHasHealth || Snapshot.MaxHealth != Value.MaxHealth;
+
+	if (bReset || Next > HealthFill)
+	{
+		HealthTrail = Next;
+		TrailHoldRemaining = TrailElapsed = 0;
+	}
+	else if (Next < HealthFill)
+	{
+		// 같은 값의 주기 갱신은 잔상을 재시작하지 않고 추가 피해에만 지연을 다시 준다.
+		HealthTrail = FMath::Max(HealthTrail, HealthFill);
+		TrailFrom = HealthTrail;
+		TrailHoldRemaining = DamageTrailDelay;
+		TrailElapsed = 0;
+	}
+	HealthFill = Next;
+	bHasVitalsSample = true;
+	// 생성 전 캐시는 테마 동기화로 화면에서 분리될 수 있으므로 현재 브러시에서 다시 얻는다.
+	VitalsMaterial = VitalsImage ? VitalsImage->GetDynamicMaterial() : nullptr;
+	if (VitalsMaterial)
+	{
+		VitalsMaterial->SetScalarParameterValue(TEXT("Health"), HealthFill);
+		VitalsMaterial->SetScalarParameterValue(TEXT("HealthTrail"), HealthTrail);
+	}
+}
+
+void UWMissionHUDWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
+{
+	Super::NativeTick(Geometry, DeltaSeconds);
+	if (!VitalsMaterial || HealthTrail <= HealthFill)
+	{
+		return;
+	}
+
+	// 일시정지·시간 배율은 월드 시계를 따른다. 판정 체력에는 보간값을 돌려주지 않는다.
+	float Step = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.0f;
+	const float Held = FMath::Min(TrailHoldRemaining, Step);
+	TrailHoldRemaining -= Held;
+	Step -= Held;
+	TrailElapsed += Step;
+	HealthTrail = FMath::Lerp(TrailFrom, HealthFill,
+		FMath::Clamp(TrailElapsed / FMath::Max(DamageTrailDuration, 0.01f), 0.0f, 1.0f));
+	VitalsMaterial->SetScalarParameterValue(TEXT("HealthTrail"), HealthTrail);
+}
+
 void UWMissionHUDWidget::ApplySnapshot(const FWMissionHUDView& Value)
 {
+	ApplyVitals(Value);
     Snapshot = Value;
-    if (VitalsImage)
-        if (auto* Material = VitalsImage->GetDynamicMaterial())
-            Material->SetScalarParameterValue(TEXT("Health"), Value.bHasHealth && Value.MaxHealth > 0 ? FMath::Clamp(Value.Health / Value.MaxHealth, 0.0f, 1.0f) : 0);
     if (HealthBar) HealthBar->SetPercent(Value.MaxHealth > 0 ? Value.Health / Value.MaxHealth : 0);
     if (HealthText) HealthText->SetText(Value.bHasHealth ? FText::Format(WUITheme::Text(TEXT("HUD.Health")), FText::AsNumber(FMath::RoundToInt(Value.Health)), FText::AsNumber(FMath::RoundToInt(Value.MaxHealth))) : FText::GetEmpty());
     if (ObjectiveText)
@@ -75,7 +139,7 @@ void UWMissionHUDWidget::ApplySnapshot(const FWMissionHUDView& Value)
                 Entry.EnhancementStage = Action.EnhancementStage;
                 Entry.bEnabled = Action.bAvailable;
                 Child->Apply(Entry);
-                Child->ApplyCooldown(Action.Cooldown);
+                Child->ApplyCooldown(Action.Cooldown, Action.CooldownDuration);
             }
     }
     // 정적 십자 배치는 Designer가 소유한다. 실제 장착·키·쿨다운의 사본만 이름으로 전달한다.
@@ -96,7 +160,7 @@ void UWMissionHUDWidget::ApplySnapshot(const FWMissionHUDView& Value)
                     Entry.bEnabled = Action->bAvailable;
                 }
                 Child->Apply(Entry);
-                Child->ApplyCooldown(Action ? Action->Cooldown : 0);
+                Child->ApplyCooldown(Action ? Action->Cooldown : 0, Action ? Action->CooldownDuration : 0);
             }
     OnSnapshotChanged(Snapshot);
 }

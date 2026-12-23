@@ -30,6 +30,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
 	static TArray<FString> ValidateRuntimeDisplay(UObject* Blueprint, class UDataTable* NodeTable);
 
+	/** 전투·진행 저장 없이 체력 사본과 테마 재설정 후 실제 브러시의 값을 검사한다. */
+	UFUNCTION(BlueprintCallable, Category="UI|Development", meta=(DevelopmentOnly))
+	static TArray<FString> ValidateHUDVitalsBinding(UObject* Blueprint);
+
 	/** 기존 항목의 Designer 배치를 보존하며 태그 표시 연결점만 한 번 추가한다. */
 	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
 	static bool UpgradeRunePresentation(UObject* Blueprint, FName Kind);

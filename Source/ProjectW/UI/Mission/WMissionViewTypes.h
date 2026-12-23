@@ -31,6 +31,10 @@ struct FWUIActionView
     UPROPERTY(BlueprintReadOnly)
     float Cooldown = 0;
 
+    /** 실제 쿨다운 시작 때 확정한 총시간이며 표시 비율 계산에만 사용한다. */
+    UPROPERTY(BlueprintReadOnly)
+    float CooldownDuration = 0;
+
     UPROPERTY(BlueprintReadOnly)
     bool bAvailable = false;
 };
@@ -49,6 +53,10 @@ struct PROJECTW_API FWMissionHUDView
 
 	UPROPERTY(BlueprintReadOnly)
 	float MaxHealth = 0;
+
+	/** 새 Pawn의 초기 체력을 이전 Pawn의 피해 잔상과 연결하지 않도록 구분한다. */
+	UPROPERTY(BlueprintReadOnly)
+	int32 HealthSourceRevision = 0;
 
 	UPROPERTY(BlueprintReadOnly)
 	FName MissionId;

@@ -30,6 +30,9 @@
 #include "GameFramework/WorldSettings.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "ProjectW/UI/SkillTree/WSkillTreeWidget.h"
+#include "ProjectW/UI/Mission/WMissionHUDWidget.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Styling/CoreStyle.h"
 #include "UObject/UnrealType.h"
 
@@ -476,6 +479,58 @@ TArray<FString> UWSkillTreeAssetBuilder::ValidateRuntimeDisplay(UObject* Bluepri
 		Widget->RemoveFromParent();
 	}
 	World->EndPlay(EEndPlayReason::Quit);
+	Instance->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+#endif
+	return Errors;
+}
+
+TArray<FString> UWSkillTreeAssetBuilder::ValidateHUDVitalsBinding(UObject* Blueprint)
+{
+	TArray<FString> Errors;
+#if WITH_EDITOR
+	const auto* BP = Cast<UWidgetBlueprint>(Blueprint);
+	if (!BP || !BP->GeneratedClass || !BP->GeneratedClass->IsChildOf(UWMissionHUDWidget::StaticClass()))
+	{
+		Errors.Add(TEXT("체력 표시 검사는 저장된 HUD 위젯이 필요합니다."));
+		return Errors;
+	}
+
+	// 사용자 Pawn·미션·로컬 진행 Subsystem 대신 빈 월드와 표시용 컨트롤러만 사용한다.
+	auto* Instance = NewObject<UGameInstance>(GEngine);
+	Instance->InitializeStandalone();
+	UWorld* World = Instance->GetWorld();
+	auto* Controller = World->SpawnActor<APlayerController>();
+	Controller->SetPlayer(NewObject<ULocalPlayer>(GEngine));
+	auto* HUD = CreateWidget<UWMissionHUDWidget>(Controller, BP->GeneratedClass.Get());
+	auto* Image = HUD ? Cast<UWThemeImage>(HUD->GetWidgetFromName(TEXT("VitalsImage"))) : nullptr;
+	if (!Image)
+	{
+		Errors.Add(TEXT("저장된 HUD의 체력 Image 연결이 없습니다."));
+	}
+	else
+	{
+		FWMissionHUDView View;
+		View.bHasHealth = true;
+		View.MaxHealth = 100;
+		View.HealthSourceRevision = 1;
+		for (float Health : {100.0f, 80.0f, 25.0f, 0.0f, 60.0f})
+		{
+			// Slate 생성/속성 동기화가 브러시를 교체하는 지점을 재현한다. 게임 피해는 주지 않는다.
+			Image->SynchronizeProperties();
+			View.Health = Health;
+			HUD->ApplySnapshot(View);
+			const auto* Visible = Cast<UMaterialInstanceDynamic>(Image->GetBrush().GetResourceObject());
+			float Displayed = -1;
+			if (!Visible || !Visible->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Health")), Displayed) ||
+				!FMath::IsNearlyEqual(Displayed, Health / View.MaxHealth))
+			{
+				Errors.Add(FString::Printf(TEXT("브러시 재설정 후 체력 불일치: 입력 %.0f, 표시 %.3f"), Health, Displayed));
+			}
+		}
+		HUD->RemoveFromParent();
+	}
 	Instance->Shutdown();
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);

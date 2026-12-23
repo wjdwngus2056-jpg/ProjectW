@@ -13,6 +13,7 @@ class UWBasicSkillSlotWidget;
 class UWHeartWidget;
 class UImage;
 class UButton;
+class UMaterialInstanceDynamic;
 
 DECLARE_MULTICAST_DELEGATE(FWHUDMenuRequested);
 
@@ -33,6 +34,16 @@ public:
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& Geometry, float DeltaSeconds) override;
+
+	/** 지연 잔상은 표시 상태만 보간한다. 실제 체력 채움은 스냅샷 즉시 반영한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Vitals", meta = (ClampMin = "0.0"))
+	float DamageTrailDelay = 0.18f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Vitals", meta = (ClampMin = "0.01"))
+	float DamageTrailDuration = 0.45f;
 
 	UFUNCTION()
 	void RequestInventory();
@@ -86,4 +97,17 @@ protected:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> VitalsImage;
+
+private:
+	void ApplyVitals(const FWMissionHUDView& Value);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> VitalsMaterial;
+
+	bool bHasVitalsSample = false;
+	float HealthFill = 0;
+	float HealthTrail = 0;
+	float TrailFrom = 0;
+	float TrailHoldRemaining = 0;
+	float TrailElapsed = 0;
 };

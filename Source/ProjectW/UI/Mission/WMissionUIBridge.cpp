@@ -141,6 +141,7 @@ void UWMissionUIBridge::HandlePawnChanged(APawn* OldPawn, APawn* NewPawn)
 	if (UWHealthComponent* Previous = HealthSource.Get())
 		Previous->OnHealthChanged.Remove(HealthHandle);
 	HealthSource.Reset();
+	++HUDView.HealthSourceRevision;
 	HUDView.bHasHealth = false;
 	HUDView.Health = 0;
 	HUDView.MaxHealth = 0;
@@ -304,6 +305,7 @@ void UWMissionUIBridge::RefreshInteraction()
             Action.Description = Basic->Description;
             Action.bAvailable = Ability != nullptr;
             Action.Cooldown = Ability ? Skills->GetCooldownRemaining(Ability->GetAbilityId()) : 0;
+            Action.CooldownDuration = Ability ? Skills->GetCooldownDuration(Ability->GetAbilityId()) : 0;
             HUDView.Actions.Add(Action);
         }
     }
