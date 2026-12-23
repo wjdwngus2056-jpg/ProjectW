@@ -53,10 +53,43 @@ void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 		TagLabel->SetText(WEnhancementPresentation::Query(Value.TargetQuery));
 	if (EffectStateLabel)
 		EffectStateLabel->SetText(WEnhancementPresentation::State(Value.EffectState));
+	// 보관 중·빈 소켓에는 미적용 표시를 붙이지 않는다. 판정은 도메인 사본만 읽는다.
+	const bool bHasEffectState = bOccupied && !Value.bStorage && !Value.CircleId.IsNone() &&
+		Value.EffectState != EWRuneEffectState::None && Value.EffectState != EWRuneEffectState::Stored;
 	if (ActiveMark)
-		ActiveMark->SetVisibility(Value.EffectState == EWRuneEffectState::Active ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	WUITheme::SetTooltip(this, bOccupied ? FText::Format(WUITheme::Text(TEXT("Tooltip.Item")), Value.ItemName, Value.Description, WEnhancementPresentation::Modifiers(Value.Modifiers)) : FText::GetEmpty());
+		ActiveMark->SetVisibility(bHasEffectState && Value.EffectState == EWRuneEffectState::Active ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (InactiveMark)
+		InactiveMark->SetVisibility(bHasEffectState && Value.EffectState != EWRuneEffectState::Active ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	FText Tooltip = bOccupied ? FText::Format(WUITheme::Text(TEXT("Tooltip.Item")), Value.ItemName,
+		Value.Description, WEnhancementPresentation::Modifiers(Value.Modifiers)) : FText::GetEmpty();
+	if (bHasEffectState)
+		Tooltip = FText::Format(WUITheme::Text(TEXT("Tooltip.RuneState")), Tooltip, WEnhancementPresentation::State(Value.EffectState));
+	WUITheme::SetTooltip(this, Tooltip);
 	OnSnapshotChanged(Snapshot);
+}
+
+void UWItemSlotWidget::SetCircleFocused(bool bFocused)
+{
+	if (CircleHighlight)
+		CircleHighlight->SetVisibility(bFocused ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void UWItemSlotWidget::NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	Super::NativeOnMouseEnter(Geometry, Event);
+	OnCircleFocusChanged.Broadcast(this, true);
+}
+
+void UWItemSlotWidget::NativeOnMouseLeave(const FPointerEvent& Event)
+{
+	Super::NativeOnMouseLeave(Event);
+	OnCircleFocusChanged.Broadcast(this, false);
+}
+
+void UWItemSlotWidget::NativeDestruct()
+{
+	OnCircleFocusChanged.Broadcast(this, false);
+	Super::NativeDestruct();
 }
 
 FReply UWItemSlotWidget::NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)

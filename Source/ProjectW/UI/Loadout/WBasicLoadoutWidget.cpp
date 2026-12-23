@@ -24,6 +24,13 @@ void UWBasicSkillSlotWidget::Apply(const FWBasicSlotView& View)
 	bSelected = View.bSelected;
 	if (SelectionMark)
 		SelectionMark->SetVisibility(bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (EquippedMark)
+		EquippedMark->SetVisibility(View.bEquipped ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (EquippedText)
+	{
+		EquippedText->SetText(View.EquippedLabel);
+		EquippedText->SetVisibility(View.bEquipped ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
 	auto* IconTexture = View.Icon.LoadSynchronous();
 	SkillName->SetText(bShowFullName ? View.Name : FText::FromString(View.Name.ToString().Left(2)));
 	SkillName->SetVisibility(!bShowFullName && IconTexture ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
@@ -106,7 +113,10 @@ void UWBasicSkillSlotWidget::NativeTick(const FGeometry& Geometry, float DeltaSe
 
 void UWBasicSkillSlotWidget::NativeDestruct()
 {
+	OnCircleFocusChanged.Broadcast(this, false);
 	// 재사용된 슬롯에 이전 술법의 진행 마스크나 숫자를 남기지 않는다.
+	bHovered = false;
+	bSelected = false;
 	SampledCooldownRemaining = SampledCooldownDuration = 0;
 	DisplayedCooldownTenths = INDEX_NONE;
 	CooldownMaterial = nullptr;
@@ -122,19 +132,27 @@ void UWBasicSkillSlotWidget::Hovered()
 {
 	bHovered = true;
 	RefreshHighlight();
+	OnCircleFocusChanged.Broadcast(this, true);
 }
 
 void UWBasicSkillSlotWidget::Unhovered()
 {
 	bHovered = false;
 	RefreshHighlight();
+	OnCircleFocusChanged.Broadcast(this, false);
 }
 
 void UWBasicSkillSlotWidget::RefreshHighlight()
 {
-	// 호버/선택이 끝나도 실제 강화 단계의 테두리는 그대로 남는다.
+	// 호버는 잠깐의 반응이고 선택 표식은 별도다. 실제 강화 단계 테두리는 유지한다.
 	if (HoverFrame)
-		HoverFrame->SetVisibility(bHovered || bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		HoverFrame->SetVisibility(bHovered ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void UWBasicSkillSlotWidget::SetCircleFocused(bool bFocused)
+{
+	if (CircleHighlight)
+		CircleHighlight->SetVisibility(bFocused ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UWBasicLoadoutWidget::NativeOnInitialized()
@@ -150,6 +168,10 @@ void UWBasicLoadoutWidget::NativeOnInitialized()
 
 void UWBasicLoadoutWidget::Apply(const FWBasicLoadoutView& View)
 {
+	if (!CircleFocus)
+		CircleFocus = NewObject<UWCircleFocusPresenter>(this);
+	CircleFocus->Initialize(this, CircleFocusWidgets);
+	FName SelectedCircle;
 	TargetId = View.TargetId;
 	GuidanceText->SetText(View.Guidance);
 	PickerTitle->SetText(View.PickerTitle);
@@ -159,7 +181,12 @@ void UWBasicLoadoutWidget::Apply(const FWBasicLoadoutView& View)
 		SummaryPanel->SetVisibility(View.bPickerOpen ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	for (const auto& Value : View.Slots)
 		if (auto* SlotWidget = Cast<UWBasicSkillSlotWidget>(GetWidgetFromName(Value.WidgetName)))
+		{
 			SlotWidget->Apply(Value);
+			CircleFocus->RegisterWidget(SlotWidget, Value.CircleId);
+			if (Value.bSelected)
+				SelectedCircle = Value.CircleId;
+		}
 	// K는 인벤토리 소유자의 같은 슬롯 사본을 읽기 전용으로 표시한다.
 	for (const auto& Value : View.RuneSockets)
 	{
@@ -168,6 +195,7 @@ void UWBasicLoadoutWidget::Apply(const FWBasicLoadoutView& View)
 		{
 			Socket->bInteractive = false;
 			Socket->ApplySnapshot(Value);
+			CircleFocus->RegisterWidget(Socket, Value.CircleId);
 		}
 	}
 	if (SummaryList && SummaryClass)
@@ -179,8 +207,10 @@ void UWBasicLoadoutWidget::Apply(const FWBasicLoadoutView& View)
 				Row->Apply(Value);
 				Row->OnClicked.AddWeakLambda(this, [this](FName Id) { OnSlotRequested.Broadcast(Id); });
 				SummaryList->AddChild(Row);
+				CircleFocus->RegisterWidget(Row, Value.CircleId);
 			}
 	}
+	CircleFocus->SetSelectedCircle(SelectedCircle);
 	CandidateList->ClearChildren();
 	if (!CandidateClass)
 		return;
@@ -191,6 +221,13 @@ void UWBasicLoadoutWidget::Apply(const FWBasicLoadoutView& View)
 			Card->OnClicked.AddUObject(this, &ThisClass::Choose);
 			CandidateList->AddChild(Card);
 		}
+}
+
+void UWBasicLoadoutWidget::NativeDestruct()
+{
+	if (CircleFocus)
+		CircleFocus->Reset();
+	Super::NativeDestruct();
 }
 
 void UWBasicLoadoutWidget::Choose(FName BasicId)

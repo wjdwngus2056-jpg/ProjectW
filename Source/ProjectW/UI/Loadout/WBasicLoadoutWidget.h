@@ -3,6 +3,7 @@
 
 #include "ProjectW/UI/Screens/WMenuWidget.h"
 #include "ProjectW/UI/Theme/WUITheme.h"
+#include "WCircleFocusPresenter.h"
 #include "ProjectW/Items/Inventory/WInventoryTypes.h"
 #include "WBasicLoadoutWidget.generated.h"
 
@@ -17,10 +18,13 @@ struct FWBasicSlotView
 {
 	FName WidgetName;
     FName RequestId;
+	FName CircleId;
 	FText Name, Key, Detail, Tooltip;
+	FText EquippedLabel;
 	TSoftObjectPtr<UTexture2D> Icon;
 	uint8 EnhancementStage = 0;
 	bool bSelected = false;
+	bool bEquipped = false;
 	bool bEnabled = true;
 };
 
@@ -46,6 +50,8 @@ class PROJECTW_API UWBasicSkillSlotWidget : public UUserWidget
 public:
 	void Apply(const FWBasicSlotView& View);
 	FWBasicSlotClicked OnClicked;
+	FWCircleFocusChanged OnCircleFocusChanged;
+	void SetCircleFocused(bool bFocused);
 	/** 확정 잔량과 시작 총시간을 전달받아 표시한다. 시전 가능 여부는 계산하지 않는다. */
 	void ApplyCooldown(float Remaining, float Duration);
 
@@ -90,6 +96,16 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> SelectionMark;
+
+	/** 현재 장착과 편집 대상으로 고른 써클은 서로 다른 표시다. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> EquippedMark;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> EquippedText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> CircleHighlight;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI|Frame")
 	EWUIBrush BaseFrameRole = EWUIBrush::SpellRoundBase;
@@ -138,6 +154,7 @@ public:
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeDestruct() override;
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 
 private:
@@ -179,4 +196,11 @@ private:
 	TObjectPtr<UTextBlock> ResultText;
 
 	FName TargetId;
+
+	/** 강화 단계 테두리와 독립된 연결 강조는 I 화면과 같은 표시 연결자를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, Category="UI|Circle Focus")
+	TMap<FName, FName> CircleFocusWidgets;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UWCircleFocusPresenter> CircleFocus;
 };

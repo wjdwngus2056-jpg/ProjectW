@@ -41,6 +41,9 @@ public:
 	FWLoadoutDragStarted OnDragStarted;
 	bool bInteractive = true;
 	void SetDropHighlight(bool bEligible);
+	/** 연결 강조는 효과 상태·드롭 가능 표시와 별도 레이어다. */
+	void SetCircleFocused(bool bFocused);
+	FWCircleFocusChanged OnCircleFocusChanged;
 
 	UPROPERTY(BlueprintAssignable, Category="UI")
 	FWItemMoveRequested OnMoveRequested;
@@ -50,6 +53,9 @@ protected:
 	void OnSnapshotChanged(const FWItemSlotView& Value);
 
 	virtual void NativeOnInitialized() override;
+	virtual void NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& Event) override;
+	virtual void NativeDestruct() override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual void NativeOnDragDetected(const FGeometry& Geometry, const FPointerEvent& Event, UDragDropOperation*& Operation) override;
 	virtual bool NativeOnDrop(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation) override;
@@ -90,7 +96,13 @@ protected:
 	TObjectPtr<UTextBlock> EffectStateLabel;
 
 	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UImage> ActiveMark;
+	TObjectPtr<UWidget> ActiveMark;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> InactiveMark;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> CircleHighlight;
 };
 
 /** 반지름은 표시만 담당한다. 써클 판정은 안정적인 ID와 도메인 관계를 사용한다. */

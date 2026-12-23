@@ -130,6 +130,7 @@ void UWBasicLoadoutUIBridge::Refresh()
 		FWBasicSlotView Slot;
 		Slot.WidgetName = FName(*FString::Printf(TEXT("Circle%dSlot"), Circle.DisplayOrder));
 		Slot.RequestId = Circle.SkillSlotId;
+		Slot.CircleId = Id;
 		Fill(Slot, State.CircleNodes.FindRef(Id));
 		Slot.bSelected = SelectedTarget == Slot.RequestId;
 		View.Slots.Add(Slot);
@@ -171,6 +172,24 @@ void UWBasicLoadoutUIBridge::Refresh()
 		Candidate.RequestId = Id;
 		Candidate.bEnabled = bEditable;
 		Candidate.Detail = Basic.Description;
+		// 후보 표시는 현재 저장된 구성을 읽는다. 선택만으로 장착·맞바꾸기를 예측하지 않는다.
+		for (FName CircleId : Rules.OrderedCircles())
+		{
+			if (State.CircleNodes.FindRef(CircleId) == Id)
+			{
+				const auto& EquippedCircle = Rules.GetCircles()[CircleId];
+				Candidate.bEquipped = true;
+				Candidate.EquippedLabel = EquippedCircle.SkillSlotId == SelectedTarget ?
+					WUITheme::Text(TEXT("Loadout.EquippedHere")) :
+					FText::Format(WUITheme::Text(TEXT("Loadout.EquippedAt")), EquippedCircle.DisplayName);
+				break;
+			}
+		}
+		if (bScout && State.HotbarNodes.FindRef(Scout.RequestId) == Id)
+		{
+			Candidate.bEquipped = true;
+			Candidate.EquippedLabel = WUITheme::Text(TEXT("Loadout.EquippedHere"));
+		}
 		View.Candidates.Add(Candidate);
 	}
 	Screen->Apply(View);

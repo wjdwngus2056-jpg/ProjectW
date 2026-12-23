@@ -6,6 +6,7 @@
 #include "ProjectW/Items/Inventory/WInventoryTypes.h"
 #include "ProjectW/AbilitySystem/Progression/WSkillEquipRequest.h"
 #include "Components/InputKeySelector.h"
+#include "ProjectW/UI/Loadout/WCircleFocusPresenter.h"
 #include "WCircleMenuWidget.generated.h"
 
 class UCanvasPanel;
@@ -98,11 +99,16 @@ class PROJECTW_API UWCircleSkillSlotWidget : public UUserWidget
 public:
 	void Apply(const FWCircleSkillView& Value, bool bEditable);
 	void SetDropHighlight(bool bEligible);
+	void SetCircleFocused(bool bFocused);
+	FWCircleFocusChanged OnCircleFocusChanged;
 	FWCirclePlaceRequested OnPlaceRequested;
 	FWLoadoutDragStarted OnDragStarted;
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& Event) override;
+	virtual void NativeDestruct() override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual void NativeOnDragDetected(const FGeometry& Geometry, const FPointerEvent& Event, UDragDropOperation*& Operation) override;
 	virtual bool NativeOnDrop(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation) override;
@@ -128,6 +134,9 @@ private:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UWidget> DropHighlight;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> CircleHighlight;
 };
 
 UCLASS()
@@ -183,6 +192,13 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UCanvasPanel> RightPanel;
+
+	/** 안정 써클 ID와 Designer의 강조 위젯 이름을 연결한다. */
+	UPROPERTY(EditDefaultsOnly, Category="UI|Circle Focus")
+	TMap<FName, FName> CircleFocusWidgets;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UWCircleFocusPresenter> CircleFocus;
 
 private:
 	UFUNCTION()

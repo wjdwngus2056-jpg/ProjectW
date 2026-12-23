@@ -128,9 +128,13 @@ UWItemSlotWidget* UWCircleMenuWidget::CreateItemSlot(bool bSocket)
 
 void UWCircleMenuWidget::ApplyLoadout(const FWCircleLoadoutView& Value, bool bSkillMode)
 {
+	if (!CircleFocus)
+		CircleFocus = NewObject<UWCircleFocusPresenter>(this);
+	CircleFocus->Initialize(this, CircleFocusWidgets);
     EndHighlight(ActiveDrag);
     Targets.Empty();
     ApplyDesignerCircles(Value, bSkillMode);
+	CircleFocus->SetSelectedCircle(NAME_None);
 }
 
 void UWCircleMenuWidget::BeginHighlight(UDragDropOperation* Operation)
@@ -166,6 +170,8 @@ void UWCircleMenuWidget::EndHighlight(UDragDropOperation* Operation)
 
 void UWCircleMenuWidget::NativeDestruct()
 {
+	if (CircleFocus)
+		CircleFocus->Reset();
 	EndHighlight(ActiveDrag);
 	Targets.Empty();
 	Super::NativeDestruct();
@@ -184,6 +190,7 @@ void UWCircleMenuWidget::ApplyDesignerCircles(const FWCircleLoadoutView& Value, 
 		if (Skill && SkillWidget)
 		{
 			SkillWidget->Apply(*Skill, false);
+			CircleFocus->RegisterWidget(SkillWidget, Circle.CircleId);
 			RegisterTarget(Skill->TargetId, SkillWidget, Skill->Label);
 		}
 		for (const auto& SlotValue : Value.Inventory.Slots)
@@ -196,6 +203,7 @@ void UWCircleMenuWidget::ApplyDesignerCircles(const FWCircleLoadoutView& Value, 
 			// 위치·크기·표현은 저장된 Designer가 소유하고 C++은 기존 드래그 값/요청만 연결한다.
 			Widget->bInteractive = !bSkillMode && Value.Inventory.bCanInteract;
 			Widget->ApplySnapshot(SlotValue);
+			CircleFocus->RegisterWidget(Widget, Circle.CircleId);
 			RegisterItemSlot(Widget, SlotValue);
 
 		}
@@ -208,4 +216,28 @@ void UWCircleSkillSlotWidget::SetDropHighlight(bool bEligible)
         DropHighlight->SetVisibility(bEligible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     if (auto* Skin = Cast<UWThemeBorder>(Frame))
         Skin->SetThemeRole(bEligible ? EWUIBrush::SlotSelected : EWUIBrush::Slot);
+}
+
+void UWCircleSkillSlotWidget::SetCircleFocused(bool bFocused)
+{
+	if (CircleHighlight)
+		CircleHighlight->SetVisibility(bFocused ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void UWCircleSkillSlotWidget::NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	Super::NativeOnMouseEnter(Geometry, Event);
+	OnCircleFocusChanged.Broadcast(this, true);
+}
+
+void UWCircleSkillSlotWidget::NativeOnMouseLeave(const FPointerEvent& Event)
+{
+	Super::NativeOnMouseLeave(Event);
+	OnCircleFocusChanged.Broadcast(this, false);
+}
+
+void UWCircleSkillSlotWidget::NativeDestruct()
+{
+	OnCircleFocusChanged.Broadcast(this, false);
+	Super::NativeDestruct();
 }
