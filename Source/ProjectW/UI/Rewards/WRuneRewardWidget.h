@@ -8,6 +8,7 @@ class UButton;
 class UImage;
 class UTextBlock;
 class UPanelWidget;
+class UWThemeImage;
 
 /** 선택 화면에 필요한 표시 복사본. 게임 객체·정의 포인터·추첨 상태를 전달하지 않는다. */
 struct FWRuneRewardCardView
@@ -15,6 +16,8 @@ struct FWRuneRewardCardView
 	FName RuneId;
 	FText Name, Rarity, Description, Conditions, Effects, CompatibleSkills;
 	TSoftObjectPtr<UTexture2D> Icon;
+	/** 후보를 선택했을 때의 표시 단계다. 현재 HUD 상태를 변경하지 않는다. */
+	uint8 EnhancementStage = 0;
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FWRuneChosen, FName);
@@ -36,11 +39,23 @@ private:
 	UFUNCTION()
 	void Choose();
 
+	UFUNCTION()
+	void Hovered();
+
+	UFUNCTION()
+	void Unhovered();
+
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UButton> ChooseButton;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UImage> RuneIcon;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWThemeImage> EnhancementFrame;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> HoverFrame;
 
 	UPROPERTY(meta=(BindWidget))
 	TObjectPtr<UTextBlock> RuneName;

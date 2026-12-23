@@ -73,6 +73,10 @@ protected:
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> ItemIcon;
 
+	/** 새 소켓은 고정 배경과 드롭 강조를 독립 레이어로 유지한다. */
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> DropHighlight;
+
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> EmptyLabel;
 
@@ -144,4 +148,11 @@ private:
 
     UPROPERTY(EditDefaultsOnly, Category="UI", meta=(ClampMin="1"))
     int32 InventoryColumns = 4;
+
+    /** 동적 보관칸의 정렬도 Designer 기본값에서 편집한다. */
+    UPROPERTY(EditDefaultsOnly, Category="UI")
+    TEnumAsByte<EHorizontalAlignment> ItemHorizontalAlignment = HAlign_Center;
+
+    UPROPERTY(EditDefaultsOnly, Category="UI")
+    TEnumAsByte<EVerticalAlignment> ItemVerticalAlignment = VAlign_Center;
 };

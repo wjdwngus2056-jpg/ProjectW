@@ -9,6 +9,7 @@
 #include "ProjectW/AbilitySystem/Input/WHotbarInputComponent.h"
 #include "ProjectW/AbilitySystem/Base/WAbility.h"
 #include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
+#include "ProjectW/UI/Loadout/WSpellPresentation.h"
 
 TArray<FName> WSkillDropTargets(APlayerController* Controller, const FWLearnedSkillDrag& Drag)
 {
@@ -59,6 +60,7 @@ FWCircleLoadoutView WBuildCircleLoadoutView(APlayerController* Controller)
 		}
 		Slot.Name = Node ? Node->DisplayName : FText::GetEmpty();
 		Slot.Icon = Node ? Node->Icon : TSoftObjectPtr<UTexture2D>();
+		Slot.EnhancementStage = Node ? WSpellPresentation::Stage(*Node, Skills) : 0;
 		const FString Name = Slot.Name.ToString();
 		Slot.Label = FText::FromString(Slot.Label.ToString() + TEXT("\n") + Name +
 			(Slot.bHotbar && Node && !Slot.bAvailable ? TEXT(" · 미장착") : TEXT("")));

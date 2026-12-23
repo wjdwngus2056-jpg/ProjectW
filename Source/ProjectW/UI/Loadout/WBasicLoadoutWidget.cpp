@@ -6,27 +6,37 @@
 #include "Components/Image.h"
 #include "Components/PanelWidget.h"
 #include "Engine/Texture2D.h"
+#include "ProjectW/UI/Inventory/WInventoryWidget.h"
 
 void UWBasicSkillSlotWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	SelectButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Clicked);
+	SelectButton->OnHovered.AddUniqueDynamic(this, &ThisClass::Hovered);
+	SelectButton->OnUnhovered.AddUniqueDynamic(this, &ThisClass::Unhovered);
 }
 
 void UWBasicSkillSlotWidget::Apply(const FWBasicSlotView& View)
 {
 	RequestId = View.RequestId;
+	bSelected = View.bSelected;
+	if (SelectionMark)
+		SelectionMark->SetVisibility(bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	auto* IconTexture = View.Icon.LoadSynchronous();
 	SkillName->SetText(bShowFullName ? View.Name : FText::FromString(View.Name.ToString().Left(2)));
-	SkillName->SetVisibility(!bShowFullName && !View.Icon.IsNull() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	SkillName->SetVisibility(!bShowFullName && IconTexture ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	InputKey->SetText(View.Key);
 	if (DetailText)
 		DetailText->SetText(View.Detail);
 	if (SkillIcon)
 	{
-		SkillIcon->SetBrushFromTexture(View.Icon.LoadSynchronous());
-		SkillIcon->SetVisibility(View.Icon.IsNull() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		SkillIcon->SetBrushFromTexture(IconTexture);
+		SkillIcon->SetVisibility(IconTexture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
+	if (EnhancementFrame)
+		EnhancementFrame->SetThemeRole(View.EnhancementStage >= 2 ? SecondFrameRole : View.EnhancementStage == 1 ? FirstFrameRole : BaseFrameRole);
 	SelectButton->SetIsEnabled(View.bEnabled);
+	RefreshHighlight();
 	WUITheme::SetTooltip(this, FText::Format(WUITheme::Text(TEXT("Tooltip.Named")), View.Name, View.Tooltip));
 }
 
@@ -40,6 +50,25 @@ void UWBasicSkillSlotWidget::ApplyCooldown(float Remaining)
 void UWBasicSkillSlotWidget::Clicked()
 {
 	OnClicked.Broadcast(RequestId);
+}
+
+void UWBasicSkillSlotWidget::Hovered()
+{
+	bHovered = true;
+	RefreshHighlight();
+}
+
+void UWBasicSkillSlotWidget::Unhovered()
+{
+	bHovered = false;
+	RefreshHighlight();
+}
+
+void UWBasicSkillSlotWidget::RefreshHighlight()
+{
+	// 호버/선택이 끝나도 실제 강화 단계의 테두리는 그대로 남는다.
+	if (HoverFrame)
+		HoverFrame->SetVisibility(bHovered || bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UWBasicLoadoutWidget::NativeOnInitialized()
@@ -60,9 +89,32 @@ void UWBasicLoadoutWidget::Apply(const FWBasicLoadoutView& View)
 	PickerTitle->SetText(View.PickerTitle);
 	ResultText->SetText(View.Result);
 	PickerPanel->SetVisibility(View.bPickerOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	if (SummaryPanel)
+		SummaryPanel->SetVisibility(View.bPickerOpen ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	for (const auto& Value : View.Slots)
 		if (auto* SlotWidget = Cast<UWBasicSkillSlotWidget>(GetWidgetFromName(Value.WidgetName)))
 			SlotWidget->Apply(Value);
+	// K는 인벤토리 소유자의 같은 슬롯 사본을 읽기 전용으로 표시한다.
+	for (const auto& Value : View.RuneSockets)
+	{
+		const FName Name(*(TEXT("Socket_") + Value.SlotId.ToString().Replace(TEXT("."), TEXT("_"))));
+		if (auto* Socket = Cast<UWItemSlotWidget>(GetWidgetFromName(Name)))
+		{
+			Socket->bInteractive = false;
+			Socket->ApplySnapshot(Value);
+		}
+	}
+	if (SummaryList && SummaryClass)
+	{
+		SummaryList->ClearChildren();
+		for (const auto& Value : View.Summaries)
+			if (auto* Row = CreateWidget<UWBasicSkillSlotWidget>(GetOwningPlayer(), SummaryClass))
+			{
+				Row->Apply(Value);
+				Row->OnClicked.AddWeakLambda(this, [this](FName Id) { OnSlotRequested.Broadcast(Id); });
+				SummaryList->AddChild(Row);
+			}
+	}
 	CandidateList->ClearChildren();
 	if (!CandidateClass)
 		return;

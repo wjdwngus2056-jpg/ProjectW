@@ -20,7 +20,11 @@ enum class EWUIBrush : uint8
     Socket, SocketFocus, Tab, TabActive, GaugeTrack, GaugeFill,
     Divider, TooltipTail, Ring, RingActive, Focus,
     Heart, Vitals,
-    Button, ButtonHover, ButtonPressed, ButtonDisabled, ScreenDim
+    Button, ButtonHover, ButtonPressed, ButtonDisabled, ScreenDim,
+    // 기존 에셋의 enum 값을 유지하도록 새 레이어 역할은 끝에 추가한다.
+    SpellRoundBack, SpellRoundBase, SpellRoundTier1, SpellRoundTier2, SpellRoundHover,
+    SpellHUDBack, SpellHUDBase, SpellHUDTier1, SpellHUDTier2, SpellHUDHover,
+    RuneBack, RuneRim, RuneHover
 };
 
 UENUM(BlueprintType)

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WMissionUIBridge.h"
 #include "ProjectW/UI/Theme/WUITheme.h"
+#include "ProjectW/UI/Loadout/WSpellPresentation.h"
 #include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
 
 #include "WMissionHUDWidget.h"
@@ -114,15 +115,27 @@ void UWMissionUIBridge::HandlePawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
 	// Pawn 교체와 종료에서 이전 플레이어의 강화 반응 구독을 남기지 않는다.
 	if (SkillSource.IsValid())
+	{
 		SkillSource->OnMissionSpellEnhanced.RemoveAll(this);
+		SkillSource->OnLoadoutChanged.RemoveAll(this);
+	}
 	SkillSource = NewPawn ? NewPawn->FindComponentByClass<UWSkillComponent>() : nullptr;
 	if (bActive && SkillSource.IsValid())
 	{
 		const TWeakObjectPtr<UWSkillComponent> Source = SkillSource;
 		SkillSource->OnMissionSpellEnhanced.AddWeakLambda(this, [this, Source](FName SlotId)
 		{
-			if (bActive && SkillSource == Source && HUDWidget)
-				HUDWidget->PlayUpgradeResponse();
+			if (bActive && SkillSource == Source)
+			{
+				RefreshInteraction();
+				if (HUDWidget)
+					HUDWidget->PlayUpgradeResponse();
+			}
+		});
+		SkillSource->OnLoadoutChanged.AddWeakLambda(this, [this, Source]()
+		{
+			if (bActive && SkillSource == Source)
+				RefreshInteraction();
 		});
 	}
 	if (UWHealthComponent* Previous = HealthSource.Get())
@@ -287,6 +300,7 @@ void UWMissionUIBridge::RefreshInteraction()
             Action.Name = Basic->DisplayName;
             Action.Key = WUITheme::KeyLabel(Input->GetKey(Id));
             Action.Icon = Basic->Icon;
+            Action.EnhancementStage = WSpellPresentation::Stage(*Basic, Skills);
             Action.Description = Basic->Description;
             Action.bAvailable = Ability != nullptr;
             Action.Cooldown = Ability ? Skills->GetCooldownRemaining(Ability->GetAbilityId()) : 0;
@@ -516,7 +530,10 @@ void UWMissionUIBridge::Shutdown()
 	if (HealthSource.IsValid())
 		HealthSource->OnHealthChanged.Remove(HealthHandle);
 	if (SkillSource.IsValid())
+	{
 		SkillSource->OnMissionSpellEnhanced.RemoveAll(this);
+		SkillSource->OnLoadoutChanged.RemoveAll(this);
+	}
 	SkillSource.Reset();
 	if (GetWorld())
 	{

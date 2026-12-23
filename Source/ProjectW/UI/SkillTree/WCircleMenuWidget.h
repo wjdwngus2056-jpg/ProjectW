@@ -12,6 +12,7 @@ class UCanvasPanel;
 class UTextBlock;
 class UBorder;
 class UImage;
+class UWThemeImage;
 class UDragDropOperation;
 class APlayerController;
 DECLARE_MULTICAST_DELEGATE_OneParam(FWLoadoutDragStarted, UDragDropOperation*);
@@ -39,6 +40,10 @@ struct PROJECTW_API FWCircleSkillView
 
 	UPROPERTY(BlueprintReadOnly)
 	TSoftObjectPtr<UTexture2D> Icon;
+
+	/** HUD/K와 같은 현재 미션 상태에서 읽는 표시 단계다. */
+	UPROPERTY(BlueprintReadOnly)
+	uint8 EnhancementStage = 0;
 
 	UPROPERTY(BlueprintReadOnly)
 	FName AbilityId;
@@ -117,6 +122,12 @@ private:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> SkillIcon;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWThemeImage> EnhancementFrame;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> DropHighlight;
 };
 
 UCLASS()

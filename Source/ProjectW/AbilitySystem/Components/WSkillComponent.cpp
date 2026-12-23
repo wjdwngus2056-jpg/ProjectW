@@ -634,3 +634,17 @@ const FWSpellUpgradeDefinition* UWSkillComponent::FindMissionUpgrade(FName BaseA
 	const auto* State = MissionSpellStates.Find(ResolveMissionSlot(BaseAbilityId));
 	return State && State->BaseAbilityId == BaseAbilityId && !State->UpgradeId.IsNone() ? &State->Upgrade : nullptr;
 }
+
+const FWMissionSpellState* UWSkillComponent::FindMissionSpellState(FName BaseAbilityId) const
+{
+	// 이전 구성이나 다른 기본형의 기록을 현재 아이콘에 붙이지 않는다.
+	const auto* State = MissionSpellStates.Find(ResolveMissionSlot(BaseAbilityId));
+	return State && State->BaseAbilityId == BaseAbilityId && MissionAbilities.Contains(BaseAbilityId) &&
+		!State->CircleId.IsNone() && State->CircleId == FindCircleForAbility(BaseAbilityId) ? State : nullptr;
+}
+
+uint8 UWSkillComponent::GetMissionEnhancementStage(FName BaseAbilityId) const
+{
+	const auto* State = FindMissionSpellState(BaseAbilityId);
+	return State ? (State->UpgradeId.IsNone() ? 1 : 2) : 0;
+}

@@ -224,6 +224,8 @@ bool UWMissionVariantComponent::GetDisplay(FName Id, FWSpellVariantDefinition& O
 		return true;
 	}
 	const auto* Row = Upgrades->FindRow<FWSpellUpgradeDefinition>(Id, TEXT("Display"), false);
+	// 후속 강화의 표시에도 원본 술법의 정체성을 전달한다. 선택 판정은 바꾸지 않는다.
+	Out.BaseAbilityId = Row->BaseAbilityId;
 	Out.DisplayName = Row->DisplayName;
 	Out.Description = Row->Description;
 	Out.TargetDisplayName = Row->TargetDisplayName;

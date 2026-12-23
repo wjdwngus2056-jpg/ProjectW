@@ -8,6 +8,7 @@
 class UWMenuHost;
 class UWPlayerProgression;
 class UWSkillComponent;
+class UWInventoryComponent;
 
 /** HUD 수명으로 K 메뉴·현재 Pawn·진행 구독을 연결한다. 장착 승인은 진행 소유자에게 요청한다. */
 UCLASS()
@@ -35,6 +36,7 @@ private:
 	TWeakObjectPtr<UWMenuHost> MenuHost;
 	TWeakObjectPtr<UWPlayerProgression> Progression;
 	TWeakObjectPtr<UWSkillComponent> Skills;
+	TWeakObjectPtr<UWInventoryComponent> Inventory;
 	TWeakObjectPtr<UWBasicLoadoutWidget> Screen;
 	FName SelectedTarget;
 	FText Result;

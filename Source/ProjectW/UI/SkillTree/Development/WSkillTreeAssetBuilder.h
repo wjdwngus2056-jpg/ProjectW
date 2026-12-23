@@ -18,6 +18,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
 	static TArray<FString> DescribeDesigner(UObject* Blueprint);
 
+	/** 기존 이름·슬롯·참조를 보존한 채 Designer의 항목 템플릿만 교체한다. 에디터 전용이다. */
+	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
+	static bool ReplaceDesignerWidget(UObject* Blueprint, FName WidgetName, TSubclassOf<class UWidget> WidgetClass);
+
 	/** 기존 Designer 배치를 보존하고 저장 불가능한 폰트·누락 카드 템플릿만 보강한다. */
 	UFUNCTION(BlueprintCallable, Category="SkillTree|Development", meta=(DevelopmentOnly))
 	static bool RepairDesignerReferences(UObject* Blueprint, TSubclassOf<class UUserWidget> NodeTemplate);

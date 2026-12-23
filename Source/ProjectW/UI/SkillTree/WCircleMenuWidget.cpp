@@ -21,7 +21,7 @@ void UWCircleSkillSlotWidget::Apply(const FWCircleSkillView& Value, bool bEditab
 	Snapshot = Value;
 	bInteractive = bEditable;
 	if (Label)
-		Label->SetText(FText::FromString(Value.Name.ToString().Left(2)));
+		Label->SetText(Value.Name.IsEmpty() ? WUITheme::Text(TEXT("Spell.EmptySlot")) : FText::FromString(Value.Name.ToString().Left(2)));
 	if (TagLabel)
 		TagLabel->SetText(Value.TagText);
 	if (SkillIcon)
@@ -31,6 +31,9 @@ void UWCircleSkillSlotWidget::Apply(const FWCircleSkillView& Value, bool bEditab
         SkillIcon->SetVisibility(Icon ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
         if (Label) Label->SetVisibility(Icon ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
     }
+	if (EnhancementFrame)
+		EnhancementFrame->SetThemeRole(Value.EnhancementStage >= 2 ? EWUIBrush::SpellRoundTier2 :
+			Value.EnhancementStage == 1 ? EWUIBrush::SpellRoundTier1 : EWUIBrush::SpellRoundBase);
 	WUITheme::SetTooltip(this, Value.Tooltip);
 }
 
@@ -201,6 +204,8 @@ void UWCircleMenuWidget::ApplyDesignerCircles(const FWCircleLoadoutView& Value, 
 
 void UWCircleSkillSlotWidget::SetDropHighlight(bool bEligible)
 {
+    if (DropHighlight)
+        DropHighlight->SetVisibility(bEligible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     if (auto* Skin = Cast<UWThemeBorder>(Frame))
         Skin->SetThemeRole(bEligible ? EWUIBrush::SlotSelected : EWUIBrush::Slot);
 }

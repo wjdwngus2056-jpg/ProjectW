@@ -62,6 +62,10 @@ public:
 	bool CanApplyMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const;
 	bool ApplyMissionUpgrade(FName UpgradeId, const FWSpellUpgradeDefinition& Definition);
 	const FWSpellUpgradeDefinition* FindMissionUpgrade(FName BaseAbilityId) const;
+	/** 현재 장착과 일치하는 미션 확정 상태만 읽는다. UI에 별도 강화 카운터를 두지 않는다. */
+	const FWMissionSpellState* FindMissionSpellState(FName BaseAbilityId) const;
+	uint8 GetMissionEnhancementStage(FName BaseAbilityId) const;
+
 	FName ResolveMissionSlot(FName BaseAbilityId) const;
 	void ClearMissionVariants();
 

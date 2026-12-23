@@ -3,6 +3,7 @@
 
 #if WITH_EDITOR
 #include "WidgetBlueprint.h"
+#include "WidgetBlueprintEditorUtils.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
@@ -272,6 +273,25 @@ TArray<FString> UWSkillTreeAssetBuilder::DescribeDesigner(UObject* Blueprint)
 	}
 #endif
 	return Result;
+}
+
+bool UWSkillTreeAssetBuilder::ReplaceDesignerWidget(UObject* Blueprint, FName WidgetName, TSubclassOf<UWidget> WidgetClass)
+{
+#if WITH_EDITOR
+	auto* BP = Cast<UWidgetBlueprint>(Blueprint);
+	auto* Old = BP && BP->WidgetTree ? BP->WidgetTree->FindWidget(WidgetName) : nullptr;
+	if (!Old || !WidgetClass)
+		return false;
+	if (Old->GetClass() == WidgetClass.Get())
+		return true;
+	// 엔진의 교체 절차로 바인딩 이름·기존 Canvas 슬롯과 편집 참조를 유지한다.
+	FWidgetBlueprintEditorUtils::ReplaceWidgets(BP, { Old }, WidgetClass.Get(),
+		FWidgetBlueprintEditorUtils::EReplaceWidgetNamingMethod::MaintainNameAndReferencesForUnmatchingClass);
+	const auto* Replaced = BP->WidgetTree->FindWidget(WidgetName);
+	return Replaced && Replaced->GetClass() == WidgetClass.Get();
+#else
+	return false;
+#endif
 }
 
 bool UWSkillTreeAssetBuilder::UpgradeRunePresentation(UObject* Blueprint, FName Kind)

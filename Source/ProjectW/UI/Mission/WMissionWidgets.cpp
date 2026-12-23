@@ -72,25 +72,31 @@ void UWMissionHUDWidget::ApplySnapshot(const FWMissionHUDView& Value)
                 Entry.Key = Action.Key;
                 Entry.Tooltip = Action.Description;
                 Entry.Icon = Action.Icon;
+                Entry.EnhancementStage = Action.EnhancementStage;
                 Entry.bEnabled = Action.bAvailable;
                 Child->Apply(Entry);
                 Child->ApplyCooldown(Action.Cooldown);
             }
     }
     // 정적 십자 배치는 Designer가 소유한다. 실제 장착·키·쿨다운의 사본만 이름으로 전달한다.
-    for (const auto& Action : Value.Actions)
-        if (const FName* Name = HUDSlotNames.Find(Action.Id))
-            if (auto* Child = Cast<UWBasicSkillSlotWidget>(GetWidgetFromName(*Name)))
+    for (const auto& Mapping : HUDSlotNames)
+            if (auto* Child = Cast<UWBasicSkillSlotWidget>(GetWidgetFromName(Mapping.Value)))
             {
                 FWBasicSlotView Entry;
-                Entry.RequestId = Action.Id;
-                Entry.Name = Action.Name;
-                Entry.Key = Action.Key;
-                Entry.Tooltip = Action.Description;
-                Entry.Icon = Action.Icon;
-                Entry.bEnabled = Action.bAvailable;
+                Entry.RequestId = Mapping.Key;
+                Entry.bEnabled = false;
+                const auto* Action = Value.Actions.FindByPredicate([&Mapping](const FWUIActionView& Item) { return Item.Id == Mapping.Key; });
+                if (Action)
+                {
+                    Entry.Name = Action->Name;
+                    Entry.Key = Action->Key;
+                    Entry.Tooltip = Action->Description;
+                    Entry.Icon = Action->Icon;
+                    Entry.EnhancementStage = Action->EnhancementStage;
+                    Entry.bEnabled = Action->bAvailable;
+                }
                 Child->Apply(Entry);
-                Child->ApplyCooldown(Action.Cooldown);
+                Child->ApplyCooldown(Action ? Action->Cooldown : 0);
             }
     OnSnapshotChanged(Snapshot);
 }

@@ -22,6 +22,8 @@ void UWItemSlotWidget::NativeOnInitialized()
 void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 {
 	Snapshot = Value;
+	if (DropHighlight)
+		DropHighlight->SetVisibility(ESlateVisibility::Collapsed);
 	const bool bOccupied = Value.Drag.ItemId.IsValid();
 	if (Label)
 		Label->SetText(Value.Label);
@@ -114,7 +116,9 @@ void UWInventoryWidget::ApplySnapshot(const FWInventoryView& Value)
                     Child->bInteractive = Value.bCanInteract;
                     Child->ApplySnapshot(SlotValue);
                     RegisterItemSlot(Child, SlotValue);
-                    ItemGrid->AddChildToUniformGrid(Child, Index / FMath::Max(1, InventoryColumns), Index % FMath::Max(1, InventoryColumns));
+                    auto* GridSlot = ItemGrid->AddChildToUniformGrid(Child, Index / FMath::Max(1, InventoryColumns), Index % FMath::Max(1, InventoryColumns));
+                    GridSlot->SetHorizontalAlignment(ItemHorizontalAlignment);
+                    GridSlot->SetVerticalAlignment(ItemVerticalAlignment);
                     ++Index;
                 }
     }
@@ -134,6 +138,8 @@ void UWInventoryWidget::ShowRequestResult(const FText& Reason)
 
 void UWItemSlotWidget::SetDropHighlight(bool bEligible)
 {
+    if (DropHighlight)
+        DropHighlight->SetVisibility(bEligible && !Snapshot.bLocked ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     if (auto* Skin = Cast<UWThemeBorder>(Frame))
     {
         // 드래그 취소 뒤에도 소켓이 보관칸 모양으로 되돌아가지 않도록 같은 역할을 유지한다.

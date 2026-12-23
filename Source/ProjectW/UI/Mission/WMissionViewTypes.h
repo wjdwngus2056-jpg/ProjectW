@@ -24,6 +24,10 @@ struct FWUIActionView
     UPROPERTY(BlueprintReadOnly)
     TSoftObjectPtr<UTexture2D> Icon;
 
+    /** 술법 창과 같은 미션 상태에서 읽는 0/1/2단계 표시 사본이다. */
+    UPROPERTY(BlueprintReadOnly)
+    uint8 EnhancementStage = 0;
+
     UPROPERTY(BlueprintReadOnly)
     float Cooldown = 0;
 

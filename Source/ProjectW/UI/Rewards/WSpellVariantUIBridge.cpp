@@ -5,6 +5,7 @@
 #include "ProjectW/AbilitySystem/Variants/WMissionVariantComponent.h"
 #include "ProjectW/Actors/WorldObjects/WSpellVariantPickup.h"
 #include "ProjectW/UI/Screens/WMenuHost.h"
+#include "ProjectW/UI/Loadout/WSpellPresentation.h"
 
 void UWSpellVariantUIBridge::Initialize(APlayerController* OwnerController, UWMenuHost* Host)
 {
@@ -86,7 +87,8 @@ void UWSpellVariantUIBridge::Opened(FName ScreenId, UWMenuWidget* Menu)
 		Card.Conditions = Definition->TargetDisplayName;
 		Card.Effects = Definition->EffectDescription;
 		Card.CompatibleSkills = Definition->InputDescription;
-		Card.Icon = Definition->Icon;
+		Card.Icon = WSpellPresentation::IconForAbility(Definition->BaseAbilityId);
+		Card.EnhancementStage = Session->IsUpgradeReward() ? 2 : 1;
 		Cards.Add(MoveTemp(Card));
 	}
 	Screen->OnChosen.AddUObject(this, &ThisClass::Choose);

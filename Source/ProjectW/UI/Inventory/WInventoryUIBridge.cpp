@@ -75,7 +75,10 @@ void UWInventoryUIBridge::HandleOpened(FName ScreenId, UWMenuWidget* Menu)
 		if (Progression.IsValid())
 			Progression->OnChanged.AddUObject(this, &ThisClass::RefreshSnapshot);
 		if (Skills.IsValid())
+		{
 			Skills->OnLoadoutChanged.AddUObject(this, &ThisClass::RefreshSnapshot);
+			Skills->OnMissionSpellEnhanced.AddWeakLambda(this, [this](FName) { RefreshSnapshot(); });
+		}
 		RefreshSnapshot();
 	}
 }
@@ -94,7 +97,10 @@ void UWInventoryUIBridge::HandleClosed()
 	if (Progression.IsValid())
 		Progression->OnChanged.RemoveAll(this);
 	if (Skills.IsValid())
+	{
 		Skills->OnLoadoutChanged.RemoveAll(this);
+		Skills->OnMissionSpellEnhanced.RemoveAll(this);
+	}
 	Progression.Reset();
 	Skills.Reset();
 	Screen.Reset();
