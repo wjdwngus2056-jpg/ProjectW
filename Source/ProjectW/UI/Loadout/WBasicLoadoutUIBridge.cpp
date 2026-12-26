@@ -1,5 +1,8 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WBasicLoadoutUIBridge.h"
+#include "WSpellPresentation.h"
+#include "ProjectW/Items/Inventory/WInventoryComponent.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -31,10 +34,21 @@ void UWBasicLoadoutUIBridge::PawnChanged(APawn* OldPawn, APawn* NewPawn)
 	if (Screen.IsValid() && MenuHost.IsValid())
 		MenuHost->CloseMenu();
 	if (Skills.IsValid())
+	{
 		Skills->OnLoadoutChanged.RemoveAll(this);
+		Skills->OnMissionSpellEnhanced.RemoveAll(this);
+	}
+	if (Inventory.IsValid())
+		Inventory->OnChanged.RemoveAll(this);
 	Skills = NewPawn ? NewPawn->FindComponentByClass<UWSkillComponent>() : nullptr;
+	Inventory = NewPawn ? NewPawn->FindComponentByClass<UWInventoryComponent>() : nullptr;
 	if (Skills.IsValid())
+	{
 		Skills->OnLoadoutChanged.AddUObject(this, &ThisClass::Refresh);
+		Skills->OnMissionSpellEnhanced.AddWeakLambda(this, [this](FName) { Refresh(); });
+	}
+	if (Inventory.IsValid())
+		Inventory->OnChanged.AddUObject(this, &ThisClass::Refresh);
 }
 
 void UWBasicLoadoutUIBridge::ToggleLoadout()
@@ -88,24 +102,26 @@ void UWBasicLoadoutUIBridge::Refresh()
 	const auto* Input = Controller->GetPawn() ? Controller->GetPawn()->FindComponentByClass<UWHotbarInputComponent>() : nullptr;
 	const bool bEditable = Progression->CanEditLoadout();
 	FWBasicLoadoutView View;
-	View.TargetId = SelectedTarget;
-	View.bPickerOpen = !SelectedTarget.IsNone();
-	View.Guidance = WEnhancementPresentation::Text(bEditable ? TEXT("Loadout.Guidance") : TEXT("Loadout.Locked"));
+	// 미션에서는 슬롯을 눌러도 확정 구성을 읽고 해당 요약만 강조한다.
+	View.bPickerOpen = bEditable && !SelectedTarget.IsNone();
+	View.TargetId = View.bPickerOpen ? SelectedTarget : NAME_None;
+	View.Guidance = bEditable ? FText::GetEmpty() : WUITheme::Text(TEXT("Loadout.Locked"));
 	View.Result = Result;
 	PresentedRevision = Progression->GetRevision();
 	auto KeyText = [&](FName Role)
 	{
-		return Input ? Input->GetKey(Role).GetDisplayName() : Rules.GetHotbar().FindChecked(Role).DefaultKey.GetDisplayName();
+		return WUITheme::KeyLabel(Input ? Input->GetKey(Role) : Rules.GetHotbar().FindChecked(Role).DefaultKey);
 	};
 	auto Fill = [&](FWBasicSlotView& Slot, FName Id)
 	{
 		const auto* Basic = Rules.GetBasicSkills().Find(Id);
-		Slot.Name = Basic ? Basic->DisplayName : WEnhancementPresentation::Text(TEXT("Loadout.Empty"));
+		Slot.Name = Basic ? Basic->DisplayName : WUITheme::Text(TEXT("Spell.EmptySlot"));
 		Slot.Tooltip = Basic ? Basic->Description : FText::GetEmpty();
 		if (Basic)
 		{
 			Slot.Key = KeyText(Basic->HotbarSlotId);
 			Slot.Icon = Basic->Icon;
+			Slot.EnhancementStage = WSpellPresentation::Stage(*Basic, Skills.Get());
 		}
 	};
 	for (FName Id : Rules.OrderedCircles())
@@ -114,8 +130,16 @@ void UWBasicLoadoutUIBridge::Refresh()
 		FWBasicSlotView Slot;
 		Slot.WidgetName = FName(*FString::Printf(TEXT("Circle%dSlot"), Circle.DisplayOrder));
 		Slot.RequestId = Circle.SkillSlotId;
+		Slot.CircleId = Id;
 		Fill(Slot, State.CircleNodes.FindRef(Id));
+		Slot.bSelected = SelectedTarget == Slot.RequestId;
 		View.Slots.Add(Slot);
+		if (const auto* Basic = Rules.GetBasicSkills().Find(State.CircleNodes.FindRef(Id)))
+		{
+			FWBasicSlotView Summary = Slot;
+			Summary.Detail = WSpellPresentation::Summary(*Basic, Skills.Get());
+			View.Summaries.Add(MoveTemp(Summary));
+		}
 		if (SelectedTarget == Circle.SkillSlotId)
 			View.PickerTitle = Circle.DisplayName;
 	}
@@ -123,7 +147,18 @@ void UWBasicLoadoutUIBridge::Refresh()
 	Scout.WidgetName = TEXT("ScoutSlot");
 	Scout.RequestId = TEXT("Hotbar.5");
 	Fill(Scout, State.HotbarNodes.FindRef(Scout.RequestId));
+	Scout.bSelected = SelectedTarget == Scout.RequestId;
 	View.Slots.Add(Scout);
+	if (const auto* Basic = Rules.GetBasicSkills().Find(State.HotbarNodes.FindRef(Scout.RequestId)))
+	{
+		FWBasicSlotView Summary = Scout;
+		Summary.Detail = WSpellPresentation::Summary(*Basic, Skills.Get());
+		View.Summaries.Add(MoveTemp(Summary));
+	}
+	if (Inventory.IsValid())
+		for (const auto& Socket : Inventory->GetSnapshot().Slots)
+			if (!Socket.bStorage && !Socket.CircleId.IsNone())
+				View.RuneSockets.Add(Socket);
 	const bool bScout = SelectedTarget == Scout.RequestId;
 	if (bScout)
 		View.PickerTitle = Rules.GetHotbar().FindChecked(Scout.RequestId).DisplayName;
@@ -137,6 +172,24 @@ void UWBasicLoadoutUIBridge::Refresh()
 		Candidate.RequestId = Id;
 		Candidate.bEnabled = bEditable;
 		Candidate.Detail = Basic.Description;
+		// 후보 표시는 현재 저장된 구성을 읽는다. 선택만으로 장착·맞바꾸기를 예측하지 않는다.
+		for (FName CircleId : Rules.OrderedCircles())
+		{
+			if (State.CircleNodes.FindRef(CircleId) == Id)
+			{
+				const auto& EquippedCircle = Rules.GetCircles()[CircleId];
+				Candidate.bEquipped = true;
+				Candidate.EquippedLabel = EquippedCircle.SkillSlotId == SelectedTarget ?
+					WUITheme::Text(TEXT("Loadout.EquippedHere")) :
+					FText::Format(WUITheme::Text(TEXT("Loadout.EquippedAt")), EquippedCircle.DisplayName);
+				break;
+			}
+		}
+		if (bScout && State.HotbarNodes.FindRef(Scout.RequestId) == Id)
+		{
+			Candidate.bEquipped = true;
+			Candidate.EquippedLabel = WUITheme::Text(TEXT("Loadout.EquippedHere"));
+		}
 		View.Candidates.Add(Candidate);
 	}
 	Screen->Apply(View);
@@ -168,9 +221,15 @@ void UWBasicLoadoutUIBridge::Shutdown()
 	if (Progression.IsValid())
 		Progression->OnChanged.RemoveAll(this);
 	if (Skills.IsValid())
+	{
 		Skills->OnLoadoutChanged.RemoveAll(this);
+		Skills->OnMissionSpellEnhanced.RemoveAll(this);
+	}
+	if (Inventory.IsValid())
+		Inventory->OnChanged.RemoveAll(this);
 	Closed();
 	Skills.Reset();
+	Inventory.Reset();
 	Progression.Reset();
 	Controller.Reset();
 	MenuHost.Reset();

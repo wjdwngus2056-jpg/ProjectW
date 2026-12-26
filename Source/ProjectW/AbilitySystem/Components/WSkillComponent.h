@@ -14,6 +14,7 @@ struct FWSpellVariantDefinition;
 
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWAbilityEnded, FName, uint64, bool);
 DECLARE_MULTICAST_DELEGATE(FWLoadoutChanged);
+DECLARE_MULTICAST_DELEGATE_OneParam(FWMissionSpellEnhanced, FName);
 
 /** 캐릭터별 서클 장착·Ability 인스턴스·쿨다운의 소유자다. 기존 AI 슬롯 요청도 같은 실행을 사용한다. */
 UCLASS(ClassGroup = (Ability), meta = (BlueprintSpawnableComponent))
@@ -51,6 +52,9 @@ public:
 	void ReleaseAbility(FName AbilityId, uint64 ExecutionId);
 	FWLoadoutChanged OnLoadoutChanged;
 
+	/** 미션 변주·강화의 확정 뒤에만 알린다. 표시 연출은 구독자가 맡는다. */
+	FWMissionSpellEnhanced OnMissionSpellEnhanced;
+
 	/** 미션 실행만 덧씌운다. 원본 장착·입력·쿨다운을 바꾸지 않으며 초회 선택은 한 번이다. */
 	bool CanApplyMissionVariant(const FWSpellVariantDefinition& Definition) const;
 	bool ApplyMissionVariant(const FWSpellVariantDefinition& Definition, FName VariantId = NAME_None);
@@ -58,6 +62,10 @@ public:
 	bool CanApplyMissionUpgrade(const FWSpellUpgradeDefinition& Definition) const;
 	bool ApplyMissionUpgrade(FName UpgradeId, const FWSpellUpgradeDefinition& Definition);
 	const FWSpellUpgradeDefinition* FindMissionUpgrade(FName BaseAbilityId) const;
+	/** 현재 장착과 일치하는 미션 확정 상태만 읽는다. UI에 별도 강화 카운터를 두지 않는다. */
+	const FWMissionSpellState* FindMissionSpellState(FName BaseAbilityId) const;
+	uint8 GetMissionEnhancementStage(FName BaseAbilityId) const;
+
 	FName ResolveMissionSlot(FName BaseAbilityId) const;
 	void ClearMissionVariants();
 
@@ -76,6 +84,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Ability")
 	float GetCooldownRemaining(FName AbilityId) const;
+
+	/** 시작할 때 확정된 총시간이다. 강화/장착 변경 중에도 진행 중인 쿨다운의 기준을 보존한다. */
+	UFUNCTION(BlueprintPure, Category = "Ability")
+	float GetCooldownDuration(FName AbilityId) const;
 
 	FWAbilityEnded OnAbilityEnded;
 
@@ -139,6 +151,7 @@ private:
 
 	// 슬롯이 아닌 안정적인 스킬 ID에 기록합니다. 장착 변경과 별개인 캐릭터 수명 상태입니다.
 	TMap<FName, double> CooldownEndTimes;
+	TMap<FName, float> CooldownDurations;
 	uint64 LastExecutionId = 0;
 	double ActionRecoveryUntil = 0;
 	bool bSkillsEnabled = true;

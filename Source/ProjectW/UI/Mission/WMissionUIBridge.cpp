@@ -1,5 +1,8 @@
 // Copyright (C) 2026 TeamW. All Rights Reserved.
 #include "WMissionUIBridge.h"
+#include "ProjectW/UI/Theme/WUITheme.h"
+#include "ProjectW/UI/Loadout/WSpellPresentation.h"
+#include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
 
 #include "WMissionHUDWidget.h"
 #include "WMissionBoardWidget.h"
@@ -56,6 +59,7 @@ void UWMissionUIBridge::Initialize(APlayerController* OwnerController, UWMenuHos
 	GameStateHandle = GetWorld()->GameStateSetEvent.AddUObject(this, &ThisClass::HandleGameStateSet);
 	HandlePawnChanged(nullptr, OwnerController->GetPawn());
 	HandleGameStateSet(GetWorld()->GetGameState());
+	LoadRegistry();
 	// 현재 탐색 API는 이동/거리 기반이다. 안내만 저빈도로 탐색하고 문구 변화 때만 위젯에 알린다.
 	GetWorld()->GetTimerManager().SetTimer(InteractionTimer, this, &ThisClass::RefreshInteraction, 0.1f, true);
 }
@@ -109,9 +113,35 @@ void UWMissionUIBridge::SelectBoardMission(FName MissionId)
 
 void UWMissionUIBridge::HandlePawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
+	// Pawn 교체와 종료에서 이전 플레이어의 강화 반응 구독을 남기지 않는다.
+	if (SkillSource.IsValid())
+	{
+		SkillSource->OnMissionSpellEnhanced.RemoveAll(this);
+		SkillSource->OnLoadoutChanged.RemoveAll(this);
+	}
+	SkillSource = NewPawn ? NewPawn->FindComponentByClass<UWSkillComponent>() : nullptr;
+	if (bActive && SkillSource.IsValid())
+	{
+		const TWeakObjectPtr<UWSkillComponent> Source = SkillSource;
+		SkillSource->OnMissionSpellEnhanced.AddWeakLambda(this, [this, Source](FName SlotId)
+		{
+			if (bActive && SkillSource == Source)
+			{
+				RefreshInteraction();
+				if (HUDWidget)
+					HUDWidget->PlayUpgradeResponse();
+			}
+		});
+		SkillSource->OnLoadoutChanged.AddWeakLambda(this, [this, Source]()
+		{
+			if (bActive && SkillSource == Source)
+				RefreshInteraction();
+		});
+	}
 	if (UWHealthComponent* Previous = HealthSource.Get())
 		Previous->OnHealthChanged.Remove(HealthHandle);
 	HealthSource.Reset();
+	++HUDView.HealthSourceRevision;
 	HUDView.bHasHealth = false;
 	HUDView.Health = 0;
 	HUDView.MaxHealth = 0;
@@ -201,29 +231,24 @@ void UWMissionUIBridge::RefreshViews()
 	Next.CompletedObjectives = MissionStatus.CompletedObjectives;
 	Next.RequiredObjectives = MissionStatus.RequiredObjectives;
 	Next.bExtractionAvailable = MissionStatus.Phase == EWMissionPhase::ExtractionAvailable;
-	if (MissionStatus.Phase == EWMissionPhase::EntrySequence)
-		Next.Guidance = FText::FromString(TEXT("미션 진입 연출 중. 종료 후 플레이를 시작합니다."));
-	else if (Next.bExtractionAvailable)
-		Next.Guidance = FText::FromString(TEXT("필수 목표 완료. 시작 지점 옆 EXIT에서 상호작용해 탈출하세요."));
-	else if (MissionStatus.Phase == EWMissionPhase::Preparing)
-		Next.Guidance = FText::FromString(TEXT("미션 준비 중..."));
-	else if (!MissionStatus.bRescueCompleted)
-		Next.Guidance = FText::FromString(TEXT("앞쪽 SOS 시민을 구조하세요. 구조 후 지정 적 전투가 열립니다."));
-	else
-		Next.Guidance = FText::FromString(TEXT("모든 지정 적을 처치하세요. 화염 진압 수량은 탈출 조건이 아닙니다."));
-	if (!MissionStatus.bHasResult && (MissionStatus.Phase == EWMissionPhase::InProgress || Next.bExtractionAvailable))
-		Next.Guidance = FText::FromString(Next.Guidance.ToString() + TEXT("  [I] 강화석 · 써클  [K] 술법과 수련"));
-	if (!MissionStatus.bHasResult && !MissionStatus.TravelError.IsEmpty())
-		Next.Guidance = FText::FromString(Next.Guidance.ToString() + TEXT("\n") + MissionStatus.TravelError.ToString());
-	if (MissionStatus.bHasResult || (MissionStatus.Phase != EWMissionPhase::InProgress && !Next.bExtractionAvailable))
-		Next.Interaction = FText::GetEmpty();
-
-	const bool bHUDChanged = Next.MissionId != HUDView.MissionId || Next.CompletedObjectives != HUDView.CompletedObjectives ||
-		Next.RequiredObjectives != HUDView.RequiredObjectives || Next.bExtractionAvailable != HUDView.bExtractionAvailable ||
-		!Next.Guidance.EqualTo(HUDView.Guidance) || !Next.Interaction.EqualTo(HUDView.Interaction);
-	HUDView = Next;
-	if (bHUDChanged && HUDWidget)
-		HUDWidget->ApplySnapshot(HUDView);
+    Next.bInStation = StationMode.IsValid() && !IsMissionActive();
+    Next.StationMission = Next.bInStation ? StationMode->GetSelectedMissionDisplayName() : FText::GetEmpty();
+    if (Next.bInStation)
+        Next.Guidance = StationMode->GetTravelError();
+    else if (!MissionStatus.TravelError.IsEmpty())
+        Next.Guidance = MissionStatus.TravelError;
+    else if (MissionStatus.Phase == EWMissionPhase::EntrySequence)
+        Next.Guidance = WUITheme::Text(TEXT("HUD.Entry"));
+    else if (Next.bExtractionAvailable)
+        Next.Guidance = WUITheme::Text(TEXT("HUD.Extract"));
+    else if (MissionStatus.Phase == EWMissionPhase::Preparing)
+        Next.Guidance = WUITheme::Text(TEXT("HUD.Preparing"));
+    else
+        Next.Guidance = FText::GetEmpty();
+    if (MissionStatus.bHasResult)
+        Next.Interaction = FText::GetEmpty();
+    HUDView = Next;
+    if (HUDWidget) HUDWidget->ApplySnapshot(HUDView);
 
 	FWMissionResultView Result;
 	Result.MissionId = MissionStatus.Result.MissionId;
@@ -236,11 +261,11 @@ void UWMissionUIBridge::RefreshViews()
 	const auto* Mode = GetWorld()->GetAuthGameMode<AWMissionGameMode>();
 	Result.bCanReturn = Mode && Mode->CanReturnToStation();
 	if (MissionStatus.Phase == EWMissionPhase::Returning)
-		Result.ReturnStatus = FText::FromString(TEXT("소방군 거점로 복귀 중..."));
+		Result.ReturnStatus = WUITheme::Text(TEXT("Result.Returning"));
 	else if (MissionStatus.bHasResult && MissionStatus.Result.bSucceeded && !Result.bCanReturn)
-		Result.ReturnStatus = FText::FromString(TEXT("탈출 수락 완료. 귀환 연출 종료 후 자동 복귀합니다."));
+		Result.ReturnStatus = WUITheme::Text(TEXT("Result.AutoReturn"));
 	else if (Result.bCanReturn)
-		Result.ReturnStatus = FText::FromString(TEXT("소방군 거점로 복귀해 새로 출동할 수 있습니다."));
+		Result.ReturnStatus = FText::GetEmpty();
 
 	const bool bResultChanged = Result.MissionId != ResultView.MissionId || Result.bSucceeded != ResultView.bSucceeded ||
 		Result.CurrencyReward != ResultView.CurrencyReward ||
@@ -254,63 +279,53 @@ void UWMissionUIBridge::RefreshViews()
 
 void UWMissionUIBridge::RefreshInteraction()
 {
-	// 기존 저빈도 표시 갱신에서 단축바 값만 읽는다. 위젯에는 도메인 참조를 전달하지 않는다.
-	const APawn* Pawn = Controller.IsValid() ? Controller->GetPawn().Get() : nullptr;
-	const auto* Player = Controller.IsValid() ? Controller->GetLocalPlayer() : nullptr;
-	const auto* Profile = Player ? Player->GetSubsystem<UWPlayerProgression>() : nullptr;
-	const auto* Input = Pawn ? Pawn->FindComponentByClass<UWHotbarInputComponent>() : nullptr;
-	const auto* Skills = Pawn ? Pawn->FindComponentByClass<UWSkillComponent>() : nullptr;
-	FString Bar;
-	if (Profile && Profile->IsReady() && Input && Skills)
-	{
-		const auto Benefits = Profile->GetBenefits();
-		for (FName Id : Profile->GetLoadoutRules().OrderedHotbar())
-		{
-			const FName NodeId = Profile->GetState().HotbarNodes.FindRef(Id);
-			const auto* Node = Profile->GetRules().GetNodes().Find(NodeId);
-			const auto* Class = Benefits.AbilitiesByNode.Find(NodeId);
-			const bool bEquipped = Class && Skills->FindAbility(Class->GetDefaultObject()->GetAbilityId());
-			Bar += FString::Printf(TEXT("%s[%s] %s%s"), Bar.IsEmpty() ? TEXT("") : TEXT("    |    "),
-				*Input->GetKey(Id).GetDisplayName().ToString(), Node ? *Node->DisplayName.ToString() : TEXT("비어 있음"),
-				Node && !bEquipped ? TEXT(" (미장착)") : TEXT(""));
-		}
-	}
-	const FText BarText = FText::FromString(Bar);
-	if (!BarText.EqualTo(HUDView.Hotbar))
-	{
-		HUDView.Hotbar = BarText;
-		if (HUDWidget)
-			HUDWidget->ApplySnapshot(HUDView);
-	}
-
-	FText Text;
-	if (IsMissionActive() && !HasResult() && (MissionStatus.Phase == EWMissionPhase::InProgress || HUDView.bExtractionAvailable))
-	{
-		auto* Character = Controller.IsValid() ? Cast<AWPlayerCharacter>(Controller->GetPawn()) : nullptr;
-		AActor* Target = Character ? Character->FindInteractionTarget() : nullptr;
-		if (const IWInteractable* Interactable = Cast<IWInteractable>(Target))
-		{
-			FString Key = TEXT("상호작용");
-			if (const auto* PC = Cast<AWPlayerController>(Controller.Get()); PC && PC->MainMappingContext)
-			{
-				for (const FEnhancedActionKeyMapping& Mapping : PC->MainMappingContext->GetMappings())
-				{
-					if (Mapping.Action == PC->InteractionAction)
-					{
-						Key = Mapping.Key.GetDisplayName().ToString();
-						break;
-					}
-				}
-			}
-			Text = FText::FromString(FString::Printf(TEXT("[%s] %s"), *Key, *Interactable->GetInteractionText(Character).ToString()));
-		}
-	}
-	if (!Text.EqualTo(HUDView.Interaction))
-	{
-		HUDView.Interaction = Text;
-		if (HUDWidget)
-			HUDWidget->ApplySnapshot(HUDView);
-	}
+    // 기존 0.1초 표시 주기에서 단축바·쿨다운·상호작용의 값 사본만 갱신한다.
+    const APawn* Pawn = Controller.IsValid() ? Controller->GetPawn().Get() : nullptr;
+    const auto* Player = Controller.IsValid() ? Controller->GetLocalPlayer() : nullptr;
+    const auto* Profile = Player ? Player->GetSubsystem<UWPlayerProgression>() : nullptr;
+    const auto* Input = Pawn ? Pawn->FindComponentByClass<UWHotbarInputComponent>() : nullptr;
+    const auto* Skills = Pawn ? Pawn->FindComponentByClass<UWSkillComponent>() : nullptr;
+    HUDView.Actions.Empty();
+    if (Profile && Profile->IsReady() && Input && Skills)
+    {
+        const auto Benefits = Profile->GetBenefits();
+        for (FName Id : Profile->GetLoadoutRules().OrderedHotbar())
+        {
+            const FName NodeId = Profile->GetState().HotbarNodes.FindRef(Id);
+            const auto* Basic = Profile->GetLoadoutRules().GetBasicSkills().Find(NodeId);
+            if (!Basic) continue;
+            const auto* Class = Benefits.AbilitiesByNode.Find(NodeId);
+            const auto* Ability = Class ? Skills->FindAbility(Class->GetDefaultObject()->GetAbilityId()) : nullptr;
+            FWUIActionView Action;
+            Action.Id = Id;
+            Action.Name = Basic->DisplayName;
+            Action.Key = WUITheme::KeyLabel(Input->GetKey(Id));
+            Action.Icon = Basic->Icon;
+            Action.EnhancementStage = WSpellPresentation::Stage(*Basic, Skills);
+            Action.Description = Basic->Description;
+            Action.bAvailable = Ability != nullptr;
+            Action.Cooldown = Ability ? Skills->GetCooldownRemaining(Ability->GetAbilityId()) : 0;
+            Action.CooldownDuration = Ability ? Skills->GetCooldownDuration(Ability->GetAbilityId()) : 0;
+            HUDView.Actions.Add(Action);
+        }
+    }
+    FText Interaction;
+    if (StationMode.IsValid() || (IsMissionActive() && !HasResult() &&
+        (MissionStatus.Phase == EWMissionPhase::InProgress || HUDView.bExtractionAvailable)))
+    {
+        auto* Character = Controller.IsValid() ? Cast<AWPlayerCharacter>(Controller->GetPawn()) : nullptr;
+        AActor* Target = Character ? Character->FindInteractionTarget() : nullptr;
+        if (const IWInteractable* Interactable = Cast<IWInteractable>(Target))
+        {
+            FText Key = WUITheme::Text(TEXT("Interact.Default"));
+            if (const auto* PC = Cast<AWPlayerController>(Controller.Get()); PC && PC->MainMappingContext)
+                for (const auto& Mapping : PC->MainMappingContext->GetMappings())
+                    if (Mapping.Action == PC->InteractionAction) { Key = Mapping.Key.GetDisplayName(); break; }
+            Interaction = FText::Format(WUITheme::Text(TEXT("Interact.Key")), Key, Interactable->GetInteractionText(Character));
+        }
+    }
+    HUDView.Interaction = Interaction;
+    RefreshViews();
 }
 
 void UWMissionUIBridge::LoadRegistry()
@@ -344,7 +359,7 @@ void UWMissionUIBridge::RefreshScreens()
 {
 	if (!bActive)
 		return;
-	if (IsMissionActive() && !HasResult())
+	if ((IsMissionActive() || StationMode.IsValid()) && !HasResult())
 	{
 		CloseScreen(true);
 		if (Registry && !bHUDRequested)
@@ -366,7 +381,7 @@ void UWMissionUIBridge::RefreshScreens()
 void UWMissionUIBridge::LoadScreen(bool bResult)
 {
 	(bResult ? bResultRequested : bHUDRequested) = true;
-	const FName Id = bResult ? TEXT("Mission.Result") : TEXT("Mission.HUD");
+	const FName Id = bResult ? TEXT("Mission.Result") : IsMissionActive() ? TEXT("Mission.HUD") : TEXT("Station.HUD");
 	const auto* Row = Registry->FindRow<FWUIScreenDefinition>(Id, TEXT("Mission UI"), false);
 	const EWUIScreenLayer Expected = bResult ? EWUIScreenLayer::Result : EWUIScreenLayer::HUD;
 	if (!Row || Row->Layer != Expected || Row->WidgetClass.IsNull())
@@ -383,7 +398,7 @@ void UWMissionUIBridge::LoadScreen(bool bResult)
 	{
 		// 취소가 늦게 반영돼도 월드·화면 세대와 현재 상태를 함께 검사한다. 캡처한 과거 값은 쓰지 않는다.
 		if (!bActive || Token != Lifetime || Request != (bResult ? ResultRequest : HUDRequest) ||
-			!Controller.IsValid() || Controller->GetWorld() != GetWorld() || !IsMissionActive() || HasResult() != bResult)
+			!Controller.IsValid() || Controller->GetWorld() != GetWorld() || (!IsMissionActive() && !StationMode.IsValid()) || HasResult() != bResult)
 			return;
 		UClass* Class = Cast<UClass>(Path.ResolveObject());
 		UClass* Contract = bResult ? UWMissionResultWidget::StaticClass() : UWMissionHUDWidget::StaticClass();
@@ -418,6 +433,8 @@ void UWMissionUIBridge::LoadScreen(bool bResult)
 			HUDWidget = CreateWidget<UWMissionHUDWidget>(Controller.Get(), Class);
 			if (HUDWidget)
 			{
+				HUDWidget->OnLoadoutRequested.AddWeakLambda(this, [this]() { OnLoadoutRequested.Broadcast(); });
+				HUDWidget->OnInventoryRequested.AddWeakLambda(this, [this]() { OnInventoryRequested.Broadcast(); });
 				HUDWidget->ApplySnapshot(HUDView);
 				if (!HUDWidget->AddToPlayerScreen(Z))
 				{
@@ -514,6 +531,12 @@ void UWMissionUIBridge::Shutdown()
 		MissionState->OnMissionStateChanged.Remove(MissionHandle);
 	if (HealthSource.IsValid())
 		HealthSource->OnHealthChanged.Remove(HealthHandle);
+	if (SkillSource.IsValid())
+	{
+		SkillSource->OnMissionSpellEnhanced.RemoveAll(this);
+		SkillSource->OnLoadoutChanged.RemoveAll(this);
+	}
+	SkillSource.Reset();
 	if (GetWorld())
 	{
 		GetWorld()->GameStateSetEvent.Remove(GameStateHandle);

@@ -11,6 +11,7 @@ class UBorder;
 class UTextBlock;
 class UCanvasPanel;
 class UImage;
+class UUniformGridPanel;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWItemMoveRequested, const FWItemMoveRequest&, Request);
 
@@ -39,6 +40,10 @@ public:
 	void ApplySnapshot(const FWItemSlotView& Value);
 	FWLoadoutDragStarted OnDragStarted;
 	bool bInteractive = true;
+	void SetDropHighlight(bool bEligible);
+	/** 연결 강조는 효과 상태·드롭 가능 표시와 별도 레이어다. */
+	void SetCircleFocused(bool bFocused);
+	FWCircleFocusChanged OnCircleFocusChanged;
 
 	UPROPERTY(BlueprintAssignable, Category="UI")
 	FWItemMoveRequested OnMoveRequested;
@@ -48,6 +53,9 @@ protected:
 	void OnSnapshotChanged(const FWItemSlotView& Value);
 
 	virtual void NativeOnInitialized() override;
+	virtual void NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& Event) override;
+	virtual void NativeDestruct() override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual void NativeOnDragDetected(const FGeometry& Geometry, const FPointerEvent& Event, UDragDropOperation*& Operation) override;
 	virtual bool NativeOnDrop(const FGeometry& Geometry, const FDragDropEvent& Event, UDragDropOperation* Operation) override;
@@ -71,6 +79,17 @@ protected:
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> ItemIcon;
 
+	/** 빈 홈과 장착된 강화석의 대비는 Designer가 정하고 스냅샷의 점유 여부만 연결한다. */
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> EmptySurface;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> OccupiedSurface;
+
+	/** 새 소켓은 고정 배경과 드롭 강조를 독립 레이어로 유지한다. */
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> DropHighlight;
+
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> EmptyLabel;
 
@@ -84,24 +103,16 @@ protected:
 	TObjectPtr<UTextBlock> EffectStateLabel;
 
 	UPROPERTY(meta=(BindWidgetOptional))
-	TObjectPtr<UImage> ActiveMark;
+	TObjectPtr<UWidget> ActiveMark;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> InactiveMark;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> CircleHighlight;
 };
 
-/** 반지름은 표시만 담당한다. 써클 판정은 안정적인 ID와 도메인 관계를 사용한다. */
-UCLASS()
-class PROJECTW_API UWCircleDiagram : public UUserWidget
-{
-	GENERATED_BODY()
-
-public:
-	int32 CircleCount = 0;
-
-protected:
-	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& CullingRect,
-		FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
-};
-
-/** 테스트용 임시 UI: 심장·동심원 써클과 보관칸의 실제 드래그 경로를 검증한다. BP로 표현을 교체한다. */
+/** Designer의 써클·보관칸에 표시 값과 이동 요청만 연결한다. */
 UCLASS(Blueprintable)
 class PROJECTW_API UWInventoryWidget : public UWCircleMenuWidget
 {
@@ -139,6 +150,16 @@ protected:
 	TObjectPtr<class UWRuneCraftingPanelWidget> CraftingPanel;
 
 private:
-	void AddSlot(const FWItemSlotView& Value, FVector2D Position, FVector2D Size);
-	bool bNativeLayout = false;
+    UPROPERTY(meta=(BindWidgetOptional))
+    TObjectPtr<UUniformGridPanel> ItemGrid;
+
+    UPROPERTY(EditDefaultsOnly, Category="UI", meta=(ClampMin="1"))
+    int32 InventoryColumns = 4;
+
+    /** 동적 보관칸의 정렬도 Designer 기본값에서 편집한다. */
+    UPROPERTY(EditDefaultsOnly, Category="UI")
+    TEnumAsByte<EHorizontalAlignment> ItemHorizontalAlignment = HAlign_Center;
+
+    UPROPERTY(EditDefaultsOnly, Category="UI")
+    TEnumAsByte<EVerticalAlignment> ItemVerticalAlignment = VAlign_Center;
 };

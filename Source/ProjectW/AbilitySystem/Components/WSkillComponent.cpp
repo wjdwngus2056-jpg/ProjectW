@@ -125,7 +125,9 @@ void UWSkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	AttackTelegraphs.Empty();
 	OnAttackTelegraphChanged.Clear();
 	OnLoadoutChanged.Clear();
+	OnMissionSpellEnhanced.Clear();
 	CooldownEndTimes.Empty();
+	CooldownDurations.Empty();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -246,6 +248,12 @@ float UWSkillComponent::GetCooldownRemaining(FName AbilityId) const
 	return World && EndTime ? static_cast<float>(FMath::Max(0.0, *EndTime - World->GetTimeSeconds())) : 0.0f;
 }
 
+float UWSkillComponent::GetCooldownDuration(FName AbilityId) const
+{
+	const float* Duration = CooldownDurations.Find(AbilityId);
+	return Duration && GetCooldownRemaining(AbilityId) > 0.0f ? *Duration : 0.0f;
+}
+
 EWAbilityRequestStatus UWSkillComponent::CanUseAbility(const UWAbility& Ability) const
 {
 	// 입력·AI 요청뿐 아니라 예고 후 커밋에서도 소유자의 생존을 다시 검사한다.
@@ -272,6 +280,8 @@ void UWSkillComponent::StartAbilityCooldown(const UWAbility& Ability, float Dura
 	if (Duration > 0.0f)
 	{
 		CooldownEndTimes.Add(Ability.AbilityId, GetWorld()->GetTimeSeconds() + Duration);
+		// UI가 기본값이나 첫 관측 잔량으로 총시간을 추정하지 않게 같은 커밋 값을 기록한다.
+		CooldownDurations.Add(Ability.AbilityId, Duration);
 	}
 }
 
@@ -552,6 +562,7 @@ bool UWSkillComponent::ApplyMissionVariant(const FWSpellVariantDefinition& Defin
 	UE_LOG(LogWSkills, Log, TEXT("MissionVariant applied base=%s class=%s cooldownRemaining=%.3f"),
 		*Definition.BaseAbilityId.ToString(), *GetNameSafe(Class), GetCooldownRemaining(Definition.BaseAbilityId));
 	OnLoadoutChanged.Broadcast();
+	OnMissionSpellEnhanced.Broadcast(ResolveMissionSlot(Definition.BaseAbilityId));
 	return true;
 }
 
@@ -622,6 +633,8 @@ bool UWSkillComponent::ApplyMissionUpgrade(FName UpgradeId, const FWSpellUpgrade
 	State.Upgrade = Definition;
 	UE_LOG(LogWSkills, Log, TEXT("MissionUpgrade chosen=%s slot=%s base=%s variant=%s"),
 		*UpgradeId.ToString(), *Definition.SlotId.ToString(), *Definition.BaseAbilityId.ToString(), *Definition.VariantId.ToString());
+	// 확정된 값만 구독자에게 알리며 연출의 성공 여부는 강화 결과에 영향을 주지 않는다.
+	OnMissionSpellEnhanced.Broadcast(Definition.SlotId);
 	return true;
 }
 
@@ -629,4 +642,18 @@ const FWSpellUpgradeDefinition* UWSkillComponent::FindMissionUpgrade(FName BaseA
 {
 	const auto* State = MissionSpellStates.Find(ResolveMissionSlot(BaseAbilityId));
 	return State && State->BaseAbilityId == BaseAbilityId && !State->UpgradeId.IsNone() ? &State->Upgrade : nullptr;
+}
+
+const FWMissionSpellState* UWSkillComponent::FindMissionSpellState(FName BaseAbilityId) const
+{
+	// 이전 구성이나 다른 기본형의 기록을 현재 아이콘에 붙이지 않는다.
+	const auto* State = MissionSpellStates.Find(ResolveMissionSlot(BaseAbilityId));
+	return State && State->BaseAbilityId == BaseAbilityId && MissionAbilities.Contains(BaseAbilityId) &&
+		!State->CircleId.IsNone() && State->CircleId == FindCircleForAbility(BaseAbilityId) ? State : nullptr;
+}
+
+uint8 UWSkillComponent::GetMissionEnhancementStage(FName BaseAbilityId) const
+{
+	const auto* State = FindMissionSpellState(BaseAbilityId);
+	return State ? (State->UpgradeId.IsNone() ? 1 : 2) : 0;
 }
