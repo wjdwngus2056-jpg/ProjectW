@@ -3,9 +3,9 @@
 
 #include "WPlayerController.h"
 
+#include "WLocalPlayerViewSubsystem.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/World.h"
-#include "ProjectW/Actors/Buildings/WRoofOcclusionSubsystem.h"
 
 AWPlayerController::AWPlayerController()
 	: MainMappingContext(nullptr),
@@ -63,7 +63,7 @@ void AWPlayerController::UpdateCameraManager(float DeltaSeconds)
 	// 스프링암과 카메라 매니저의 보간이 끝난 실제 로컬 뷰를 전달한다.
 	if (IsLocalPlayerController() && PlayerCameraManager)
 	{
-		GetWorld()->GetSubsystem<UWRoofOcclusionSubsystem>()->UpdateView(GetPawn(), *PlayerCameraManager, DeltaSeconds);
+		GetWorld()->GetSubsystem<UWLocalPlayerViewSubsystem>()->OnCameraUpdated.Broadcast(GetPawn(), *PlayerCameraManager, DeltaSeconds);
 	}
 }
 
@@ -121,6 +121,6 @@ bool AWPlayerController::TryGetCursorSurfaceHit(FHitResult& OutHit) const
 	if (!IsLocalPlayerController() || !GetPawn() || !DeprojectMousePositionToWorld(Origin, Direction))
 		return false;
 
-	return GetWorld()->GetSubsystem<UWRoofOcclusionSubsystem>()->TraceCursorSurface(*GetPawn(), Origin,
+	return GetWorld()->GetSubsystem<UWLocalPlayerViewSubsystem>()->TraceSurface(*GetPawn(), Origin,
 		Origin + Direction * 10000, OutHit);
 }
