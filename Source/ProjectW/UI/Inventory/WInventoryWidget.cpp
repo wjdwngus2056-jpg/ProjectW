@@ -25,6 +25,11 @@ void UWItemSlotWidget::ApplySnapshot(const FWItemSlotView& Value)
 	if (DropHighlight)
 		DropHighlight->SetVisibility(ESlateVisibility::Collapsed);
 	const bool bOccupied = Value.Drag.ItemId.IsValid();
+	// 빈 소켓의 작은 홈과 장착된 소켓의 전체 테두리를 독립된 Designer 레이어로 교체한다.
+	if (EmptySurface)
+		EmptySurface->SetVisibility(bOccupied ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	if (OccupiedSurface)
+		OccupiedSurface->SetVisibility(bOccupied ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (Label)
 		Label->SetText(Value.Label);
 	if (ItemName)

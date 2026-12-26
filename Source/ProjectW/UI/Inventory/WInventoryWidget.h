@@ -79,6 +79,13 @@ protected:
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UImage> ItemIcon;
 
+	/** 빈 홈과 장착된 강화석의 대비는 Designer가 정하고 스냅샷의 점유 여부만 연결한다. */
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> EmptySurface;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> OccupiedSurface;
+
 	/** 새 소켓은 고정 배경과 드롭 강조를 독립 레이어로 유지한다. */
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UWidget> DropHighlight;

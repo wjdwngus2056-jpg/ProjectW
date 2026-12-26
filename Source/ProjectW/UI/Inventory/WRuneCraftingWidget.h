@@ -156,7 +156,7 @@ private:
 	FWRuneCraftingRequest Request;
 };
 
-/** 테스트용 임시 UI. 계층/배치/정적 문구는 저장된 Designer, 동적 문구는 StringTable을 쓴다. */
+/** 가공 스냅샷의 목록·빈 상태·요청을 연결한다. 배치와 정적 문구는 저장된 Designer가 소유한다. */
 UCLASS(Blueprintable)
 class PROJECTW_API UWRuneCraftingPanelWidget : public UUserWidget
 {
@@ -182,6 +182,13 @@ protected:
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UPanelWidget> MaterialList;
+
+	/** 실제 목록이 비었을 때만 표시하는 안내이며 보유 재료나 가공법을 임의로 만들지 않는다. */
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> EmptyMaterials;
+
+	UPROPERTY(meta=(BindWidgetOptional))
+	TObjectPtr<UWidget> EmptyRecipes;
 
 	UPROPERTY(meta=(BindWidgetOptional))
 	TObjectPtr<UVerticalBox> RecipeList;

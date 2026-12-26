@@ -153,6 +153,11 @@ void UWRuneCraftingPanelWidget::NativeOnInitialized()
 
 void UWRuneCraftingPanelWidget::Apply(const FWRuneCraftingView& Value)
 {
+	// 빈 구획은 설명 한 줄로 표시하고, 정산 요청은 실제 대기 중인 경우에만 노출한다.
+	if (EmptyMaterials)
+		EmptyMaterials->SetVisibility(Value.Materials.IsEmpty() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (EmptyRecipes)
+		EmptyRecipes->SetVisibility(Value.Recipes.IsEmpty() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (MaterialList)
 	{
 		MaterialList->ClearChildren();
@@ -171,7 +176,10 @@ void UWRuneCraftingPanelWidget::Apply(const FWRuneCraftingView& Value)
 	if (RecoveryStatus)
 		RecoveryStatus->SetText(Value.RecoveryStatus);
 	if (SettleButton)
+	{
 		SettleButton->SetIsEnabled(Value.bCanSettle);
+		SettleButton->SetVisibility(Value.bCanSettle ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
 	if (!RecipeList || !RecipeClass)
 		return;
 	RecipeList->ClearChildren();
