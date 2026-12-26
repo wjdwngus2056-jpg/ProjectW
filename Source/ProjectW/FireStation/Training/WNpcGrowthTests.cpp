@@ -316,7 +316,7 @@ bool FWNpcGrowthBoundaries::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Cost checks balance"), P->GetRules().CanPurchase(Candidate, RescueI), EWProgressionResult::InsufficientCurrency);
 		// 저장된 Designer의 필수 바인딩과 카드 요청을 실제 위젯 인스턴스에서 검사한다.
 		auto* Screen = CreateWidget<UWTrainingWidget>(Scene.PC, LoadClass<UWTrainingWidget>(nullptr,
-			TEXT("/Game/UI/Training/WBP_PassiveTraining.WBP_PassiveTraining_C")));
+			TEXT("/Game/UI/QuietFrame/WBP_QF_Training.WBP_QF_Training_C")));
 		if (TestNotNull(TEXT("Saved training widget instantiates"), Screen))
 		{
 			FWTrainingView View;

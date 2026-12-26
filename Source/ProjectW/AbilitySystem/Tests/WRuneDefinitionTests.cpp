@@ -5,13 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "EngineUtils.h"
-#include "Engine/LocalPlayer.h"
-#include "GameFramework/PlayerController.h"
-#include "Components/Image.h"
-#include "Components/TextBlock.h"
-#include "ProjectW/UI/Inventory/WInventoryWidget.h"
 #include "ProjectW/UI/Inventory/WEnhancementPresentation.h"
-#include "ProjectW/UI/Inventory/WRuneLinkWidget.h"
 #include "ProjectW/Items/Inventory/WInventoryComponent.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_Bolt.h"
 #include "ProjectW/AbilitySystem/Skill/WAbility_WaterBlast.h"
@@ -82,36 +76,11 @@ bool FWRuneDefinitionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Existing development mission grant supplies two definitions"), CountItems(), 2);
 	Inventory->BeginMission(Attempt, true);
 	TestEqual(TEXT("Repeated mission start grants once"), CountItems(), 2);
-	// 실제 저장된 항목 클래스를 생성해 이름·등급·아이콘 바인딩과 빈 칸 정리를 확인한다.
-	auto* Controller = Scene.World->SpawnActor<APlayerController>();
-	Controller->SetPlayer(NewObject<ULocalPlayer>(GEngine));
-	UClass* ItemClass = LoadClass<UWItemSlotWidget>(nullptr, TEXT("/Game/UI/Inventory/WBP_ItemSlot.WBP_ItemSlot_C"));
-	auto* ItemWidget = ItemClass ? CreateWidget<UWItemSlotWidget>(Controller, ItemClass) : nullptr;
-	if (!TestNotNull(TEXT("Saved Designer item creates"), ItemWidget))
-		return false;
+	// 도메인 검사는 현재 미션의 실제 보유 사본만 사용하며 폐기된 UI 에셋을 로드하지 않는다.
 	const auto ItemView = Inventory->GetSnapshot();
 	const auto* Filled = ItemView.Slots.FindByPredicate([](const auto& S) { return S.SlotId == TEXT("Bag.01"); });
-	ItemWidget->ApplySnapshot(*Filled);
-	const auto* ItemName = Cast<UTextBlock>(ItemWidget->GetWidgetFromName(TEXT("ItemName")));
-	const auto* Rarity = Cast<UTextBlock>(ItemWidget->GetWidgetFromName(TEXT("RarityLabel")));
-	const auto* Icon = Cast<UImage>(ItemWidget->GetWidgetFromName(TEXT("ItemIcon")));
-	TestTrue(TEXT("Runtime Designer receives name rarity and texture"), ItemName && ItemName->GetText().EqualTo(Filled->ItemName) &&
-		Rarity && Rarity->GetText().EqualTo(Filled->RarityText) && Icon && Icon->GetBrush().GetResourceObject() == Filled->Icon.Get());
-	const auto* TargetTags = Cast<UTextBlock>(ItemWidget->GetWidgetFromName(TEXT("TagLabel")));
-	const auto* EffectStatus = Cast<UTextBlock>(ItemWidget->GetWidgetFromName(TEXT("EffectStateLabel")));
-	TestTrue(TEXT("Stored rune shows real requirements and stored state"), TargetTags && TargetTags->GetText().ToString().Contains(TEXT("[투사체]")) &&
-		EffectStatus && Filled->EffectState == EWRuneEffectState::Stored && EffectStatus->GetText().EqualTo(WEnhancementPresentation::State(Filled->EffectState)));
-	UClass* LinkClass = LoadClass<UWRuneLinkWidget>(nullptr, TEXT("/Game/UI/Inventory/WBP_RuneLink.WBP_RuneLink_C"));
-	auto* Link = LinkClass ? CreateWidget<UWRuneLinkWidget>(Controller, LinkClass) : nullptr;
-	if (!TestNotNull(TEXT("Stored Designer glow creates"), Link))
+	if (!TestNotNull(TEXT("Granted rune is present"), Filled))
 		return false;
-	Link->ApplyState(true);
-	const auto* Glow = Link->GetWidgetFromName(TEXT("ActiveGlow"));
-	TestTrue(TEXT("Accepted state illuminates glow"), Link->IsActive() && Glow && Glow->GetVisibility() == ESlateVisibility::HitTestInvisible);
-	Link->ApplyState(false);
-	TestTrue(TEXT("Rejected state clears glow"), !Link->IsActive() && Glow && Glow->GetVisibility() == ESlateVisibility::Collapsed);
-	ItemWidget->ApplySnapshot(FWItemSlotView());
-	TestTrue(TEXT("Empty snapshot clears previous icon"), Icon && !Icon->GetBrush().GetResourceObject());
 	auto Move = [&](FName Source, FName Target)
 	{
 		const auto View = Inventory->GetSnapshot();

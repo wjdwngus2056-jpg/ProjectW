@@ -112,18 +112,6 @@ protected:
 	TObjectPtr<UWidget> CircleHighlight;
 };
 
-/** 반지름은 표시만 담당한다. 써클 판정은 안정적인 ID와 도메인 관계를 사용한다. */
-UCLASS()
-class PROJECTW_API UWCircleDiagram : public UUserWidget
-{
-	GENERATED_BODY()
-
-public:
-	int32 CircleCount = 0;
-
-
-};
-
 /** Designer의 써클·보관칸에 표시 값과 이동 요청만 연결한다. */
 UCLASS(Blueprintable)
 class PROJECTW_API UWInventoryWidget : public UWCircleMenuWidget

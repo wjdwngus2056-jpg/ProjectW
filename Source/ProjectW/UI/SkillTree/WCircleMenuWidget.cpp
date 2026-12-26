@@ -3,7 +3,6 @@
 #include "ProjectW/UI/Theme/WUITheme.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
-#include "WSkillTreeDragWidgets.h"
 #include "ProjectW/UI/Inventory/WInventoryWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Components/Border.h"
@@ -69,35 +68,13 @@ bool UWCircleSkillSlotWidget::NativeOnDrop(const FGeometry& Geometry, const FDra
 	return true;
 }
 
-void UWHotbarKeySelector::InitializeKey(FName TargetSlot, FKey Key)
-{
-	SlotId = TargetSlot;
-	SetAllowModifierKeys(false);
-	SetAllowGamepadKeys(false);
-	SetSelectedKey(FInputChord(Key));
-	OnKeySelected.AddUniqueDynamic(this, &ThisClass::HandleKey);
-}
-
-void UWHotbarKeySelector::HandleKey(FInputChord Chord)
-{
-	OnRequested.Broadcast(SlotId, Chord.Key);
-}
-
 void UWCircleMenuWidget::NativeOnInitialized()
 {
     Super::NativeOnInitialized();
     // 모든 화면 계층은 Designer에 저장한다. 없으면 임시 화면을 재생성하지 않는다.
-    CirclePanel = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("CirclePanel")));
     RightPanel = Cast<UCanvasPanel>(GetWidgetFromName(TEXT("RightPanel")));
-    Header = Cast<UTextBlock>(GetWidgetFromName(TEXT("Header")));
     if (auto* Button = Cast<UButton>(GetWidgetFromName(TEXT("CloseButton"))))
         Button->OnClicked.AddUniqueDynamic(this, &ThisClass::RequestClose);
-}
-
-void UWCircleMenuWidget::SetHeader(const FString& Title)
-{
-	if (Header)
-		Header->SetText(FText::FromString(Title));
 }
 
 void UWCircleMenuWidget::RegisterTarget(FName Id, UWidget* Widget, const FText& Text)

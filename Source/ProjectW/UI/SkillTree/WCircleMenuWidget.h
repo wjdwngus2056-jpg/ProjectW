@@ -5,7 +5,7 @@
 #include "ProjectW/UI/Screens/WMenuWidget.h"
 #include "ProjectW/Items/Inventory/WInventoryTypes.h"
 #include "ProjectW/AbilitySystem/Progression/WSkillEquipRequest.h"
-#include "Components/InputKeySelector.h"
+#include "Blueprint/DragDropOperation.h"
 #include "ProjectW/UI/Loadout/WCircleFocusPresenter.h"
 #include "WCircleMenuWidget.generated.h"
 
@@ -18,8 +18,21 @@ class UDragDropOperation;
 class APlayerController;
 DECLARE_MULTICAST_DELEGATE_OneParam(FWLoadoutDragStarted, UDragDropOperation*);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FWCirclePlaceRequested, const FWLearnedSkillDrag&, FName, bool);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FWHotbarKeyRequested, FName, FKey);
 DECLARE_MULTICAST_DELEGATE_OneParam(FWCircleRuneMove, const FWItemMoveRequest&);
+
+/** 현재 써클의 끌기는 안정 ID 요청과 표시용 드롭 후보만 전달한다. 장착 상태는 이동하지 않는다. */
+UCLASS()
+class PROJECTW_API UWSkillDragOperation : public UDragDropOperation
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintReadOnly)
+	FWLearnedSkillDrag Request;
+
+	UPROPERTY(BlueprintReadOnly)
+	TArray<FName> EligibleTargets;
+};
 
 /** 왼쪽 공통 서클·단축바의 값 계약. 입력 키는 서클 표시값에 포함하지 않는다. */
 USTRUCT(BlueprintType)
@@ -90,7 +103,7 @@ struct PROJECTW_API FWCircleLoadoutView
 PROJECTW_API FWCircleLoadoutView WBuildCircleLoadoutView(APlayerController* Controller);
 PROJECTW_API TArray<FName> WSkillDropTargets(APlayerController* Controller, const FWLearnedSkillDrag& Drag);
 
-/** 테스트용 슬롯. 실제 장착 규칙을 구현하지 않고 안정 ID 요청만 전달한다. */
+/** Designer 술법 슬롯은 표시 사본을 적용하고 안정 ID 요청만 전달한다. */
 UCLASS()
 class PROJECTW_API UWCircleSkillSlotWidget : public UUserWidget
 {
@@ -139,23 +152,7 @@ private:
 	TObjectPtr<UWidget> CircleHighlight;
 };
 
-UCLASS()
-class PROJECTW_API UWHotbarKeySelector : public UInputKeySelector
-{
-	GENERATED_BODY()
-
-public:
-	void InitializeKey(FName Slot, FKey Key);
-	FWHotbarKeyRequested OnRequested;
-
-private:
-	UFUNCTION()
-	void HandleKey(FInputChord Chord);
-
-	FName SlotId;
-};
-
-/** I/K 공통 테스트용 임시 틀. 왼쪽 서클·단축바와 드래그 조명만 소유한다. */
+/** Designer 써클의 표시 사본·드래그 강조와 요청 연결을 관리한다. */
 UCLASS(Abstract)
 class PROJECTW_API UWCircleMenuWidget : public UWMenuWidget
 {
@@ -166,13 +163,11 @@ public:
 	void BeginHighlight(UDragDropOperation* Operation);
 	void RegisterTarget(FName Id, UWidget* Widget, const FText& Label);
 	FWCirclePlaceRequested OnPlaceRequested;
-	FWHotbarKeyRequested OnKeyRequested;
 	FWCircleRuneMove OnRuneMove;
 
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeDestruct() override;
-	void SetHeader(const FString& Title);
 	void RegisterItemSlot(class UWItemSlotWidget* Widget, const FWItemSlotView& Value);
 	/** 보관칸·써클 소켓·드래그가 같은 Designer 항목 클래스를 쓴다. */
 	class UWItemSlotWidget* CreateItemSlot(bool bSocket = false);
@@ -185,10 +180,6 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category="UI")
 	TSubclassOf<UWCircleSkillSlotWidget> CircleSkillSlotClass;
-
-	/** 선의 색·두께·광륜은 저장된 Designer 템플릿이 정한다. */
-	UPROPERTY(EditDefaultsOnly, Category="UI")
-	TSubclassOf<class UWRuneLinkWidget> RuneLinkClass;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UCanvasPanel> RightPanel;
@@ -210,21 +201,6 @@ private:
 
 	struct FTarget { TWeakObjectPtr<UWidget> Widget; FText Label; };
 	TMap<FName, FTarget> Targets;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UCanvasPanel> Layout;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UCanvasPanel> CirclePanel;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UCanvasPanel> BarPanel;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UCanvasPanel> Highlight;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UTextBlock> Header;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDragDropOperation> ActiveDrag;
