@@ -78,12 +78,13 @@ void UWFirePresentationComponent::BeginPlay()
 		// 부위별 루프를 메시 아래에 두어 지붕 가림이 해당 루프의 렌더링에만 전달되게 한다.
 		UMeshComponent* Surface = FireState->HasExplicitSurface() && !SurfaceMeshes.IsEmpty() ? SurfaceMeshes[0].Get() : nullptr;
 		FlameEffect->SetupAttachment(Surface ? static_cast<USceneComponent*>(Surface) : GetOwner()->GetRootComponent());
-		FlameEffect->ComponentTags.Add(UWRoofOcclusionSubsystem::SurfaceEffectTag);
 		FlameEffect->RegisterComponent();
 		bOwnsFlameEffect = true;
 	}
 	if (FlameEffect)
 	{
+		// 에디터에 배치한 화염 루프도 생성한 루프와 같은 화면 가림 값을 받는다.
+		FlameEffect->ComponentTags.AddUnique(UWRoofOcclusionSubsystem::SurfaceEffectTag);
 		if (FlameSystem)
 		{
 			FlameEffect->SetAsset(FlameSystem);

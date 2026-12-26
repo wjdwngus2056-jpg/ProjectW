@@ -16,6 +16,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraComponent.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/AbilitySystem/Variants/WSpellVariantDefinition.h"
 #include "ProjectW/Actors/AI/WCombatTarget.h"
@@ -24,6 +25,7 @@
 #include "ProjectW/Actors/Components/WFireEmitterComponent.h"
 #include "ProjectW/Actors/Components/WStatusEffectComponent.h"
 #include "ProjectW/Actors/Player/WPlayerCharacter.h"
+#include "ProjectW/Core/Framework/WLocalPlayerViewSubsystem.h"
 #include "ProjectW/Core/Framework/WPlayerController.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
 #include "ProjectW/Mission/Placement/WFirstMissionLayoutRules.h"
@@ -351,6 +353,22 @@ namespace
 				const int32 Index = (Stage - 13) / 2;
 				if (Index >= Sites.Num())
 				{
+					if ((Stage - 13) % 2 == 0)
+					{
+						const FVector Position = Arrival + FVector(0, 0, 5000);
+						Player->SetActorLocation(Position, false, nullptr, ETeleportType::TeleportPhysics);
+						DepthProbe = MakeDepthProbe(*World, Position, PC->PlayerCameraManager->GetCameraRotation());
+						if (Test.TestNotNull(TEXT("The same-component depth probe was created"), DepthProbe.Get()))
+						{
+							Next(0.65);
+							return false;
+						}
+					}
+					else if (DepthProbe.IsValid())
+					{
+						CheckRearAim(*PC, *Player);
+						DepthProbe->Destroy();
+					}
 					Player->SetActorLocation(Arrival, false, nullptr, ETeleportType::TeleportPhysics);
 					return true;
 				}
@@ -437,6 +455,71 @@ namespace
 				FMath::IsNearlyEqual(Data[RadiusIndex], 0.255f) && bFilm && (bFire || !bExpectFire);
 		}
 
+		static AStaticMeshActor* MakeDepthProbe(UWorld& World, const FVector& Location, const FRotator& Rotation)
+		{
+			const auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			if (!Cube)
+			{
+				return nullptr;
+			}
+
+			FActorSpawnParameters Spawn;
+			Spawn.ObjectFlags |= RF_Transient;
+			Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			auto* Actor = World.SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Location, Rotation, Spawn);
+			if (!Actor)
+			{
+				return nullptr;
+			}
+
+			// 같은 컴포넌트에 앞뒤 면을 두어 첫 면을 건너뛸 때 메시 전체가 제외되는 회귀를 검출한다.
+			auto* Mesh = DuplicateObject<UStaticMesh>(Cube, Actor);
+			auto* Collision = NewObject<UBodySetup>(Mesh);
+			Collision->CollisionTraceFlag = CTF_UseSimpleAsComplex;
+			for (float Depth : {-120.0f, 110.0f})
+			{
+				FKBoxElem& Box = Collision->AggGeom.BoxElems.Emplace_GetRef(10, 80, 80);
+				Box.Center.X = Depth;
+			}
+			Mesh->SetBodySetup(Collision);
+
+			auto* Component = Actor->GetStaticMeshComponent();
+			Component->SetMobility(EComponentMobility::Movable);
+			Component->SetCollisionProfileName(TEXT("BlockAll"));
+			Component->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+			Component->SetCanEverAffectNavigation(false);
+			Component->SetStaticMesh(Mesh);
+			return Actor;
+		}
+
+		void CheckRearAim(AWPlayerController& PC, const AWPlayerCharacter& Player)
+		{
+			FVector2D Screen;
+			FVector Start, Direction;
+			if (!Test.TestTrue(TEXT("The probe projects to the center of the real camera view"),
+				PC.ProjectWorldLocationToScreen(Player.GetActorLocation(), Screen) &&
+				PC.DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction)))
+			{
+				return;
+			}
+
+			const auto* Mesh = DepthProbe->GetStaticMeshComponent();
+			const FVector End = Start + Direction * 10000;
+			const FCollisionQueryParams Params(SCENE_QUERY_STAT(RoofRearAim), false, &Player);
+			UWorld* World = Player.GetWorld();
+			FHitResult Raw, Visible;
+			World->LineTraceSingleByChannel(Raw, Start, End, ECC_Visibility, Params);
+			const bool bAimHit = World->GetSubsystem<UWLocalPlayerViewSubsystem>()->TraceSurface(Player, Start, End, Visible);
+			const FVector Axis = DepthProbe->GetActorForwardVector();
+			const double RawDepth = FVector::DotProduct(Raw.ImpactPoint - DepthProbe->GetActorLocation(), Axis);
+			const double VisibleDepth = FVector::DotProduct(Visible.ImpactPoint - DepthProbe->GetActorLocation(), Axis);
+			Test.TestTrue(TEXT("The front face activates the circle and blocks the unfiltered query"),
+				Raw.GetComponent() == Mesh && RawDepth < -100 && GetCircleStrength(*Mesh) > 0.99f);
+			Test.TestTrue(TEXT("The filtered aim selects the visible rear face of the same active mesh"),
+				bAimHit && Visible.GetComponent() == Mesh && VisibleDepth > 100);
+			UE_LOG(LogTemp, Display, TEXT("Roof test same mesh front depth=%.1f, selectable rear depth=%.1f"), RawDepth, VisibleDepth);
+		}
+
 		bool CanAimOutsideCircle(AWPlayerController& PC, const AWPlayerCharacter& Player) const
 		{
 			UWorld* World = Player.GetWorld();
@@ -456,7 +539,7 @@ namespace
 					FVector Origin, Direction;
 					FHitResult Hit;
 					if (PC.DeprojectScreenPositionToWorld(Point.X, Point.Y, Origin, Direction) &&
-						World->GetSubsystem<UWRoofOcclusionSubsystem>()->TraceCursorSurface(Player, Origin, Origin + Direction * 10000, Hit) &&
+						World->GetSubsystem<UWLocalPlayerViewSubsystem>()->TraceSurface(Player, Origin, Origin + Direction * 10000, Hit) &&
 						MainRoofs.Contains(Cast<UStaticMeshComponent>(Hit.GetComponent())))
 					{
 						return true;
@@ -470,7 +553,8 @@ namespace
 		{
 			const auto* Status = MainHouse->FindComponentByClass<UWStatusEffectComponent>();
 			UWorld* World = Player.GetWorld();
-			const auto* Roofs = World->GetSubsystem<UWRoofOcclusionSubsystem>();
+			// 마우스 입력에서 쓰는 공용 표면 선택기로 실제 카메라 광선을 보내고, 물리 차폐는 따로 검사한다.
+			const auto* View = World->GetSubsystem<UWLocalPlayerViewSubsystem>();
 			for (UWStatusPart* Part : Status->Parts)
 			{
 				if (!Part->PartId.ToString().StartsWith(TEXT("Main_RoomFloor")) || (Part->IsExtinguished() && !Part->CanIgnite()))
@@ -493,7 +577,7 @@ namespace
 						const FVector End = Origin + Direction * 10000;
 						const FCollisionQueryParams Params(SCENE_QUERY_STAT(RoofTest), false, &Player);
 						World->LineTraceSingleByChannel(Original, Origin, End, ECC_Visibility, Params);
-						Roofs->TraceCursorSurface(Player, Origin, End, Visible);
+						View->TraceSurface(Player, Origin, End, Visible);
 						if (!MainRoofs.Contains(Cast<UStaticMeshComponent>(Original.GetComponent())) ||
 							Visible.GetComponent() != Part->GetSurfacePrimitive())
 						{
@@ -521,7 +605,7 @@ namespace
 		UWStatusPart* FindExteriorTarget(AWPlayerController& PC, AWPlayerCharacter& Player, FWAbilityContext& Aim) const
 		{
 			UWorld* World = Player.GetWorld();
-			const auto* Roofs = World->GetSubsystem<UWRoofOcclusionSubsystem>();
+			const auto* View = World->GetSubsystem<UWLocalPlayerViewSubsystem>();
 			for (const auto& Gate : GateRoofs)
 			{
 				if (!Gate.IsValid() || FVector::DistSquared2D(Gate->Bounds.Origin, Layout->GetOuterGateCenter()) > FMath::Square(250.0))
@@ -538,7 +622,7 @@ namespace
 						FHitResult Hit, Cover;
 						if (!PC.ProjectWorldLocationToScreen(Bounds.GetCenter() + Bounds.GetExtent() * FVector(X, Y, 0), Screen) ||
 							!PC.DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Origin, Direction) ||
-							!Roofs->TraceCursorSurface(Player, Origin, Origin + Direction * 10000, Hit) || Hit.GetComponent() != Gate.Get())
+							!View->TraceSurface(Player, Origin, Origin + Direction * 10000, Hit) || Hit.GetComponent() != Gate.Get())
 						{
 							continue;
 						}
@@ -565,6 +649,7 @@ namespace
 		TWeakObjectPtr<AActor> MainHouse;
 		TWeakObjectPtr<AWFirstMissionLayoutRules> Layout;
 		TWeakObjectPtr<AStaticMeshActor> PlainRoof;
+		TWeakObjectPtr<AStaticMeshActor> DepthProbe;
 		TWeakObjectPtr<UStaticMeshComponent> OuterRoof;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> MainRoofs;
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> GateRoofs;
