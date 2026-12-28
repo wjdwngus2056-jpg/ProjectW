@@ -80,7 +80,7 @@ namespace
 					if (It->GetClass()->GetFName() == TEXT("BP_FM_CourtyardHouse_C"))
 					{
 						MainHouse = *It;
-						AddBuildingSite(**It, TEXT("Annex"), FVector(-156, 216, 145));
+						AddBuildingSite(**It, TEXT("Main"), FVector(-470, 175, 163));
 					}
 					else if (It->GetClass()->GetFName() == TEXT("BP_FM_PorchStore_C"))
 					{
@@ -158,13 +158,18 @@ namespace
 				}
 				if (!Test.TestTrue(TEXT("Actual main roof components"), !MainRoofs.IsEmpty()) ||
 					!Test.TestNotNull(TEXT("Generated outer gate roof"), OuterRoof.Get()) ||
-					!Test.TestEqual(TEXT("Annex, store, warehouse, inner gate and perimeter wall available"), Sites.Num(), 5))
+					!Test.TestEqual(TEXT("Expanded house, store, warehouse, inner gate and perimeter wall available"), Sites.Num(), 5))
 				{
 					return true;
 				}
 
 				Player->GetCharacterMovement()->SetComponentTickEnabled(false);
-				const FVector Position = MainHouse->GetActorTransform().TransformPosition(FVector(0, -106, 163));
+				// 새로 추가된 뒤쪽 마루에서 카메라와 술법을 검증한다.
+				const auto* Status = MainHouse->FindComponentByClass<UWStatusEffectComponent>();
+				const auto* Fire = Status ? Status->FindPart(TEXT("Main_Column_InteriorFire")) : nullptr;
+				Test.TestTrue(TEXT("Indoor post starts burning and resolves its own surface"),
+					Fire && !Fire->IsExtinguished() && Fire->GetSurfacePrimitive());
+				const FVector Position = MainHouse->GetActorTransform().TransformPosition(FVector(0, 135, 163));
 				Player->SetActorLocation(Position, false, nullptr, ETeleportType::TeleportPhysics);
 				Next(0.6);
 			}
@@ -557,7 +562,7 @@ namespace
 			const auto* View = World->GetSubsystem<UWLocalPlayerViewSubsystem>();
 			for (UWStatusPart* Part : Status->Parts)
 			{
-				if (!Part->PartId.ToString().StartsWith(TEXT("Main_RoomFloor")) || (Part->IsExtinguished() && !Part->CanIgnite()))
+				if (!Part->PartId.ToString().StartsWith(TEXT("Main_RoomFloor_Rear")) || (Part->IsExtinguished() && !Part->CanIgnite()))
 				{
 					continue;
 				}

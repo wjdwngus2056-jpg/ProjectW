@@ -72,8 +72,15 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 			Box.Max.Z = 1;
 			if (Box.Min.X < Region.Min.X + Unit || Box.Max.X > Region.Max.X - Unit ||
 				Box.Min.Y < Region.Min.Y + Unit || Box.Max.Y > Region.Max.Y - Unit ||
-				Out.Occupied.ContainsByPredicate([&](const FBox& B) { return OverlapsXY(B.ExpandBy(Walk + 33), Box); }))
+				Out.Occupied.ContainsByPredicate([&](const FBox& B) { return OverlapsXY(B.ExpandBy(Walk + 33), Box); }) ||
+				Out.DoorApproaches.ContainsByPredicate([&](const FBox& B) { return OverlapsXY(B, Box); }))
 				continue;
+			TArray<FBox> Approaches;
+			for (const auto& Door : Definition.Doors)
+			{
+				if (Door.ApproachDistance > 0)
+					Approaches.Add(FlatBox(Pose.TransformPosition(Door.Foot), Pose.TransformPosition(Door.GetApproach()), Walk * 0.5f));
+			}
 			if (Index == 0)
 			{
 				const auto& Door = Definition.Doors[0];
@@ -122,8 +129,18 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 			else if (OverlapsXY(Box, FlatBox(Out.Yard, Out.Yard, 400)) ||
 				InnerBarriers.ContainsByPredicate([&](const FBox& Barrier) { return OverlapsXY(Barrier, Box); }) || OverlapsXY(Box, Out.Apron))
 				continue;
+			// 정면 마당과 측면 골목의 회전 공간을 담장이나 다른 건물에 양보하지 않는다.
+			if (Approaches.ContainsByPredicate([&](const FBox& Approach)
+			{
+				return Approach.Min.X < Region.Min.X || Approach.Max.X > Region.Max.X ||
+					Approach.Min.Y < Region.Min.Y || Approach.Max.Y > Region.Max.Y ||
+					Out.Occupied.ContainsByPredicate([&](const FBox& Other) { return OverlapsXY(Other, Approach); }) ||
+					InnerBarriers.ContainsByPredicate([&](const FBox& Wall) { return OverlapsXY(Wall, Approach); });
+			}))
+				continue;
 			Out.Buildings.Add(Pose);
 			Out.Occupied.Add(Box);
+			Out.DoorApproaches.Append(Approaches);
 			Accepted = true;
 			break;
 		}
@@ -156,6 +173,7 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 					P.Z = 0;
 					if (P.X < Region.Min.X + Unit || P.X > Region.Max.X - Unit || P.Y < Region.Min.Y + Unit || P.Y > Region.Max.Y - Unit ||
 						Out.Occupied.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(120).IsInsideOrOn(P); }) ||
+						Out.DoorApproaches.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(120).IsInsideOrOn(P); }) ||
 						InnerBarriers.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(40).IsInsideOrOn(P); }) ||
 						Out.Apron.ExpandBy(200).IsInsideOrOn(P + FVector(0, 0, 10)) ||
 						PlacedSubjects.ContainsByPredicate([&](const FVector& Other) { return FVector::DistSquared2D(P, Other) < FMath::Square(bInsideBoundary ? 200.f : 220.f); }))
@@ -213,6 +231,8 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 		AddRect(Box.ExpandBy(Unit));
 		Connect(Box.GetCenter());
 	}
+	for (const FBox& Approach : Out.DoorApproaches)
+		AddRect(Approach.ExpandBy(50));
 	FBox InnerEnvelope(ForceInit);
 	for (const FVector& P : Out.InnerWall)
 		InnerEnvelope += P;
@@ -317,6 +337,13 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 		if (A != B)
 			Out.Perimeter.Add(FVector(Outline[I].X * Unit, Outline[I].Y * Unit, 0));
 	}
+	// 외곽에서 33cm 담장 두께를 빼도 예약 구역이 온전히 남아야 한다.
+	for (int32 Wall = 0; Wall < Out.Perimeter.Num(); ++Wall)
+	{
+		const FBox Barrier = FlatBox(Out.Perimeter[Wall], Out.Perimeter[(Wall + 1) % Out.Perimeter.Num()], 33);
+		if (Out.DoorApproaches.ContainsByPredicate([&](const FBox& Approach) { return OverlapsXY(Barrier, Approach); }))
+			return false;
+	}
 	float Best = TNumericLimits<float>::Max();
 	for (int32 Side = 0; Side < Out.Perimeter.Num(); ++Side)
 	{
@@ -379,6 +406,7 @@ bool MakeFirstMissionLayoutPlan(const TArray<FWMissionRuleBuilding>& Definitions
 					const FVector P(X, Y, 0);
 					if (!IsInsideMissionPerimeter(P, Out.Perimeter) ||
 						Out.Occupied.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(Radius).IsInsideOrOn(P); }) ||
+						Out.DoorApproaches.ContainsByPredicate([&](const FBox& B) { return B.ExpandBy(Radius).IsInsideOrOn(P); }) ||
 						Out.Apron.ExpandBy(Radius).IsInsideOrOn(P + FVector(0, 0, 10)) ||
 						Out.OuterApron.ExpandBy(Radius).IsInsideOrOn(P + FVector(0, 0, 10)))
 						continue;

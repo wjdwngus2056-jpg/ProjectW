@@ -12,6 +12,7 @@
 #include "DrawDebugHelpers.h"
 #include "GameFramework/PlayerStart.h"
 #include "NavigationData.h"
+#include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "PCGComponent.h"
 #include "PCGGraph.h"
@@ -24,6 +25,9 @@
 #include "ProjectW/Actors/Collision/WCollisionChannels.h"
 #include "NiagaraSystem.h"
 #if WITH_EDITOR
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Subsystems/PCGSubsystem.h"
 #include "HAL/PlatformProcess.h"
 #endif
@@ -141,8 +145,14 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		Unique.Add(B.Building);
 		for (const auto& Door : B.Doors)
 		{
+			const FVector Out = Door.GetOutward();
 			if (Door.Foot.ContainsNaN() || Door.Threshold.ContainsNaN() ||
-				Door.Threshold.Z - Door.Foot.Z > 90 || Door.Threshold.Z < Door.Foot.Z)
+				!FMath::IsFinite(Door.ApproachDistance) || Door.ApproachDistance < 0 ||
+				Door.Threshold.Z - Door.Foot.Z > 90 || Door.Threshold.Z < Door.Foot.Z ||
+				(Door.ApproachDistance > 0 && (!FMath::IsFinite(Door.ClearWidth) || Door.ClearWidth < 70 ||
+					!FMath::IsFinite(Door.InteriorDistance) || Door.InteriorDistance < 75 ||
+					FMath::Max(FMath::Abs(Out.X), FMath::Abs(Out.Y)) < 0.999 ||
+					!B.Footprint.IsInsideOrOn(Door.Threshold) || !B.Footprint.IsInsideOrOn(Door.GetInterior()))))
 				return Fail(TEXT("Entrance rise does not match the existing stair/landing kit"));
 		}
 	}
@@ -278,13 +288,23 @@ bool AWFirstMissionLayoutRules::GenerateLayout(int32 Seed)
 		{
 			const FVector Foot = Plan.Buildings[I].TransformPosition(Door.Foot);
 			const FVector Threshold = Plan.Buildings[I].TransformPosition(Door.Threshold);
-			AddRoute({YardCenter, Foot, Threshold});
-			NavigationProbes.Append({Foot, Threshold});
+			if (Door.ApproachDistance > 0)
+			{
+				const FVector Approach = Plan.Buildings[I].TransformPosition(Door.GetApproach());
+				AddRoute({Approach, Foot, Threshold, Plan.Buildings[I].TransformPosition(Door.GetInterior())});
+				NavigationProbes.Add(Approach);
+			}
+			else
+			{
+				AddRoute({YardCenter, Foot, Threshold});
+				NavigationProbes.Append({Foot, Threshold});
+			}
 		}
 	}
 	for (const FVector& Point : Plan.Subjects)
 		AddRoute({YardCenter, Point});
 	// 예약 경로는 장식 제외와 연결 검사에만 사용한다. 관문 앞 흙바닥에 별도 포장 표식을 만들지 않는다.
+	Plan.Occupied.Append(Plan.DoorApproaches);
 	PrepareDecoration(Seed, Plan.Bounds, Plan.Occupied);
 	bPlanReady = ValidateGateApron() && ValidateGeneratedFireBindings();
 	UE_LOG(LogMissionRules, Log, TEXT("Planned Seed=%d RandomBuildings=%d PerimeterCorners=%d InnerGate=%s OuterGate=%s Meshes=%d Decoration=%d FireParts=%d"),
@@ -451,8 +471,145 @@ bool AWFirstMissionLayoutRules::ValidateNavigation() const
 		}
 	}
 	UE_LOG(LogMissionRules, Log, TEXT("Verified current navigation: yard/gate/entrance probes=%d"), NavigationProbes.Num());
+	return ValidateDoorPaths(*Nav, *Data);
+}
+
+bool AWFirstMissionLayoutRules::ValidateDoorPaths(const UNavigationSystemV1& Nav, const ANavigationData& Data) const
+{
+	const auto FindPath = [&](const FTransform& Transform, const FVector& From, const FVector& To)
+	{
+		FNavLocation Start, End;
+		const FVector Extent(30, 30, 45);
+		if (!Nav.ProjectPointToNavigation(Transform.TransformPosition(From), Start, Extent, &Data) ||
+			!Nav.ProjectPointToNavigation(Transform.TransformPosition(To), End, Extent, &Data))
+			return FNavPathSharedPtr();
+
+		FPathFindingQuery Query(this, Data, Start.Location, End.Location);
+		Query.SetAllowPartialPaths(false);
+		const FPathFindingResult Result = Data.FindPath(Data.GetConfig(), Query);
+		return Result.IsSuccessful() && !Result.IsPartial() ? Result.Path : FNavPathSharedPtr();
+	};
+	for (const FWMissionRuleBuilding& Building : Buildings)
+	{
+		const FTransform Transform = Building.Building->GetActorTransform();
+		const FWMissionDoorConnection* Front = nullptr;
+		for (const FWMissionDoorConnection& Door : Building.Doors)
+		{
+			if (Door.ApproachDistance <= 0)
+				continue;
+			const FVector Out = Door.GetOutward();
+			const FVector Right(-Out.Y, Out.X, 0);
+			// 경로가 문턱 평면의 실제 개구를 지나야 한다. 외부에서 다른 문으로 돌아가는 완전 경로는 실패다.
+			const auto CrossesDoor = [&](const FNavPathSharedPtr& Path, bool bEntering)
+			{
+				if (!Path.IsValid())
+					return false;
+				const auto& Points = Path->GetPathPoints();
+				for (int32 Index = 1; Index < Points.Num(); ++Index)
+				{
+					const FVector A = Transform.InverseTransformPosition(Points[Index - 1].Location) - Door.Threshold;
+					const FVector B = Transform.InverseTransformPosition(Points[Index].Location) - Door.Threshold;
+					const double ADistance = FVector::DotProduct(A, Out);
+					const double BDistance = FVector::DotProduct(B, Out);
+					if (bEntering ? (ADistance < 0 || BDistance >= 0) : (ADistance > 0 || BDistance <= 0))
+						continue;
+					const FVector Crossing = FMath::Lerp(A, B, ADistance / (ADistance - BDistance));
+					return FMath::Abs(FVector::DotProduct(Crossing, Right)) < Door.ClearWidth * 0.5f && FMath::Abs(Crossing.Z) <= 40;
+				}
+				return false;
+			};
+			const FVector Inside = Door.GetInterior();
+			const FVector Approach = Door.GetApproach();
+			if (!CrossesDoor(FindPath(Transform, Approach, Inside), true) ||
+				!CrossesDoor(FindPath(Transform, Inside, Approach), false))
+			{
+				UE_LOG(LogMissionRules, Error, TEXT("Door opening traversal failed: %s at %s"), *GetNameSafe(Building.Building), *Door.Threshold.ToString());
+				return false;
+			}
+			if (!Front)
+			{
+				Front = &Door;
+				continue;
+			}
+			const auto Interior = FindPath(Transform, Front->GetInterior(), Inside);
+			if (!Interior.IsValid() || Interior->GetPathPoints().ContainsByPredicate([&](const FNavPathPoint& Point)
+			{
+				const FVector Local = Transform.InverseTransformPosition(Point.Location);
+				return FVector::DotProduct(Local - Front->Threshold, Front->GetOutward()) > 0 ||
+					FVector::DotProduct(Local - Door.Threshold, Out) > 0 || FMath::Abs(Local.Z - Inside.Z) > 40;
+			}))
+			{
+				UE_LOG(LogMissionRules, Error, TEXT("Doorways have no adjoining indoor route: %s"), *GetNameSafe(Building.Building));
+				return false;
+			}
+		}
+	}
 	return true;
 }
+
+#if WITH_EDITOR
+bool AWFirstMissionLayoutRules::ValidateDoorTraversal(const ACharacter* Character) const
+{
+	if (!IsValid(Character) || Character->GetWorld() != GetWorld() || !bPlanReady)
+		return false;
+	const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
+	const UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
+	auto* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	const ANavigationData* Data = Nav ? Nav->GetNavDataForProps(Movement->GetNavAgentPropertiesRef(), YardCenter) : nullptr;
+	if (!Data || !ValidateDoorPaths(*Nav, *Data))
+		return false;
+
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(MissionDoor), false, Character);
+	const ECollisionChannel Channel = Capsule->GetCollisionObjectType();
+	const FCollisionResponseParams Responses(Capsule->GetCollisionResponseToChannels());
+	const float Radius = Capsule->GetScaledCapsuleRadius();
+	const float HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	const FCollisionShape Shape = FCollisionShape::MakeCapsule(Radius, HalfHeight);
+	for (const FWMissionRuleBuilding& Building : Buildings)
+	{
+		const FTransform Transform = Building.Building->GetActorTransform();
+		for (const FWMissionDoorConnection& Door : Building.Doors)
+		{
+			if (Door.ApproachDistance <= 0)
+				continue;
+			const FVector Inside = Transform.TransformPosition(Door.GetInterior());
+			const FVector Approach = Transform.TransformPosition(Door.GetApproach());
+			const FVector Lift(0, 0, Inside.Z - Approach.Z);
+			const FVector CenterOffset(0, 0, HalfHeight + 2.5);
+			FHitResult Hit;
+			if (2 * Radius >= Door.ClearWidth || GetWorld()->SweepSingleByChannel(Hit,
+				Approach + Lift + CenterOffset, Inside + CenterOffset, FQuat::Identity, Channel, Shape, Params, Responses))
+			{
+				UE_LOG(LogMissionRules, Error, TEXT("Door capsule clearance failed: %s at %s hit=%s"),
+					*Character->GetName(), *Door.Threshold.ToString(), *GetNameSafe(Hit.GetComponent()));
+				return false;
+			}
+
+			// 실제 단순 충돌 계단의 각 단과 바닥 높이를 이동 컴포넌트의 최대 단차와 비교한다.
+			const int32 Samples = FMath::CeilToInt(FVector::Dist2D(Approach, Inside) / 8);
+			double PreviousZ = Approach.Z;
+			for (int32 Index = 0; Index <= Samples; ++Index)
+			{
+				FVector Point = FMath::Lerp(Approach, Inside, double(Index) / Samples);
+				Point.Z = Approach.Z;
+				if (!GetWorld()->LineTraceSingleByChannel(Hit, Point + Lift + FVector(0, 0, 25), Point - FVector(0, 0, 25), Channel, Params, Responses) ||
+					!Movement->IsWalkable(Hit) || FMath::Abs(Hit.ImpactPoint.Z - PreviousZ) > Movement->MaxStepHeight)
+				{
+					UE_LOG(LogMissionRules, Error, TEXT("Door stair/floor failed: %s at %s previous=%.2f hit=%.2f component=%s"),
+						*Character->GetName(), *Point.ToString(), PreviousZ, Hit.ImpactPoint.Z, *GetNameSafe(Hit.GetComponent()));
+					return false;
+				}
+				PreviousZ = Hit.ImpactPoint.Z;
+			}
+			if (FMath::Abs(PreviousZ - Inside.Z) > 5)
+				return false;
+		}
+	}
+	UE_LOG(LogMissionRules, Log, TEXT("Door routes/capsules verified: %s radius=%.1f halfHeight=%.1f maxStep=%.1f"),
+		*Character->GetName(), Radius, HalfHeight, Movement->MaxStepHeight);
+	return true;
+}
+#endif
 
 bool AWFirstMissionLayoutRules::ValidateGateApron() const
 {

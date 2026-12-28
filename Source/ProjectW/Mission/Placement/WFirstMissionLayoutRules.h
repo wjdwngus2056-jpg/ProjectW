@@ -15,6 +15,8 @@ class UWFirePresentationComponent;
 class UNiagaraSystem;
 class UMaterialInterface;
 class ACharacter;
+class ANavigationData;
+class UNavigationSystemV1;
 
 /** 마당 또는 확정 도착 방향을 기준으로 편집하는 보행 기준점이다. 보상 획득 조건은 소유하지 않는다. */
 USTRUCT(BlueprintType)
@@ -73,6 +75,21 @@ struct FWMissionDoorConnection
 
 	UPROPERTY(EditAnywhere, Category = "Entrance")
 	FVector Threshold = FVector::ZeroVector;
+
+	/** 지정하면 계단 끝 바깥의 골목/마당과 문 안쪽을 같은 축에 예약한다. 0은 기존 출입구 설정이다. */
+	UPROPERTY(EditAnywhere, Category = "Entrance", meta = (ClampMin = "0"))
+	float ApproachDistance = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Entrance", meta = (ClampMin = "0"))
+	float InteriorDistance = 0;
+
+	/** 문틀과 열린 문짝 사이의 최소 통과 폭이다. */
+	UPROPERTY(EditAnywhere, Category = "Entrance", meta = (ClampMin = "0"))
+	float ClearWidth = 0;
+
+	FVector GetOutward() const { return (Foot - Threshold).GetSafeNormal2D(); }
+	FVector GetApproach() const { return Foot + GetOutward() * ApproachDistance; }
+	FVector GetInterior() const { return Threshold - GetOutward() * InteriorDistance; }
 };
 
 /** 건물은 기존 Actor와 부위별 화재를 유지하며, 로컬 출입구/외곽만 배치 입력으로 제공한다. */
@@ -182,6 +199,10 @@ public:
 	/** commandlet 검토에서도 실제 PCG 작업을 완료한다. 플레이/목표 보고를 실행하지 않는다. */
 	UFUNCTION(BlueprintCallable, Category = "Layout")
 	bool FinishEditorDecoration();
+
+	/** 등록된 캐릭터의 실제 캡슐과 이동 설정으로 두 출입구의 충돌 및 길찾기를 확인한다. */
+	UFUNCTION(BlueprintCallable, Category = "Layout")
+	bool ValidateDoorTraversal(const ACharacter* Character) const;
 #endif
 
 private:
@@ -330,4 +351,5 @@ private:
 	void AddMesh(UStaticMesh* Mesh, const FTransform& Transform, bool bRoof = false, bool bCombustible = false);
 	void AddRoute(const TArray<FVector>& Points);
 	void PrepareDecoration(int32 Seed, const FBox& YardBounds, const TArray<FBox>& Occupied);
+	bool ValidateDoorPaths(const UNavigationSystemV1& Nav, const ANavigationData& Data) const;
 };

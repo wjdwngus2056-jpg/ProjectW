@@ -11,6 +11,7 @@ struct FWFirstMissionLayoutPlan
 {
 	TArray<FTransform> Buildings;
 	TArray<FBox> Occupied;
+	TArray<FBox> DoorApproaches;
 	TArray<FVector> Subjects;
 	TArray<FVector> Perimeter;
 	TArray<FVector> InnerWall;
