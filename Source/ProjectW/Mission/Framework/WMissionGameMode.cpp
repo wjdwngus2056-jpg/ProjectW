@@ -11,13 +11,9 @@
 #include "Engine/LocalPlayer.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
-#include "GameFramework/Character.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
-#include "Math/RandomStream.h"
-#include "NavigationSystem.h"
-#include "TimerManager.h"
 #include "Misc/PackageName.h"
 #include "ProjectW/AbilitySystem/Components/WSkillComponent.h"
 #include "ProjectW/Actors/AI/WAICharacter.h"
@@ -32,7 +28,6 @@
 #include "ProjectW/Mission/Objectives/WMissionObjectiveComponent.h"
 #include "ProjectW/Mission/Data/WMissionDefinition.h"
 #include "ProjectW/Mission/Framework/WMissionGameState.h"
-#include "ProjectW/Mission/Placement/WMissionSeedLayout.h"
 #include "ProjectW/Mission/Travel/WMissionResultTransfer.h"
 #include "ProjectW/UI/Mission/WMissionLoopHUD.h"
 #include "ProjectW/Systems/Progression/WPlayerProgression.h"
@@ -46,7 +41,7 @@ AWMissionGameMode::AWMissionGameMode()
 	HUDClass = AWMissionLoopHUD::StaticClass();
 	static ConstructorHelpers::FObjectFinder<UDataTable> Table(TEXT("/Game/Mission/Data/DT_MissionDefinition"));
 	MissionDataTable = Table.Object;
-	FireStationLevel = TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/L_Prototype_FireStation.L_Prototype_FireStation")));
+	FireStationLevel = TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/L_UI_Test.L_UI_Test")));
 }
 
 void AWMissionGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -61,11 +56,6 @@ void AWMissionGameMode::InitGame(const FString& MapName, const FString& Options,
 		HUDClass = AWMissionLoopHUD::StaticClass();
 	}
 	RequestedMissionId = UGameplayStatics::ParseOption(Options, TEXT("MissionId"));
-
-	if (UGameplayStatics::HasOption(Options, TEXT("MissionSeed")))
-	{
-		RequestedPlacementSeed = UGameplayStatics::ParseOption(Options, TEXT("MissionSeed"));
-	}
 }
 
 void AWMissionGameMode::StartPlay()
@@ -91,13 +81,6 @@ void AWMissionGameMode::StartPlay()
 
 	if (GetGameState<AWMissionGameState>()->HasResult())
 		StopMissionGameplay();
-	else if (PendingLayout.IsValid())
-	{
-		// BeginPlay의 초기 화재/기하 등록 후 첫 틱부터 검사한다. 시작 대기 중 연소·AI·입력을 닫는다.
-		StopMissionGameplay();
-		PlacementDeadline = FPlatformTime::Seconds() + 20.0;
-		GetWorldTimerManager().SetTimer(PlacementNavigationTimer, this, &ThisClass::PollPlacementNavigation, 0.1f, true);
-	}
 	else
 		BeginEntrySequence();
 }
@@ -150,14 +133,8 @@ void AWMissionGameMode::InitializeMission()
 		ExpectedIds.Add(Id);
 	}
 
-	if (!Definition->SeedLayoutId.IsNone() && !ApplySeededPlacement(*Definition))
-	{
-		Fail(TEXT("미션 배치를 준비하지 못했습니다."));
-		return;
-	}
-
-	if (!PendingLayout.IsValid())
-		RegisterMissionObjectives(*Definition);
+	// 수동 배치된 목표를 연출과 플레이 개방 전에 등록한다.
+	RegisterMissionObjectives(*Definition);
 }
 
 void AWMissionGameMode::RegisterMissionObjectives(const FWMissionDefinition& DefinitionValue)
@@ -269,142 +246,6 @@ void AWMissionGameMode::RegisterMissionObjectives(const FWMissionDefinition& Def
 	State->NotifyStateChanged();
 	UE_LOG(LogTemp, Log, TEXT("MissionLoop Prepared Mission=%s Attempt=%s Progress=0/%d"),
 		*State->MissionId.ToString(), *State->AttemptId.ToString(), State->RequiredObjectives);
-}
-
-bool AWMissionGameMode::ApplySeededPlacement(const FWMissionDefinition& Definition)
-{
-	int32 Seed = 0;
-	if (RequestedPlacementSeed.IsSet())
-	{
-		// 재현용 시드는 잘못된 값을 자동 보정하지 않는다.
-		const TCHAR* SeedText = *RequestedPlacementSeed.GetValue();
-		TCHAR* End = nullptr;
-		const int64 ParsedSeed = FCString::Strtoi64(SeedText, &End, 10);
-		if (End == SeedText || *End != 0 || ParsedSeed < MIN_int32 || ParsedSeed > MAX_int32)
-		{
-			UE_LOG(LogTemp, Error, TEXT("MissionLayout Invalid MissionSeed=%s"), *RequestedPlacementSeed.GetValue());
-			return false;
-		}
-
-		Seed = static_cast<int32>(ParsedSeed);
-	}
-	else
-	{
-		FRandomStream Stream;
-		Stream.GenerateNewSeed();
-		Seed = Stream.GetInitialSeed();
-	}
-
-	AWMissionSeedLayout* Layout = nullptr;
-	for (TActorIterator<AWMissionSeedLayout> It(GetWorld()); It; ++It)
-	{
-		if (It->GetLayoutId() == Definition.SeedLayoutId)
-		{
-			if (Layout)
-			{
-				UE_LOG(LogTemp, Error, TEXT("MissionLayout Duplicate Layout=%s"), *Definition.SeedLayoutId.ToString());
-				return false;
-			}
-
-			Layout = *It;
-		}
-	}
-
-	if (!Layout)
-	{
-		UE_LOG(LogTemp, Error, TEXT("MissionLayout Missing Layout=%s"), *Definition.SeedLayoutId.ToString());
-		return false;
-	}
-
-	// 탈출은 기존 정의/Actor를 유지한다. 진입 위치만 기하 준비 후 레이아웃에서 확정할 수 있다.
-	const AWMissionExtractionPoint* Extraction = nullptr;
-	for (TActorIterator<AWMissionExtractionPoint> It(GetWorld()); It; ++It)
-	{
-		if (It->ExtractionId == Definition.ExtractionPointId)
-		{
-			Extraction = *It;
-			break;
-		}
-	}
-
-	if (!Extraction)
-	{
-		UE_LOG(LogTemp, Error, TEXT("MissionLayout Missing extraction Layout=%s"), *Definition.SeedLayoutId.ToString());
-		return false;
-	}
-
-	if (!Layout->TryApply(Seed, Extraction))
-		return false;
-
-	PendingLayout = Layout;
-	return true;
-}
-
-void AWMissionGameMode::PollPlacementNavigation()
-{
-	const auto* State = GetGameState<AWMissionGameState>();
-	if (!State || State->HasResult() || State->Phase != EWMissionPhase::Preparing)
-	{
-		GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
-		PendingLayout.Reset();
-		return;
-	}
-
-	auto Fail = [this]()
-	{
-		GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
-		PendingLayout.Reset();
-		FinalizeResult(false, NSLOCTEXT("Mission", "PlacementNavigationFailed",
-			"미션 구역의 이동 경로를 준비하지 못했습니다. 소방군 거점으로 복귀해 주세요."));
-	};
-	auto* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	if (!PendingLayout.IsValid() || !Navigation || FPlatformTime::Seconds() >= PlacementDeadline)
-	{
-		UE_LOG(LogTemp, Error, TEXT("MissionLayout Navigation preparation failed or timed out"));
-		Fail();
-		return;
-	}
-
-	if (!bPlacementBuildRequested)
-	{
-		// 장식도 실제 충돌을 만들므로 PCG 완료 후 전체 시작 빌드를 요청한다.
-		if (!PendingLayout->IsGeometryReady())
-			return;
-		// 전체 현장 한 번의 시작 빌드다. AsyncLoad 잠금은 임의로 풀지 않고 엔진 등록 완료를 기다린다.
-		if (Navigation->IsNavigationBuildingLocked())
-			return;
-		Navigation->Build();
-		bPlacementBuildRequested = true;
-		return;
-	}
-	// 빌드 직후 남은 dirty modifier까지 반영한 뒤 경로를 검증한다. 저장 NavMesh를 근거로 시작하지 않는다.
-	if (UNavigationSystemV1::IsNavigationBeingBuiltOrLocked(GetWorld()))
-		return;
-	// Pawn은 월드 시작 때 이미 생성됐다. 연출/입력/AI/초회 보상 전에 현재 지형의 도착점으로 한 번 맞춘다.
-	auto* PC = GetWorld()->GetFirstPlayerController();
-	if (!PendingLayout->PreparePlayerArrival(PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr))
-	{
-		UE_LOG(LogTemp, Error, TEXT("MissionLayout could not prepare a collision-safe player arrival"));
-		Fail();
-		return;
-	}
-	if (!PendingLayout->ValidateAppliedNavigation())
-	{
-		Fail();
-		return;
-	}
-
-	GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
-	PendingLayout.Reset();
-	const auto* Definition = MissionDataTable->FindRow<FWMissionDefinition>(State->MissionId, TEXT("Placement ready"), false);
-	if (!Definition)
-	{
-		Fail();
-		return;
-	}
-	RegisterMissionObjectives(*Definition);
-	if (!State->HasResult())
-		BeginEntrySequence();
 }
 
 void AWMissionGameMode::BeginEntrySequence()
@@ -762,8 +603,6 @@ void AWMissionGameMode::HandleTravelFailure(UWorld* World, ETravelFailure::Type 
 
 void AWMissionGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	GetWorldTimerManager().ClearTimer(PlacementNavigationTimer);
-	PendingLayout.Reset();
 	SequencePlayer->CancelWithoutContinuation();
 
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)

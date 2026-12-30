@@ -6,8 +6,11 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Engine/DataTable.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 #include "ProjectW/Actors/WorldObjects/WRescueTarget.h"
 #include "ProjectW/Actors/WorldObjects/WMissionExtractionPoint.h"
@@ -35,12 +38,20 @@ namespace
 		APlayerController* Controller;
 		AWMissionExtractionPoint* Extraction;
 		AWCombatTarget* Boss = nullptr;
-		FMissionTestWorld(const FString& MissionId = TEXT("Mission_Test"), int32 Targets = 1, bool bMissingTable = false, bool bWrongMap = false, bool bWithBoss = false)
+		FMissionTestWorld(const FString& MissionId = TEXT("Mission_LoopFixture"), int32 Targets = 1,
+			bool bMissingTable = false, bool bWrongMap = false, bool bWithBoss = false, bool bWithLocalPlayer = false)
 		{
 			Instance = NewObject<UGameInstance>(GEngine);
 			Instance->InitializeStandalone(FName(TEXT("MissionLoopTest")));
 			World = Instance->GetWorld();
-			FURL URL(nullptr, *FString::Printf(TEXT("/Game/Level/L_Prototype_Mission?game=/Script/ProjectW.WMissionGameMode?MissionId=%s"), *MissionId), TRAVEL_Absolute);
+			if (bWithLocalPlayer)
+			{
+				// 저장 거래를 검사하는 경우에만 창 없이 LocalPlayer의 월드 소유 관계를 설정한다.
+				auto* Context = Instance->GetWorldContext();
+				Context->GameViewport = NewObject<UGameViewportClient>(GEngine);
+				Context->GameViewport->Init(*Context, Instance, false);
+			}
+			FURL URL(nullptr, *FString::Printf(TEXT("?game=/Script/ProjectW.WMissionGameMode?MissionId=%s"), *MissionId), TRAVEL_Absolute);
 			World->SetGameMode(URL);
 			Mode = World->GetAuthGameMode<AWMissionGameMode>();
 			UDataTable* Table = NewObject<UDataTable>(Mode);
@@ -49,7 +60,8 @@ namespace
 			if (bWithBoss)
 				Definition.RequiredObjectiveIds.Add(TEXT("BossDeath"));
 			Definition.MissionLevel = bWrongMap ? TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/Wrong.Wrong"))) : TSoftObjectPtr<UWorld>(World);
-			Table->AddRow(TEXT("Mission_Test"), Definition);
+			// 실제 맵 보상 설정을 불러오지 않는 테스트 전용 임무 ID다.
+			Table->AddRow(TEXT("Mission_LoopFixture"), Definition);
 			FindFProperty<FObjectProperty>(Mode->GetClass(), TEXT("MissionDataTable"))->SetObjectPropertyValue_InContainer(Mode, bMissingTable ? nullptr : Table);
 			// 기존 단위 검증 월드에서는 자동 맵 이동만 막고 실제 탈출 검증과 결과 확정을 사용한다.
 			FindFProperty<FSoftObjectProperty>(Mode->GetClass(), TEXT("FireStationLevel"))->SetPropertyValue_InContainer(Mode,
@@ -69,6 +81,12 @@ namespace
 			}
 			Controller = World->SpawnActor<APlayerController>();
 			Player = World->SpawnActor<AWPlayerCharacter>(FVector(0, 0, 100), FRotator::ZeroRotator);
+			if (bWithLocalPlayer)
+			{
+				FString Error;
+				if (auto* Local = Instance->CreateLocalPlayer(0, Error, false))
+					Controller->SetPlayer(Local);
+			}
 			World->InitializeActorsForPlay(URL);
 			// PlayerState 생성 이후 빙의하여 실제 플레이어 판별 조건을 충족한다.
 			Controller->Possess(Player);
@@ -91,7 +109,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWFirstBossMissionGateTest, "ProjectW.MissionLo
 bool FWFirstBossMissionGateTest::RunTest(const FString& Parameters)
 {
 	// 맵 자동 완주 대신 기존 등록·최초 사망·목표·탈출 API의 연결만 한 시도로 확인한다.
-	FMissionTestWorld Scene(TEXT("Mission_Test"), 1, false, false, true);
+	FMissionTestWorld Scene(TEXT("Mission_LoopFixture"), 1, false, false, true);
 	// UE 5.8.3은 NetDriver/LocalPlayer 없는 합성 Controller를 로컬로 추정하지 않는다. GameMode의 로컬 지정과 맞춘다.
 	Scene.Controller->SetAsLocalPlayerController();
 	if (!TestNotNull(TEXT("Configured boss blueprint"), Scene.Boss))
@@ -126,10 +144,18 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWMissionResultTest, "ProjectW.MissionLoop.Comp
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FWMissionResultTest::RunTest(const FString& Parameters)
 {
+	// 실제 성공 보상 저장이 사용자의 진행도 파일에 닿지 않도록 테스트 프로필에서만 실행한다.
+	if (!FPaths::ProjectUserDir().Contains(TEXT("MissionLoopValidation")))
+	{
+		AddError(TEXT("Use an isolated MissionLoopValidation UserDir for the extraction reward test."));
+		return false;
+	}
 	FGuid Previous;
 	for (int32 Attempt = 0; Attempt < 3; ++Attempt)
 	{
-		FMissionTestWorld TestWorld;
+		FMissionTestWorld TestWorld(TEXT("Mission_LoopFixture"), 1, false, false, false, true);
+		if (!TestNotNull(TEXT("Local player owns the reward profile"), TestWorld.Controller->GetLocalPlayer()))
+			return false;
 		AWMissionGameState* State = TestWorld.State();
 		if (!TestNotNull(TEXT("Mission GameState"), State)) return false;
 		TestTrue(TEXT("Starts in progress"), State->GetPhase() == EWMissionPhase::InProgress);
@@ -177,7 +203,7 @@ bool FWMissionInitializationTest::RunTest(const FString& Parameters)
 	}
 	for (int32 Configuration = 0; Configuration < 4; ++Configuration)
 	{
-		FMissionTestWorld TestWorld(TEXT("Mission_Test"), Configuration == 0 ? 0 : Configuration == 1 ? 2 : 1, Configuration == 2, Configuration == 3);
+		FMissionTestWorld TestWorld(TEXT("Mission_LoopFixture"), Configuration == 0 ? 0 : Configuration == 1 ? 2 : 1, Configuration == 2, Configuration == 3);
 		TestTrue(TEXT("Bad setup fails without entering progress"), TestWorld.State()->GetPhase() == EWMissionPhase::Failed);
 		TestTrue(TEXT("Bad setup allows return"), TestWorld.Mode->CanReturnToStation());
 	}
@@ -191,7 +217,7 @@ bool FWMissionTransferTest::RunTest(const FString& Parameters)
 	UWMissionResultTransfer* Transfer = NewObject<UWMissionResultTransfer>(NewObject<UGameInstance>());
 	FWMissionResult Result;
 	Result.AttemptId = FGuid::NewGuid();
-	Result.MissionId = TEXT("Mission_Test");
+	Result.MissionId = TEXT("Mission_LoopFixture");
 	Result.bSucceeded = true;
 	Transfer->Store(Result);
 	FWMissionResult Received;
@@ -237,7 +263,7 @@ bool FWStationMissionBoardTest::RunTest(const FString& Parameters)
 		Table->AddRow(TEXT("NoDestination"), FWMissionDefinition());
 		FWMissionDefinition Definition;
 		Definition.DisplayName = TEXT("Board test destination");
-		Definition.MissionLevel = TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/L_Prototype_Mission.L_Prototype_Mission")));
+		Definition.MissionLevel = TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Level/L_UI_Test.L_UI_Test")));
 		for (int32 Index = 0; Index < Available; ++Index)
 		{
 			Table->AddRow(FName(*FString::Printf(TEXT("Offer_%d"), Index)), Definition);

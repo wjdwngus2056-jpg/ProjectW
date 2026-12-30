@@ -13,7 +13,6 @@ class UWMissionObjectiveComponent;
 class AWMissionExtractionPoint;
 class UWMissionSequenceComponent;
 class ULevelSequence;
-class AWMissionSeedLayout;
 
 /**
  * 미션 초기화·목표 보고 검증·결과 확정·복귀를 담당한다. 상태 원본은 미션 GameState다.
@@ -76,17 +75,8 @@ private:
 	/** 새 시도의 소유 상태와 정의·배치 검증. 오류는 진행 대신 복귀 가능한 실패 결과로 연결한다. */
 	void InitializeMission();
 
-	/** 정의에서 선택한 시드 배치를 목표 등록 전에 적용한다. */
-	bool ApplySeededPlacement(const FWMissionDefinition& Definition);
-
-	/** 구역 배치 뒤 기하/통로 등록과 최신 NavMesh 준비를 기다린다. 대기 중에는 목표를 등록하지 않는다. */
-	void PollPlacementNavigation();
+	/** 현재 레벨에 배치된 목표와 탈출 지점을 확인하고 시도에 등록한다. */
 	void RegisterMissionObjectives(const FWMissionDefinition& Definition);
-
-	TWeakObjectPtr<AWMissionSeedLayout> PendingLayout;
-	FTimerHandle PlacementNavigationTimer;
-	double PlacementDeadline = 0;
-	bool bPlacementBuildRequested = false;
 
 	/** 연출 콜백은 현재 시도·단계와 일치할 때만 한 번 진행한다. */
 	void BeginEntrySequence();
@@ -108,7 +98,6 @@ private:
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type Type, const FString& Error);
 
 	FString RequestedMissionId;
-	TOptional<FString> RequestedPlacementSeed;
 	bool bInvalidStateClass = false;
 
 	/** 초기화 때 고정한 대상만 현재 시도에 보고할 수 있다. 종료 시 월드와 함께 제거된다. */
